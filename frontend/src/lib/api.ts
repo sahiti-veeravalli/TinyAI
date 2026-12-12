@@ -481,3 +481,211 @@ export function getPackageDownloadUrl(packageName: string) {
   const safeName = packageName.endsWith(".zip") ? packageName : `${packageName}.zip`;
   return `${API_BASE}/api/v1/packages/${encodeURIComponent(safeName)}/download`;
 }
+
+
+// --- Frozen Paper Research Workflow APIs ---
+
+export async function researchInitDataset(payload: {
+  dataset_id: string;
+  source_type?: "benchmark" | "uploaded";
+  target_column?: string;
+  n_samples?: number;
+  random_seed?: number;
+  test_size?: number;
+  val_size?: number;
+  cost_fn?: number;
+  cost_fp?: number;
+}) {
+  const res = await fetch(`${API_BASE}/api/v1/research/dataset`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Dataset initialization failed" }));
+    throw new Error(err.detail || "Dataset initialization failed");
+  }
+  return await res.json();
+}
+
+export async function researchTrainModels(payload: {
+  session_id: string;
+  teacher_type?: "lightgbm" | "xgboost";
+  n_estimators?: number;
+  max_depth?: number;
+  student_hidden_dims?: number[];
+  temperature?: number;
+  distillation_weight?: number;
+  student_epochs?: number;
+}) {
+  const res = await fetch(`${API_BASE}/api/v1/research/train`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Training failed" }));
+    throw new Error(err.detail || "Training failed");
+  }
+  return await res.json();
+}
+
+export async function researchRunCompression(payload: {
+  session_id: string;
+  stage_order: string[];
+  pruning_type: "structured_neurons" | "unstructured_magnitude";
+  pruning_ratio: number;
+  quantization_mode: "dynamic" | "static" | "none";
+  temperature: number;
+  distillation_weight: number;
+  stage_epochs?: number;
+  fine_tune_epochs?: number;
+}) {
+  const res = await fetch(`${API_BASE}/api/v1/research/compress`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Compression failed" }));
+    throw new Error(err.detail || "Compression failed");
+  }
+  return await res.json();
+}
+
+export async function researchRunStageOrders(payload: {
+  session_id: string;
+  pruning_ratio: number;
+  quantization_mode: "dynamic" | "static";
+  temperature: number;
+  distillation_weight: number;
+  stage_epochs?: number;
+  fine_tune_epochs?: number;
+}) {
+  const res = await fetch(`${API_BASE}/api/v1/research/stage-orders`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Stage-order sweep failed" }));
+    throw new Error(err.detail || "Stage-order sweep failed");
+  }
+  return await res.json();
+}
+
+export async function researchRunScheduler(payload: {
+  session_id: string;
+  cost_fp: number;
+  cost_fn: number;
+  b_max_kb: number;
+  t_max_ms: number;
+  m_max_mb: number;
+  epsilon_risk: number;
+  compact_grid?: boolean;
+}) {
+  const res = await fetch(`${API_BASE}/api/v1/research/scheduler`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Scheduler failed" }));
+    throw new Error(err.detail || "Scheduler failed");
+  }
+  return await res.json();
+}
+
+export async function researchRunBaselines(payload: {
+  session_id: string;
+  b_max_kb: number;
+  t_max_ms: number;
+  m_max_mb: number;
+  epsilon_risk: number;
+}) {
+  const res = await fetch(`${API_BASE}/api/v1/research/baselines`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Baseline comparison failed" }));
+    throw new Error(err.detail || "Baseline comparison failed");
+  }
+  return await res.json();
+}
+
+export async function researchFetchMultiseedResults() {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/research/multiseed-results`, { cache: "no-store" });
+    if (res.ok) return await res.json();
+  } catch (e) {
+    console.warn("Multi-seed results unavailable");
+  }
+  return { available: false };
+}
+
+export async function researchRunBenchmark(payload: {
+  session_id: string;
+  artifact_key?: "selected" | "compressed";
+  n_warmup?: number;
+  n_iterations?: number;
+  sample_features?: number[];
+}) {
+  const res = await fetch(`${API_BASE}/api/v1/research/benchmark`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Benchmark failed" }));
+    throw new Error(err.detail || "Benchmark failed");
+  }
+  return await res.json();
+}
+
+export async function researchUploadRpiMeasurement(payload: {
+  session_id: string;
+  device_model: string;
+  os_image: string;
+  cpu_governor?: string;
+  onnxruntime_version: string;
+  median_ms: number;
+  p95_ms: number;
+  peak_rss_mb: number;
+  model_size_bytes: number;
+  n_iterations?: number;
+}) {
+  const res = await fetch(`${API_BASE}/api/v1/research/benchmark/rpi-upload`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Failed to save Raspberry Pi measurement" }));
+    throw new Error(err.detail || "Failed to save Raspberry Pi measurement");
+  }
+  return await res.json();
+}
+
+export async function researchFetchHistory() {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/research/history`, { cache: "no-store" });
+    if (res.ok) return await res.json();
+  } catch (e) {
+    console.warn("Research history unavailable");
+  }
+  return { count: 0, sessions: [] };
+}
+
+export async function researchFetchSession(sessionId: string) {
+  const res = await fetch(`${API_BASE}/api/v1/research/session/${encodeURIComponent(sessionId)}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error("Research session not found");
+  return await res.json();
+}
+
+export function getRpiScriptDownloadUrl(nFeatures: number = 30) {
+  return `${API_BASE}/api/v1/research/benchmark/rpi-script?n_features=${nFeatures}`;
+}

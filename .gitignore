@@ -43,6 +43,9 @@ results/uploads/
 results/packages/
 results/experiments/
 results/runs/
+results/research_runs/
+results/research_sessions.json
 results/experiments.json
 results/models/baseline_*
 results/models/opt_*
+results/models/res_*

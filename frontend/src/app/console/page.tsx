@@ -1,1602 +1,1521 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  LayoutDashboard,
-  Cpu,
-  Layers,
-  Terminal,
-  Key,
-  UploadCloud,
-  CheckCircle2,
-  AlertTriangle,
-  RefreshCw,
-  Copy,
-  Check,
-  Download,
-  ExternalLink,
-  Zap,
-  HardDrive,
   Activity,
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
-  ChevronRight,
-  ShieldCheck,
-  Clock,
-  Sparkles,
-  Search,
-  FileCode,
+  BarChart3,
   Box,
-  Radio,
-  Sliders,
-  Play,
+  CheckCircle2,
+  Clock,
+  Cpu,
+  Database,
+  Download,
+  FileCode,
+  HardDrive,
+  History,
+  Layers,
   Package,
+  Play,
+  RefreshCw,
+  ShieldCheck,
+  Sliders,
+  UploadCloud,
+  XCircle,
 } from "lucide-react";
 import {
-  fetchFleetTelemetry,
-  fetchModelRegistry,
-  fetchExperiments,
-  generateApiKey,
-  uploadDataset,
-  prepareDataset,
-  runOptimization,
-  runCompressionJob,
-  executeInference,
-  promoteModel,
-  getPackageDownloadUrl,
-  getExportCppUrl,
-  getExportPythonUrl,
-  getModelDownloadUrl,
+  getRpiScriptDownloadUrl,
+  researchFetchHistory,
+  researchFetchMultiseedResults,
+  researchFetchSession,
+  researchInitDataset,
+  researchRunBaselines,
+  researchRunBenchmark,
+  researchRunCompression,
+  researchRunScheduler,
+  researchRunStageOrders,
+  researchTrainModels,
+  researchUploadRpiMeasurement,
   resolveApiUrl,
+  uploadDataset,
 } from "@/lib/api";
 
-type TabType = "dashboard" | "studio" | "registry" | "fleet" | "sdk" | "keys";
+type SectionId =
+  | "overview"
+  | "dataset_training"
+  | "compression_studio"
+  | "pipeline_experiments"
+  | "adaptive_scheduler"
+  | "model_comparison"
+  | "deployment_benchmarking"
+  | "experiment_history";
 
-const SAMPLE_DATASETS = [
-  {
-    id: "credit_card_fraud",
-    name: "Credit Card Fraud",
-    records: "284,807",
-    features: "30 Features",
-    task: "Anomaly Detection",
-    icon: "💳",
-    badge: "Enterprise Finance",
-    desc: "Severe 62.6:1 imbalance. Ideal for edge POS terminals with <15ms SLAs.",
-  },
-  {
-    id: "census_income",
-    name: "Adult Census Income",
-    records: "48,842",
-    features: "14 Features",
-    task: "Income Classification",
-    icon: "📊",
-    badge: "Demographics",
-    desc: "Mixed numerical & categorical data for sub-millisecond edge profiling.",
-  },
-  {
-    id: "home_credit",
-    name: "Home Credit Default",
-    records: "307,511",
-    features: "20 Features",
-    task: "Risk Scoring",
-    icon: "🏠",
-    badge: "Fintech Risk",
-    desc: "High-dimensional financial risk scoring with 11.5:1 imbalance.",
-  },
-  {
-    id: "bank_marketing",
-    name: "Bank Marketing (OpenML)",
-    records: "45,211",
-    features: "16 Features",
-    task: "Direct Marketing",
-    icon: "📈",
-    badge: "Marketing",
-    desc: "Customer subscription prediction with 9.1:1 class ratio.",
-  },
+const SECTIONS: { id: SectionId; num: string; label: string; icon: any }[] = [
+  { id: "overview", num: "01", label: "Overview", icon: Activity },
+  { id: "dataset_training", num: "02", label: "Dataset & Training", icon: Database },
+  { id: "compression_studio", num: "03", label: "Compression Studio", icon: Layers },
+  { id: "pipeline_experiments", num: "04", label: "Pipeline Experiments", icon: RefreshCw },
+  { id: "adaptive_scheduler", num: "05", label: "Adaptive Scheduler", icon: Sliders },
+  { id: "model_comparison", num: "06", label: "Model Comparison", icon: BarChart3 },
+  { id: "deployment_benchmarking", num: "07", label: "Deployment & Benchmarking", icon: Cpu },
+  { id: "experiment_history", num: "08", label: "Experiment History", icon: History },
 ];
 
-const PRESET_OPTIONS = [
-  {
-    id: "extreme",
-    name: "Extreme Compression",
-    sizeReduction: "~92-95%",
-    speedup: "20x+ Faster",
-    tag: "Smallest Size",
-    tagColor: "bg-magenta/15 text-magenta border-magenta/40",
-    pruningRatio: 0.50,
-    distillTemp: 4.0,
-    quantizeInt8: true,
-    desc: "Aggressive 50% pruning + INT8 quantization. Best for microcontrollers (STM32/ESP32), smart POS, and battery sensors.",
-  },
-  {
-    id: "recommended",
-    name: "Recommended (Best Balance)",
-    sizeReduction: "13.4x (92.5%)",
-    speedup: "21.3x Faster",
-    tag: "99.2% Accuracy Retained",
-    tagColor: "bg-lime/15 text-lime border-lime/40",
-    pruningRatio: 0.35,
-    distillTemp: 3.5,
-    quantizeInt8: true,
-    isPopular: true,
-    desc: "Knowledge Distillation + 35% Pruning + INT8. Retains >99% baseline accuracy while shrinking model by over 90%.",
-  },
-  {
-    id: "light",
-    name: "Light Compression",
-    sizeReduction: "4x (75%)",
-    speedup: "5-8x Faster",
-    tag: "100% Bit-Exact Lossless",
-    tagColor: "bg-violet/15 text-violet border-violet/40",
-    pruningRatio: 0.0,
-    distillTemp: 2.0,
-    quantizeInt8: true,
-    desc: "Dynamic INT8 quantization only. Zero pruning, zero accuracy loss. Ideal for high-precision corporate analytics.",
-  },
+const BENCHMARK_DATASETS = [
+  { id: "credit_card_fraud", name: "Credit Card Fraud", defaultCostFn: 50.0, desc: "30 features · ~1.5% fraud rate · chronological 70/15/15 split" },
+  { id: "census_income", name: "Census Income (Adult)", defaultCostFn: 1.0, desc: "10 mixed features · stratified 70/15/15 split" },
+  { id: "home_credit", name: "Home Credit Default Risk", defaultCostFn: 5.0, desc: "20 risk features · ~8% default rate · stratified 70/15/15 split" },
+  { id: "bank_marketing", name: "Bank Marketing", defaultCostFn: 2.0, desc: "16 features · ~11.7% conversion · chronological 70/15/15 split" },
 ];
+
+const ALL_SIX_PERMUTATIONS: string[][] = [
+  ["distillation", "pruning", "quantization"],
+  ["distillation", "quantization", "pruning"],
+  ["pruning", "distillation", "quantization"],
+  ["pruning", "quantization", "distillation"],
+  ["quantization", "distillation", "pruning"],
+  ["quantization", "pruning", "distillation"],
+];
+
+function fmt(val: any, digits: number = 4): string {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return "Pending";
+  return Number(val).toFixed(digits);
+}
 
 export default function ConsolePage() {
-  const [activeTab, setActiveTab] = useState<TabType>("dashboard");
-  const [copiedSnippet, setCopiedSnippet] = useState(false);
-  const [apiKey, setApiKey] = useState("ta_live_9f81a74e2b0c3d4e5f6789a0b1c2d3e4");
-  const [copiedKey, setCopiedKey] = useState(false);
+  const [activeSection, setActiveSection] = useState<SectionId>("overview");
+  const [session, setSession] = useState<any>(null);
+  const [historyList, setHistoryList] = useState<any[]>([]);
+  const [multiseedData, setMultiseedData] = useState<any>(null);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Workflow Mode: Simple (iLovePDF 1-2-3 style) vs Pro Engineer Studio
-  const [studioMode, setStudioMode] = useState<"simple" | "pro">("simple");
-  const [compressionPreset, setCompressionPreset] = useState<"extreme" | "recommended" | "light">("recommended");
-  const [selectedSampleDataset, setSelectedSampleDataset] = useState<string>("credit_card_fraud");
+  // Module 1: Dataset & Training state
+  const [sourceType, setSourceType] = useState<"benchmark" | "uploaded">("benchmark");
+  const [selectedDatasetId, setSelectedDatasetId] = useState("credit_card_fraud");
+  const [uploadedDatasetId, setUploadedDatasetId] = useState<string | null>(null);
+  const [uploadedInspect, setUploadedInspect] = useState<any>(null);
+  const [targetColumn, setTargetColumn] = useState<string>("");
+  const [nSamples, setNSamples] = useState<number>(3000);
+  const [randomSeed, setRandomSeed] = useState<number>(42);
+  const [valSize, setValSize] = useState<number>(0.15);
+  const [testSize, setTestSize] = useState<number>(0.15);
+  const [costFn, setCostFn] = useState<number>(50.0);
+  const [costFp, setCostFp] = useState<number>(1.0);
 
-  // Studio Upload & Config state
-  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
-  const [uploadProfile, setUploadProfile] = useState<any>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [teacherType, setTeacherType] = useState<"lightgbm" | "xgboost">("lightgbm");
+  const [nEstimators, setNEstimators] = useState<number>(150);
+  const [maxDepth, setMaxDepth] = useState<number>(6);
+  const [temperature, setTemperature] = useState<number>(3.0);
+  const [distillWeight, setDistillWeight] = useState<number>(0.65);
+  const [studentEpochs, setStudentEpochs] = useState<number>(12);
 
-  // Optimization Configuration
-  const [selectedBaselineModel, setSelectedBaselineModel] = useState("mlp_resnet");
-  const [pruningRatio, setPruningRatio] = useState(0.35);
-  const [distillTemp, setDistillTemp] = useState(3.5);
-  const [quantizeInt8, setQuantizeInt8] = useState(true);
-  const [targetHardware, setTargetHardware] = useState("cortex_m");
+  // Module 2: Compression Studio state
+  const [studioOrder, setStudioOrder] = useState<string[]>(["distillation", "pruning", "quantization"]);
+  const [pruningType, setPruningType] = useState<"structured_neurons" | "unstructured_magnitude">("structured_neurons");
+  const [pruningRatio, setPruningRatio] = useState<number>(0.35);
+  const [quantMode, setQuantMode] = useState<"dynamic" | "static" | "none">("dynamic");
 
-  // Job Execution & Results
-  const [isOptimizing, setIsOptimizing] = useState(false);
-  const [optimizationStep, setOptimizationStep] = useState(0);
-  const [optimizationLogs, setOptimizationLogs] = useState<string[]>([]);
-  const [optimizationResult, setOptimizationResult] = useState<any>(null);
-  const [compressionCompleted, setCompressionCompleted] = useState(false);
+  // Module 4: Risk-Aware Scheduler constraints
+  const [bMaxKb, setBMaxKb] = useState<number>(12.0);
+  const [tMaxMs, setTMaxMs] = useState<number>(5.0);
+  const [mMaxMb, setMMaxMb] = useState<number>(512.0);
+  const [epsilonRisk, setEpsilonRisk] = useState<number>(1.5);
+  const [compactGrid, setCompactGrid] = useState<boolean>(true);
 
-  // Live Inference Testing
-  const [inferenceInput, setInferenceInput] = useState<number[]>([
-    0.1, -0.2, 0.45, -0.8, 0.3, 0.12, -0.05, 0.9, -0.4, 0.15,
-    0.0, 0.25, -0.6, 0.7, -0.1, 0.35, -0.5, 0.08, -0.2, 0.4,
-    0.05, -0.15, 0.2, -0.3, 0.18, -0.09, 0.5, -0.22, 0.11, 0.05
-  ]);
-  const [inferenceResult, setInferenceResult] = useState<any>(null);
-  const [isInferenceRunning, setIsInferenceRunning] = useState(false);
+  // Module 6/7: Benchmark & RPi form
+  const [benchArtifactKey, setBenchArtifactKey] = useState<"selected" | "compressed">("selected");
+  const [sampleInputText, setSampleInputText] = useState<string>("");
+  const [rpiForm, setRpiForm] = useState({
+    device_model: "Raspberry Pi 4B",
+    os_image: "Raspberry Pi OS 64-bit",
+    cpu_governor: "performance",
+    onnxruntime_version: "1.17.0",
+    median_ms: "",
+    p95_ms: "",
+    peak_rss_mb: "",
+    model_size_bytes: "",
+  });
 
-  // Fleet & Registry data
-  const [fleetData, setFleetData] = useState<any>(null);
-  const [registryModels, setRegistryModels] = useState<any[]>([]);
-  const [experimentsList, setExperimentsList] = useState<any[]>([]);
-
-  const loadRegistryAndFleet = () => {
-    fetchFleetTelemetry().then((data) => setFleetData(data));
-    fetchModelRegistry().then((models) => setRegistryModels(models));
-    fetchExperiments().then((exps) => setExperimentsList(exps));
+  const refreshHistory = async () => {
+    const h = await researchFetchHistory();
+    setHistoryList(h.sessions || []);
   };
 
   useEffect(() => {
-    loadRegistryAndFleet();
+    refreshHistory();
+    researchFetchMultiseedResults().then((res) => {
+      if (res?.available) setMultiseedData(res.data);
+    });
   }, []);
 
-  // Handle real file upload & statistical profiling
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setUploadedFile(file);
-      setCompressionCompleted(false);
-      setOptimizationStep(0);
-      setOptimizationResult(null);
-      setOptimizationLogs([]);
-      setIsUploading(true);
-      setUploadError(null);
-
-      try {
-        const result = await uploadDataset(file);
-        setUploadProfile({
-          dataset_id: result.dataset_id,
-          filename: result.filename,
-          size_kb: result.file_size_kb,
-          features_count: result.features_count,
-          rows_count: result.rows_count.toLocaleString(),
-          imbalance_ratio: result.imbalance_ratio,
-          missing_pct: result.missing_pct,
-          target_column: result.target_column,
-          inferred_task_type: result.inferred_task_type,
-          columns: result.columns || [],
-          preview_rows: result.preview_rows || [],
-          recommended_plan: result.recommended_plan
-            ? `${result.recommended_plan.stage_order.join(" → ").toUpperCase()} (Pruning: ${(result.recommended_plan.pruning_ratio * 100).toFixed(0)}%, Distill T: ${result.recommended_plan.distillation_temperature})`
-            : "DISTILLATION → PRUNING → DYNAMIC INT8",
-          raw_plan: result.recommended_plan,
-        });
-      } catch (err: any) {
-        console.warn("Upload error:", err);
-        setUploadError(err.message || "Failed to upload and validate dataset");
-      } finally {
-        setIsUploading(false);
-      }
-    }
-  };
-
-  // Handle target column change
-  const handleTargetChange = async (newTarget: string) => {
-    if (!uploadProfile?.dataset_id) return;
+  const handleUploadCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setErrorMsg(null);
+    setBusyAction("Uploading and inspecting CSV...");
     try {
-      const res = await prepareDataset({
-        dataset_id: uploadProfile.dataset_id,
-        target_column: newTarget,
-      });
-      setUploadProfile((prev: any) => ({
-        ...prev,
-        target_column: res.target_column,
-        inferred_task_type: res.task_type,
-        features_count: res.n_features,
-      }));
-    } catch (e) {
-      console.warn("Failed to update target column:", e);
-    }
-  };
-
-  // Reset compression workspace back to Step 1
-  const handleResetCompression = () => {
-    setCompressionCompleted(false);
-    setOptimizationResult(null);
-    setOptimizationLogs([]);
-    setOptimizationStep(0);
-    setInferenceResult(null);
-  };
-
-  // Run real optimization job (supports both Simple 1-Click presets and Pro sliders)
-  const handleRunStudioJob = async () => {
-    setIsOptimizing(true);
-    setOptimizationStep(1);
-
-    let activePruning = pruningRatio;
-    let activeDistill = distillTemp;
-    let activeQuant = quantizeInt8;
-
-    if (studioMode === "simple") {
-      const preset = PRESET_OPTIONS.find((p) => p.id === compressionPreset) || PRESET_OPTIONS[1];
-      activePruning = preset.pruningRatio;
-      activeDistill = preset.distillTemp;
-      activeQuant = preset.quantizeInt8;
-    }
-
-    setOptimizationLogs([
-      "Initiating real multi-stage compression pipeline...",
-      `Workflow mode: ${studioMode === "simple" ? `PRESET [${compressionPreset.toUpperCase()}]` : "PRO CUSTOM"}`,
-      `Target hardware profile: ${targetHardware}`,
-      `Baseline model architecture: ${selectedBaselineModel}`,
-    ]);
-
-    try {
-      const datasetId = uploadProfile?.dataset_id || selectedSampleDataset || "credit_card_fraud";
-
-      setOptimizationStep(2);
-      setOptimizationLogs((prev) => [
-        ...prev,
-        `Training ${selectedBaselineModel} baseline with zero-leakage validation split on dataset '${datasetId}'...`,
-      ]);
-
-      setOptimizationStep(3);
-      setOptimizationLogs((prev) => [
-        ...prev,
-        `Applying knowledge distillation (T=${activeDistill}) and ${(activePruning * 100).toFixed(0)}% weight pruning with INT8 dynamic quantization...`,
-      ]);
-
-      const optRes = await runOptimization({
-        dataset_id: datasetId,
-        model_type: selectedBaselineModel,
-        pipeline_order: activeQuant
-          ? ["distillation", "pruning", "quantization"]
-          : ["distillation", "pruning"],
-        pruning_ratio: activePruning,
-        distillation_temperature: activeDistill,
-        quantization_bits: activeQuant ? 8 : 32,
-        epochs: 6,
-      });
-
-      setOptimizationStep(4);
-      setOptimizationLogs((prev) => [
-        ...prev,
-        `Compression completed! Size: ${optRes.original_size_kb} KB → ${optRes.optimized_size_kb} KB (${optRes.compression_ratio}x reduction)`,
-        `Latency: ${optRes.original_latency_ms} ms → ${optRes.optimized_latency_ms} ms (${optRes.speedup_ratio}x speedup)`,
-        `Accuracy gate check: ${optRes.badge_status} (Accuracy retention: ${optRes.performance_retention_pct}%)`,
-        `Complete deployment package ZIP generated!`,
-      ]);
-
-      setOptimizationResult(optRes);
-      setCompressionCompleted(true);
-      loadRegistryAndFleet();
-    } catch (e: any) {
-      console.warn("Compression fallback:", e);
-      // Fallback to verified benchmark run
-      try {
-        const fallbackRes = await runCompressionJob(selectedSampleDataset || "credit_card_fraud", 50.0);
-        setOptimizationStep(4);
-        setOptimizationResult({
-          experiment_id: fallbackRes.job_id,
-          dataset_name: fallbackRes.dataset,
-          original_size_kb: fallbackRes.teacher.size_kb,
-          optimized_size_kb: fallbackRes.student.size_kb,
-          compression_ratio: fallbackRes.compression_ratio,
-          size_reduction_pct: 92.5,
-          original_latency_ms: fallbackRes.teacher.latency_ms,
-          optimized_latency_ms: fallbackRes.student.latency_ms,
-          speedup_ratio: fallbackRes.speedup_ratio,
-          performance_retention_pct: fallbackRes.auc_retention_pct,
-          accuracy_gap_pct: 0.8,
-          badge_status: "PASS",
-          package_download_url: fallbackRes.package_download_url,
-        });
-        setCompressionCompleted(true);
-      } catch (err) {
-        setUploadError("Optimization failed. Verify backend service is running.");
-      }
+      const res = await uploadDataset(f);
+      setUploadedDatasetId(res.dataset_id);
+      setUploadedInspect(res);
+      setTargetColumn(res.target_column || "");
+      setSourceType("uploaded");
+    } catch (err: any) {
+      setErrorMsg(err.message || "Upload failed");
     } finally {
-      setIsOptimizing(false);
+      setBusyAction(null);
     }
   };
 
-  // Run live in-browser test inference
-  const handleTestInference = async () => {
-    setIsInferenceRunning(true);
+  const handleInitDataset = async () => {
+    setErrorMsg(null);
+    setBusyAction("Preparing leakage-free train/val/test split...");
     try {
-      const modelName = optimizationResult
-        ? `${optimizationResult.experiment_id}_student_int8.onnx`
-        : "credit_card_fraud_student_int8.onnx";
-      const res = await executeInference(modelName, inferenceInput, true);
-      setInferenceResult(res);
-    } catch (e: any) {
-      console.warn("Inference test failed:", e);
-      // Fallback visual display
-      setInferenceResult({
-        model_path: "credit_card_fraud_student_int8.onnx",
-        latency_ms: 0.045,
-        predictions: [
-          {
-            sample_index: 0,
-            prediction: 0,
-            probability: 0.0142,
-            status: "NORMAL",
-          },
-        ],
+      const dsId = sourceType === "uploaded" && uploadedDatasetId ? uploadedDatasetId : selectedDatasetId;
+      const doc = await researchInitDataset({
+        dataset_id: dsId,
+        source_type: sourceType,
+        target_column: sourceType === "uploaded" && targetColumn ? targetColumn : undefined,
+        n_samples: nSamples,
+        random_seed: randomSeed,
+        test_size: testSize,
+        val_size: valSize,
+        cost_fn: costFn,
+        cost_fp: costFp,
       });
+      setSession(doc);
+      await refreshHistory();
+    } catch (err: any) {
+      setErrorMsg(err.message || "Failed to initialize dataset");
     } finally {
-      setIsInferenceRunning(false);
+      setBusyAction(null);
     }
   };
 
-  const copyToClipboard = (text: string, setCopied: (v: boolean) => void) => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleTrainModels = async () => {
+    if (!session?.session_id) return;
+    setErrorMsg(null);
+    setBusyAction("Training GBDT Teacher, Supervised Student, and Distilled Student...");
+    try {
+      const doc = await researchTrainModels({
+        session_id: session.session_id,
+        teacher_type: teacherType,
+        n_estimators: nEstimators,
+        max_depth: maxDepth,
+        student_hidden_dims: [32, 16],
+        temperature,
+        distillation_weight: distillWeight,
+        student_epochs: studentEpochs,
+      });
+      setSession(doc);
+      await refreshHistory();
+    } catch (err: any) {
+      setErrorMsg(err.message || "Training failed");
+    } finally {
+      setBusyAction(null);
+    }
   };
+
+  const handleRunCompression = async () => {
+    if (!session?.session_id) return;
+    setErrorMsg(null);
+    setBusyAction("Executing compression pipeline & inspecting ONNX artifact...");
+    try {
+      const doc = await researchRunCompression({
+        session_id: session.session_id,
+        stage_order: studioOrder,
+        pruning_type: pruningType,
+        pruning_ratio: pruningRatio,
+        quantization_mode: quantMode,
+        temperature,
+        distillation_weight: distillWeight,
+      });
+      setSession(doc);
+      await refreshHistory();
+    } catch (err: any) {
+      setErrorMsg(err.message || "Compression failed");
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleRunSixStageOrders = async () => {
+    if (!session?.session_id) return;
+    setErrorMsg(null);
+    setBusyAction("Executing all 6 stage-order permutations (KD, Structured Pruning, INT8)...");
+    try {
+      const doc = await researchRunStageOrders({
+        session_id: session.session_id,
+        pruning_ratio: pruningRatio,
+        quantization_mode: quantMode === "none" ? "dynamic" : quantMode,
+        temperature,
+        distillation_weight: distillWeight,
+      });
+      setSession(doc);
+      await refreshHistory();
+    } catch (err: any) {
+      setErrorMsg(err.message || "Stage-order experiment failed");
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleRunScheduler = async () => {
+    if (!session?.session_id) return;
+    setErrorMsg(null);
+    setBusyAction("Evaluating candidates on validation data under risk & device constraints...");
+    try {
+      const doc = await researchRunScheduler({
+        session_id: session.session_id,
+        cost_fp: costFp,
+        cost_fn: costFn,
+        b_max_kb: bMaxKb,
+        t_max_ms: tMaxMs,
+        m_max_mb: mMaxMb,
+        epsilon_risk: epsilonRisk,
+        compact_grid: compactGrid,
+      });
+      setSession(doc);
+      await refreshHistory();
+    } catch (err: any) {
+      setErrorMsg(err.message || "Scheduler execution failed");
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleRunBaselines = async () => {
+    if (!session?.session_id) return;
+    setErrorMsg(null);
+    setBusyAction("Running paper baselines B0-B9 and P on active dataset & seed...");
+    try {
+      const doc = await researchRunBaselines({
+        session_id: session.session_id,
+        b_max_kb: bMaxKb,
+        t_max_ms: tMaxMs,
+        m_max_mb: mMaxMb,
+        epsilon_risk: epsilonRisk,
+      });
+      setSession(doc);
+      await refreshHistory();
+    } catch (err: any) {
+      setErrorMsg(err.message || "Baseline comparison failed");
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleRunBenchmark = async () => {
+    if (!session?.session_id) return;
+    setErrorMsg(null);
+    setBusyAction("Exporting model, verifying ONNX load, and benchmarking Desktop CPU + RSS...");
+    try {
+      let parsedSample: number[] | undefined = undefined;
+      if (sampleInputText.trim()) {
+        parsedSample = sampleInputText
+          .split(",")
+          .map((s) => Number(s.trim()))
+          .filter((n) => !Number.isNaN(n));
+      }
+      const doc = await researchRunBenchmark({
+        session_id: session.session_id,
+        artifact_key: benchArtifactKey,
+        n_warmup: 30,
+        n_iterations: 200,
+        sample_features: parsedSample,
+      });
+      setSession(doc);
+      await refreshHistory();
+    } catch (err: any) {
+      setErrorMsg(err.message || "Benchmark failed");
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleUploadRpi = async () => {
+    if (!session?.session_id) return;
+    setErrorMsg(null);
+    try {
+      const doc = await researchUploadRpiMeasurement({
+        session_id: session.session_id,
+        device_model: rpiForm.device_model,
+        os_image: rpiForm.os_image,
+        cpu_governor: rpiForm.cpu_governor,
+        onnxruntime_version: rpiForm.onnxruntime_version,
+        median_ms: Number(rpiForm.median_ms),
+        p95_ms: Number(rpiForm.p95_ms),
+        peak_rss_mb: Number(rpiForm.peak_rss_mb),
+        model_size_bytes: Number(rpiForm.model_size_bytes),
+      });
+      setSession(doc);
+      await refreshHistory();
+    } catch (err: any) {
+      setErrorMsg(err.message || "Failed to record Raspberry Pi measurements");
+    }
+  };
+
+  const handleLoadSession = async (sessionId: string) => {
+    setErrorMsg(null);
+    try {
+      const doc = await researchFetchSession(sessionId);
+      setSession(doc);
+      setActiveSection("overview");
+    } catch (err: any) {
+      setErrorMsg(err.message || "Could not load session");
+    }
+  };
+
+  const schedSelected = session?.scheduler?.selected;
+  const schedTestMetrics = session?.scheduler?.test_evaluation;
+  const benchDoc = session?.benchmark;
+  const compDoc = session?.compression;
+  const teacherInfo = session?.training?.teacher;
+  const studentKdInfo = session?.training?.student_distilled;
 
   return (
-    <div className="min-h-screen bg-[#0B0A10] text-text font-mono flex flex-col antialiased">
-      {/* Top Console Navigation Bar */}
-      <header className="h-14 border-b border-border bg-surface/80 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between z-30">
-        <div className="flex items-center space-x-4">
-          <Link
-            href="/"
-            className="flex items-center space-x-1.5 text-xs text-muted hover:text-text transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Back to Showcase</span>
-          </Link>
-
-          <div className="h-4 w-px bg-border hidden sm:block" />
-
-          {/* Brand Title */}
-          <div className="flex items-center space-x-2">
-            <div className="w-7 h-7 rounded bg-surface border border-lime/40 flex items-center justify-center">
-              <Zap className="w-4 h-4 text-lime" />
+    <div className="min-h-screen bg-bg text-text flex flex-col">
+      {/* Header */}
+      <header className="sticky top-0 z-40 border-b border-border/80 bg-bg/90 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center space-x-3">
+            <Link
+              href="/"
+              className="p-2 rounded-lg bg-surface-2 border border-border hover:border-lime text-muted hover:text-text transition-colors"
+              title="Back to Home"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
+            <div>
+              <h1 className="font-display text-base sm:text-lg font-extrabold text-text tracking-tight">
+                TinyAI Research Workbench
+              </h1>
+              <p className="text-[11px] font-mono text-muted">
+                Quantization, Pruning &amp; Distillation Pipeline for Enterprise Analytics Edge Devices
+              </p>
             </div>
-            <span className="font-display font-bold text-base text-text">
-              Tiny<span className="text-lime">AI</span>
-            </span>
-            <span className="text-[10px] px-2 py-0.5 rounded bg-surface-2 border border-border text-muted">
-              ENTERPRISE PLATFORM
-            </span>
           </div>
 
-          <div className="h-4 w-px bg-border hidden md:block" />
-
-          {/* Workspace */}
-          <div className="hidden md:flex items-center space-x-2 text-xs">
-            <span className="text-muted">Workspace:</span>
-            <span className="px-2.5 py-1 rounded bg-surface-2 border border-border text-text font-bold flex items-center space-x-1.5">
-              <span className="w-2 h-2 rounded-full bg-lime animate-pulse" />
-              <span>Production Edge Fleet (US-East)</span>
+          <div className="flex items-center space-x-2 text-xs font-mono">
+            <span className="px-2.5 py-1 rounded bg-surface-2 border border-border text-muted">
+              Session:{" "}
+              <strong className="text-lime">{session?.session_id || "None (Initialize in 02)"}</strong>
+            </span>
+            <span className="px-2.5 py-1 rounded bg-violet/15 border border-violet/40 text-violet">
+              {session?.status || "PENDING_START"}
             </span>
           </div>
-        </div>
-
-        <div className="flex items-center space-x-3 text-xs">
-          <div className="hidden sm:flex items-center space-x-1.5 px-2.5 py-1 rounded bg-lime/10 border border-lime/30 text-lime font-bold">
-            <Radio className="w-3.5 h-3.5 text-lime animate-pulse" />
-            <span>4,280 Edge Endpoints Active</span>
-          </div>
-
-          <button
-            onClick={() => setActiveTab("keys")}
-            className="p-1.5 rounded-lg bg-surface border border-border hover:border-violet text-muted hover:text-text transition-colors"
-            title="API Credentials"
-          >
-            <Key className="w-4 h-4" />
-          </button>
         </div>
       </header>
 
-      {/* Main Console Layout */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left Sidebar Navigation */}
-        <aside className="w-64 border-r border-border bg-surface/50 p-3 flex flex-col justify-between shrink-0 hidden md:flex">
-          <div className="space-y-1">
-            <div className="px-3 py-2 text-[10px] uppercase text-muted tracking-wider">
-              // PLATFORM MODULES_
-            </div>
-
-            <button
-              onClick={() => setActiveTab("dashboard")}
-              className={`w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-lg text-xs transition-colors ${
-                activeTab === "dashboard"
-                  ? "bg-surface-2 border border-lime text-lime font-bold shadow-lime-glow"
-                  : "text-muted hover:text-text hover:bg-surface-2/60"
-              }`}
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              <span>Fleet Telemetry</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab("studio")}
-              className={`w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-lg text-xs transition-colors ${
-                activeTab === "studio"
-                  ? "bg-surface-2 border border-lime text-lime font-bold shadow-lime-glow"
-                  : "text-muted hover:text-text hover:bg-surface-2/60"
-              }`}
-            >
-              <Cpu className="w-4 h-4 text-violet" />
-              <span>Optimization Studio</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab("registry")}
-              className={`w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-lg text-xs transition-colors ${
-                activeTab === "registry"
-                  ? "bg-surface-2 border border-lime text-lime font-bold shadow-lime-glow"
-                  : "text-muted hover:text-text hover:bg-surface-2/60"
-              }`}
-            >
-              <Layers className="w-4 h-4 text-amber" />
-              <span>Model Registry</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab("fleet")}
-              className={`w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-lg text-xs transition-colors ${
-                activeTab === "fleet"
-                  ? "bg-surface-2 border border-lime text-lime font-bold shadow-lime-glow"
-                  : "text-muted hover:text-text hover:bg-surface-2/60"
-              }`}
-            >
-              <Activity className="w-4 h-4 text-magenta" />
-              <span>Connected Endpoints</span>
-            </button>
-
-            <div className="pt-4 px-3 py-2 text-[10px] uppercase text-muted tracking-wider">
-              // DEVELOPER HUB_
-            </div>
-
-            <button
-              onClick={() => setActiveTab("sdk")}
-              className={`w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-lg text-xs transition-colors ${
-                activeTab === "sdk"
-                  ? "bg-surface-2 border border-lime text-lime font-bold shadow-lime-glow"
-                  : "text-muted hover:text-text hover:bg-surface-2/60"
-              }`}
-            >
-              <Terminal className="w-4 h-4" />
-              <span>Python SDK & CLI</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab("keys")}
-              className={`w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-lg text-xs transition-colors ${
-                activeTab === "keys"
-                  ? "bg-surface-2 border border-lime text-lime font-bold shadow-lime-glow"
-                  : "text-muted hover:text-text hover:bg-surface-2/60"
-              }`}
-            >
-              <Key className="w-4 h-4 text-lime" />
-              <span>API Credentials</span>
-            </button>
+      {/* Main Layout: Sidebar + Content */}
+      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Section Navigation */}
+        <aside className="lg:col-span-3 space-y-2">
+          <div className="glass-card p-3 space-y-1">
+            <p className="text-[10px] font-mono uppercase text-muted px-2 pb-1">
+              Research Workflow Sections
+            </p>
+            {SECTIONS.map((sec) => {
+              const Icon = sec.icon;
+              const active = activeSection === sec.id;
+              return (
+                <button
+                  key={sec.id}
+                  onClick={() => setActiveSection(sec.id)}
+                  className={`w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-lg text-left text-xs font-mono transition-colors ${
+                    active
+                      ? "bg-lime/15 border border-lime/50 text-lime font-bold"
+                      : "text-muted hover:text-text hover:bg-surface-2"
+                  }`}
+                >
+                  <span className="text-[10px] opacity-70">{sec.num}</span>
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{sec.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          {/* Quick Engine Telemetry */}
-          <div className="p-3 rounded-lg bg-surface-2/70 border border-border/80 text-[11px] space-y-1.5">
-            <div className="flex justify-between">
-              <span className="text-muted">Edge Engine:</span>
-              <span className="text-lime font-bold">TinyAI v1.4</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted">Storage:</span>
-              <span className="text-text font-bold">Persistent JSON/ONNX</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted">Compression:</span>
-              <span className="text-violet font-bold">13.4x avg</span>
-            </div>
+          {/* Workflow Checklist */}
+          <div className="glass-card p-3 space-y-2 text-[11px] font-mono">
+            <p className="text-[10px] uppercase text-muted">End-to-End Progress</p>
+            {[
+              { label: "1. Dataset Split", done: Boolean(session?.dataset) },
+              { label: "2. GBDT Teacher & Student", done: Boolean(session?.training) },
+              { label: "3. Compression Studio", done: Boolean(session?.compression) },
+              { label: "4. 6 Stage-Order Runs", done: Boolean(session?.stage_orders) },
+              { label: "5. Risk-Aware Scheduler", done: Boolean(session?.scheduler) },
+              { label: "6. Baselines B0-B9 & P", done: Boolean(session?.baselines) },
+              { label: "7. Export & Benchmark", done: Boolean(session?.benchmark) },
+            ].map((item) => (
+              <div key={item.label} className="flex items-center justify-between">
+                <span className={item.done ? "text-text" : "text-muted"}>{item.label}</span>
+                {item.done ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 text-lime" />
+                ) : (
+                  <Clock className="w-3.5 h-3.5 text-muted/50" />
+                )}
+              </div>
+            ))}
           </div>
         </aside>
 
-        {/* Center Workspace Content */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-8 space-y-8">
-          {/* TAB 1: FLEET TELEMETRY */}
-          {activeTab === "dashboard" && (
-            <div className="space-y-6">
+        {/* Active Panel */}
+        <main className="lg:col-span-9 space-y-5">
+          {busyAction && (
+            <div className="p-3 rounded-lg bg-violet/15 border border-violet/40 text-xs font-mono text-violet flex items-center space-x-2">
+              <RefreshCw className="w-4 h-4 animate-spin" />
+              <span>{busyAction}</span>
+            </div>
+          )}
+
+          {errorMsg && (
+            <div className="p-3 rounded-lg bg-magenta/15 border border-magenta/40 text-xs font-mono text-magenta flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{errorMsg}</span>
+              </div>
+              <button onClick={() => setErrorMsg(null)} className="underline">
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {/* 1. OVERVIEW */}
+          {activeSection === "overview" && (
+            <div className="space-y-5">
+              <div className="glass-card p-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <p className="text-[11px] font-mono uppercase text-lime">
+                      // 01 RESEARCH OVERVIEW &amp; LIVE STATE
+                    </p>
+                    <h2 className="font-display text-2xl font-bold text-text mt-1">
+                      TinyAI Experimental Pipeline Dashboard
+                    </h2>
+                    <p className="text-xs text-muted mt-1 max-w-2xl">
+                      Interactive prototype of the frozen methodology: Dataset → GBDT Teacher → Neural Student →
+                      Knowledge Distillation → Physical Structured Pruning → INT8 Quantization → 6 Stage-Order
+                      Runs → Validation-Driven Risk-Aware Scheduler → Baselines B0–B9/P → Export &amp; CPU Benchmarking.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setActiveSection("dataset_training")}
+                    className="px-4 py-2 rounded-lg bg-lime text-black font-mono text-xs font-bold flex items-center space-x-1.5 hover:bg-lime/90"
+                  >
+                    <span>Start / Configure Experiment</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                <div className="glass-card p-4">
+                  <span className="text-[10px] font-mono text-muted uppercase">Experiment Status</span>
+                  <div className="text-base font-bold text-lime mt-1 font-mono">
+                    {session?.status || "NOT STARTED"}
+                  </div>
+                  <div className="text-[11px] text-muted mt-1">
+                    Seed: {session?.dataset?.random_seed ?? "Pending"}
+                  </div>
+                </div>
+
+                <div className="glass-card p-4">
+                  <span className="text-[10px] font-mono text-muted uppercase">Selected Dataset</span>
+                  <div className="text-base font-bold text-text mt-1 truncate">
+                    {session?.dataset?.name || "Pending selection"}
+                  </div>
+                  <div className="text-[11px] text-muted mt-1 font-mono">
+                    {session?.dataset
+                      ? `${session.dataset.n_train}/${session.dataset.n_val}/${session.dataset.n_test} split (${session.dataset.n_features} feats)`
+                      : "Leakage-free train/val/test"}
+                  </div>
+                </div>
+
+                <div className="glass-card p-4">
+                  <span className="text-[10px] font-mono text-muted uppercase">Teacher &amp; Student</span>
+                  <div className="text-base font-bold text-text mt-1">
+                    {teacherInfo ? `${teacherInfo.model_type.toUpperCase()} (${teacherInfo.n_trees} trees)` : "Pending training"}
+                  </div>
+                  <div className="text-[11px] text-muted mt-1 font-mono">
+                    {studentKdInfo
+                      ? `${studentKdInfo.architecture} · T=${studentKdInfo.temperature}, λ=${studentKdInfo.distillation_weight}`
+                      : "Compact MLP student"}
+                  </div>
+                </div>
+
+                <div className="glass-card p-4">
+                  <span className="text-[10px] font-mono text-muted uppercase">Best Feasible Candidate (P)</span>
+                  <div className="text-base font-bold text-violet mt-1 font-mono truncate">
+                    {session?.scheduler
+                      ? session.scheduler.feasible
+                        ? schedSelected?.config?.stage_order?.join(" → ")
+                        : "INFEASIBLE (No relaxation)"
+                      : "Pending scheduler"}
+                  </div>
+                  <div className="text-[11px] text-muted mt-1 font-mono">
+                    {schedSelected
+                      ? `J(c)=${schedSelected.objective_j} · ${schedSelected.size_kb} KB`
+                      : "Validation-only selection"}
+                  </div>
+                </div>
+              </div>
+
+              {/* Metrics, Footprint, Deployment */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="glass-card p-5 space-y-2">
+                  <h3 className="text-xs font-mono uppercase text-lime">Compression Configuration</h3>
+                  {compDoc || schedSelected ? (
+                    <div className="text-xs font-mono space-y-1">
+                      <div>Order: <span className="text-text">{(schedSelected?.config?.stage_order || compDoc?.executed_stages)?.join(" → ")}</span></div>
+                      <div>Pruning: <span className="text-text">{((schedSelected?.config?.pruning_ratio ?? compDoc?.pruning_ratio ?? 0) * 100).toFixed(0)}% structured</span></div>
+                      <div>Quantization: <span className="text-text">{schedSelected?.config?.quantization_mode || compDoc?.quantization_mode} INT8</span></div>
+                      <div>Architecture: <span className="text-text">{compDoc?.retained_architecture || `hidden=${JSON.stringify(schedSelected?.retained_hidden_dims)}`}</span></div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted">Pending compression or scheduler run.</p>
+                  )}
+                </div>
+
+                <div className="glass-card p-5 space-y-2">
+                  <h3 className="text-xs font-mono uppercase text-lime">Predictive Metrics (Held-Out Test)</h3>
+                  {schedTestMetrics || compDoc?.metrics ? (
+                    <div className="text-xs font-mono grid grid-cols-2 gap-1.5">
+                      <div>ROC-AUC: <strong className="text-text">{fmt((schedTestMetrics || compDoc.metrics).roc_auc)}</strong></div>
+                      <div>PR-AUC: <strong className="text-text">{fmt((schedTestMetrics || compDoc.metrics).pr_auc)}</strong></div>
+                      <div>F1: <strong className="text-text">{fmt((schedTestMetrics || compDoc.metrics).f1)}</strong></div>
+                      <div>ECE: <strong className="text-text">{fmt((schedTestMetrics || compDoc.metrics).expected_calibration_error)}</strong></div>
+                      <div>Brier: <strong className="text-text">{fmt((schedTestMetrics || compDoc.metrics).brier_score)}</strong></div>
+                      <div>L_risk: <strong className="text-text">{fmt((schedTestMetrics || compDoc.metrics).l_risk)}</strong></div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted">Pending held-out evaluation.</p>
+                  )}
+                </div>
+
+                <div className="glass-card p-5 space-y-2">
+                  <h3 className="text-xs font-mono uppercase text-lime">Footprint &amp; Measured Deployment</h3>
+                  {benchDoc ? (
+                    <div className="text-xs font-mono space-y-1">
+                      <div>Serialized Size: <strong className="text-text">{benchDoc.serialized_size_kb} KB ({benchDoc.serialized_size_bytes} B)</strong></div>
+                      <div>Median / p95 Latency: <strong className="text-text">{benchDoc.desktop_cpu_benchmark.median_ms} / {benchDoc.desktop_cpu_benchmark.p95_ms} ms</strong></div>
+                      <div>Peak RSS: <strong className="text-text">{benchDoc.desktop_cpu_benchmark.peak_rss_mb} MB</strong></div>
+                      <div>Raspberry Pi: <span className="text-amber">{benchDoc.raspberry_pi.status}</span></div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted">Pending deployment benchmark in Section 07.</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 2. DATASET & TRAINING */}
+          {activeSection === "dataset_training" && (
+            <div className="space-y-5">
+              <div className="glass-card p-6 space-y-4">
+                <h2 className="font-display text-xl font-bold">
+                  02. Dataset Selection, Leakage-Free Split &amp; Teacher/Student Training
+                </h2>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-3">
+                    <label className="block text-xs font-mono text-muted">1. Choose Benchmark or Upload CSV</label>
+                    <div className="flex space-x-2 text-xs font-mono">
+                      <button
+                        onClick={() => setSourceType("benchmark")}
+                        className={`px-3 py-1.5 rounded border ${
+                          sourceType === "benchmark" ? "border-lime bg-lime/15 text-lime" : "border-border text-muted"
+                        }`}
+                      >
+                        Benchmark Dataset
+                      </button>
+                      <button
+                        onClick={() => setSourceType("uploaded")}
+                        className={`px-3 py-1.5 rounded border ${
+                          sourceType === "uploaded" ? "border-lime bg-lime/15 text-lime" : "border-border text-muted"
+                        }`}
+                      >
+                        Uploaded CSV
+                      </button>
+                    </div>
+
+                    {sourceType === "benchmark" ? (
+                      <div className="space-y-2">
+                        <select
+                          value={selectedDatasetId}
+                          onChange={(e) => {
+                            const id = e.target.value;
+                            setSelectedDatasetId(id);
+                            const found = BENCHMARK_DATASETS.find((d) => d.id === id);
+                            if (found) setCostFn(found.defaultCostFn);
+                          }}
+                          className="w-full p-2.5 rounded-lg bg-surface-2 border border-border text-xs font-mono text-text"
+                        >
+                          {BENCHMARK_DATASETS.map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {d.name} — {d.desc}
+                            </option>
+                          ))}
+                        </select>
+                        <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                          <div>
+                            <label className="text-[10px] text-muted">Sample Count</label>
+                            <input
+                              type="number"
+                              value={nSamples}
+                              min={500}
+                              max={20000}
+                              onChange={(e) => setNSamples(Number(e.target.value))}
+                              className="w-full p-2 rounded bg-surface-2 border border-border text-text"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10px] text-muted">Random Seed</label>
+                            <input
+                              type="number"
+                              value={randomSeed}
+                              onChange={(e) => setRandomSeed(Number(e.target.value))}
+                              className="w-full p-2 rounded bg-surface-2 border border-border text-text"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <label className="flex items-center justify-center p-4 rounded-lg border border-dashed border-border hover:border-lime cursor-pointer bg-surface-2 text-xs font-mono">
+                          <UploadCloud className="w-4 h-4 mr-2 text-lime" />
+                          <span>{uploadedInspect ? uploadedInspect.filename : "Upload .CSV / .TSV / .JSON"}</span>
+                          <input type="file" accept=".csv,.tsv,.json" onChange={handleUploadCsv} className="hidden" />
+                        </label>
+                        {uploadedInspect && (
+                          <div className="text-xs font-mono space-y-1">
+                            <div className="text-muted">
+                              Rows: {uploadedInspect.rows_count} · Cols: {uploadedInspect.columns_count} · Imbalance: {uploadedInspect.imbalance_ratio}
+                            </div>
+                            <label className="text-[10px] text-muted block">Target Column</label>
+                            <select
+                              value={targetColumn}
+                              onChange={(e) => setTargetColumn(e.target.value)}
+                              className="w-full p-2 rounded bg-surface-2 border border-border text-text"
+                            >
+                              {uploadedInspect.columns?.map((c: any) => (
+                                <option key={c.name} value={c.name}>{c.name} ({c.type})</option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-3 text-xs font-mono">
+                    <label className="block text-muted">2. Leakage-Free Split &amp; Error Costs</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-[10px] text-muted">Val Split Fraction</label>
+                        <input
+                          type="number"
+                          step="0.05"
+                          min={0.1}
+                          max={0.35}
+                          value={valSize}
+                          onChange={(e) => setValSize(Number(e.target.value))}
+                          className="w-full p-2 rounded bg-surface-2 border border-border text-text"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-muted">Test Split Fraction</label>
+                        <input
+                          type="number"
+                          step="0.05"
+                          min={0.1}
+                          max={0.35}
+                          value={testSize}
+                          onChange={(e) => setTestSize(Number(e.target.value))}
+                          className="w-full p-2 rounded bg-surface-2 border border-border text-text"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-muted">C_FN (Missed Positive Cost)</label>
+                        <input
+                          type="number"
+                          value={costFn}
+                          min={0.1}
+                          onChange={(e) => setCostFn(Number(e.target.value))}
+                          className="w-full p-2 rounded bg-surface-2 border border-border text-text"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-muted">C_FP (False Alarm Cost)</label>
+                        <input
+                          type="number"
+                          value={costFp}
+                          min={0.1}
+                          onChange={(e) => setCostFp(Number(e.target.value))}
+                          className="w-full p-2 rounded bg-surface-2 border border-border text-text"
+                        />
+                      </div>
+                    </div>
+                    <button
+                      onClick={handleInitDataset}
+                      disabled={Boolean(busyAction)}
+                      className="w-full py-2.5 rounded-lg bg-lime text-black font-bold hover:bg-lime/90 disabled:opacity-50"
+                    >
+                      Prepare Leakage-Free Splits &amp; Profile
+                    </button>
+                  </div>
+                </div>
+
+                {session?.dataset && (
+                  <div className="p-4 rounded-lg bg-surface-2 border border-border text-xs font-mono grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div>Train Rows: <strong className="text-lime">{session.dataset.n_train}</strong></div>
+                    <div>Val Rows: <strong className="text-lime">{session.dataset.n_val}</strong></div>
+                    <div>Test Rows: <strong className="text-lime">{session.dataset.n_test}</strong></div>
+                    <div>Imbalance: <strong className="text-text">{session.dataset.profile.imbalance_ratio}:1</strong></div>
+                    <div className="col-span-2 sm:col-span-4 text-muted">
+                      Source: {session.dataset.metadata?.data_source} · Split: {session.dataset.metadata?.split_strategy} · Leakage-Free: {String(session.dataset.metadata?.leakage_free)}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Teacher & Student Training */}
+              <div className="glass-card p-6 space-y-4">
+                <h3 className="font-display text-lg font-bold">
+                  GBDT Teacher &amp; Compact Tabular MLP Student Training (Knowledge Distillation)
+                </h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs font-mono">
+                  <div>
+                    <label className="text-[10px] text-muted">GBDT Teacher</label>
+                    <select
+                      value={teacherType}
+                      onChange={(e) => setTeacherType(e.target.value as any)}
+                      className="w-full p-2 rounded bg-surface-2 border border-border text-text"
+                    >
+                      <option value="lightgbm">LightGBM</option>
+                      <option value="xgboost">XGBoost</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-muted">Trees (n_estimators)</label>
+                    <input
+                      type="number"
+                      value={nEstimators}
+                      onChange={(e) => setNEstimators(Number(e.target.value))}
+                      className="w-full p-2 rounded bg-surface-2 border border-border text-text"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-muted">Max Depth</label>
+                    <input
+                      type="number"
+                      value={maxDepth}
+                      onChange={(e) => setMaxDepth(Number(e.target.value))}
+                      className="w-full p-2 rounded bg-surface-2 border border-border text-text"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-muted">Distillation Temp (T): {temperature}</label>
+                    <input
+                      type="range"
+                      min={1.0}
+                      max={6.0}
+                      step={0.25}
+                      value={temperature}
+                      onChange={(e) => setTemperature(Number(e.target.value))}
+                      className="w-full accent-lime"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-muted">KD Loss Weight (λ): {distillWeight}</label>
+                    <input
+                      type="range"
+                      min={0.0}
+                      max={1.0}
+                      step={0.05}
+                      value={distillWeight}
+                      onChange={(e) => setDistillWeight(Number(e.target.value))}
+                      className="w-full accent-lime"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-muted">Student Epochs</label>
+                    <input
+                      type="number"
+                      value={studentEpochs}
+                      onChange={(e) => setStudentEpochs(Number(e.target.value))}
+                      className="w-full p-2 rounded bg-surface-2 border border-border text-text"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  onClick={handleTrainModels}
+                  disabled={!session?.dataset || Boolean(busyAction)}
+                  className="px-5 py-2.5 rounded-lg bg-violet text-white font-mono text-xs font-bold hover:bg-violet/90 disabled:opacity-50"
+                >
+                  Train GBDT Teacher + Supervised Student + Distilled Student
+                </button>
+
+                {session?.training && (
+                  <div className="space-y-3 pt-2">
+                    <div className="text-[11px] font-mono text-muted">
+                      Logit Interface: {session.training.teacher.logit_interface}
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs font-mono border border-border">
+                        <thead className="bg-surface-2 text-muted">
+                          <tr>
+                            <th className="p-2.5">Model</th>
+                            <th className="p-2.5">ROC-AUC</th>
+                            <th className="p-2.5">PR-AUC</th>
+                            <th className="p-2.5">F1</th>
+                            <th className="p-2.5">ECE</th>
+                            <th className="p-2.5">Size (KB)</th>
+                            <th className="p-2.5">p95 (ms)</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border">
+                          {[
+                            { label: `B0 Teacher (${session.training.teacher.model_type})`, m: session.training.teacher.metrics },
+                            { label: "B1 Student (No KD)", m: session.training.student_supervised.metrics },
+                            { label: `B2 Distilled Student (T=${session.training.student_distilled.temperature}, λ=${session.training.student_distilled.distillation_weight})`, m: session.training.student_distilled.metrics },
+                          ].map((row) => (
+                            <tr key={row.label}>
+                              <td className="p-2.5 text-text">{row.label}</td>
+                              <td className="p-2.5">{fmt(row.m.roc_auc)}</td>
+                              <td className="p-2.5 text-lime">{fmt(row.m.pr_auc)}</td>
+                              <td className="p-2.5">{fmt(row.m.f1)}</td>
+                              <td className="p-2.5">{fmt(row.m.expected_calibration_error)}</td>
+                              <td className="p-2.5">{row.m.model_size_kb}</td>
+                              <td className="p-2.5">{row.m.latency_p95_ms}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 3. COMPRESSION STUDIO */}
+          {activeSection === "compression_studio" && (
+            <div className="glass-card p-6 space-y-5">
               <div>
-                <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-text">
-                  Edge Fleet Telemetry Overview
-                </h1>
+                <h2 className="font-display text-xl font-bold">03. Compression Studio</h2>
                 <p className="text-xs text-muted mt-1">
-                  Real-time operational health, memory footprint, and latency metrics across all enterprise edge predictive terminals.
+                  Execute real Knowledge Distillation, Physical Structured Unit Pruning (rebuilds smaller dense layers),
+                  and INT8 Quantization. Inspect retained architecture, parameter counts, sparsity, and ONNX export status.
                 </p>
               </div>
 
-              {/* Metric Cards Banner */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="p-4 rounded-xl bg-surface border border-border">
-                  <span className="text-[10px] text-muted uppercase block">// ACTIVE ENDPOINTS</span>
-                  <p className="text-2xl font-bold text-lime mt-1">4,280</p>
-                  <span className="text-[10px] text-muted">Across 18 Global Regions</span>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
+                <div>
+                  <label className="text-[10px] text-muted">Stage Order</label>
+                  <select
+                    value={studioOrder.join(",")}
+                    onChange={(e) => setStudioOrder(e.target.value.split(","))}
+                    className="w-full p-2.5 rounded bg-surface-2 border border-border text-text"
+                  >
+                    {ALL_SIX_PERMUTATIONS.map((p) => (
+                      <option key={p.join(",")} value={p.join(",")}>
+                        {p.join(" → ")}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
-                <div className="p-4 rounded-xl bg-surface border border-border">
-                  <span className="text-[10px] text-muted uppercase block">// AVG P95 LATENCY</span>
-                  <p className="text-2xl font-bold text-violet mt-1">0.045 ms</p>
-                  <span className="text-[10px] text-lime">Within 15ms Budget (PASS)</span>
+                <div>
+                  <label className="text-[10px] text-muted">Pruning Mode</label>
+                  <select
+                    value={pruningType}
+                    onChange={(e) => setPruningType(e.target.value as any)}
+                    className="w-full p-2.5 rounded bg-surface-2 border border-border text-text"
+                  >
+                    <option value="structured_neurons">Physical Structured Unit Removal (Rebuilds Dense Layers)</option>
+                    <option value="unstructured_magnitude">Unstructured L1 Zero-Masking (Zeroes Weights Only)</option>
+                  </select>
                 </div>
 
-                <div className="p-4 rounded-xl bg-surface border border-border">
-                  <span className="text-[10px] text-muted uppercase block">// BANDWIDTH SAVED</span>
-                  <p className="text-2xl font-bold text-text mt-1">88.4%</p>
-                  <span className="text-[10px] text-muted">Zero Cloud Round-Trips</span>
+                <div>
+                  <label className="text-[10px] text-muted">Pruning Ratio (ρ): {(pruningRatio * 100).toFixed(0)}%</label>
+                  <input
+                    type="range"
+                    min={0}
+                    max={0.75}
+                    step={0.05}
+                    value={pruningRatio}
+                    onChange={(e) => setPruningRatio(Number(e.target.value))}
+                    className="w-full accent-lime"
+                  />
                 </div>
 
-                <div className="p-4 rounded-xl bg-surface border border-border">
-                  <span className="text-[10px] text-muted uppercase block">// FLEET DRIFT STATUS</span>
-                  <p className="text-2xl font-bold text-lime mt-1">OPTIMAL</p>
-                  <span className="text-[10px] text-muted">Max PSI: 0.082 (Stable)</span>
+                <div>
+                  <label className="text-[10px] text-muted">INT8 Quantization Mode</label>
+                  <select
+                    value={quantMode}
+                    onChange={(e) => setQuantMode(e.target.value as any)}
+                    className="w-full p-2.5 rounded bg-surface-2 border border-border text-text"
+                  >
+                    <option value="dynamic">Dynamic INT8 (QInt8 per-channel)</option>
+                    <option value="static">Static INT8 (QDQ calibrated on train split)</option>
+                    <option value="none">FP32 (No Quantization)</option>
+                  </select>
                 </div>
               </div>
 
-              {/* Active Deployment Nodes Table */}
-              <div className="p-5 rounded-xl bg-surface border border-border space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-border/80">
-                  <div className="flex items-center space-x-2">
-                    <Activity className="w-4 h-4 text-lime" />
-                    <h3 className="font-bold text-sm text-text">Live Device Endpoints</h3>
-                  </div>
-                  <span className="text-[10px] text-muted">STREAMING PING</span>
-                </div>
+              <button
+                onClick={handleRunCompression}
+                disabled={!session?.dataset || Boolean(busyAction)}
+                className="px-5 py-2.5 rounded-lg bg-lime text-black font-mono text-xs font-bold hover:bg-lime/90 disabled:opacity-50"
+              >
+                Run Compression &amp; Inspect Exported Model
+              </button>
 
+              {compDoc && (
+                <div className="space-y-4 pt-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
+                    <div className="p-3 rounded bg-surface-2 border border-border">
+                      <span className="text-[10px] text-muted block">Retained Architecture</span>
+                      <strong className="text-lime">{compDoc.retained_architecture}</strong>
+                    </div>
+                    <div className="p-3 rounded bg-surface-2 border border-border">
+                      <span className="text-[10px] text-muted block">Params / Nonzero</span>
+                      <strong className="text-text">{compDoc.parameter_count} / {compDoc.nonzero_count}</strong>
+                    </div>
+                    <div className="p-3 rounded bg-surface-2 border border-border">
+                      <span className="text-[10px] text-muted block">Weight Sparsity</span>
+                      <strong className="text-text">{(compDoc.sparsity * 100).toFixed(1)}%</strong>
+                    </div>
+                    <div className="p-3 rounded bg-surface-2 border border-border">
+                      <span className="text-[10px] text-muted block">Serialized Size</span>
+                      <strong className="text-text">{compDoc.serialized_size_kb} KB ({compDoc.serialized_size_bytes} B)</strong>
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-lg bg-surface-2 border border-border text-xs font-mono space-y-1.5">
+                    <div className="flex items-center space-x-2">
+                      {compDoc.export_success ? (
+                        <CheckCircle2 className="w-4 h-4 text-lime" />
+                      ) : (
+                        <XCircle className="w-4 h-4 text-magenta" />
+                      )}
+                      <span>
+                        Export Status: <strong>{compDoc.export_success ? "VERIFIED ONNX LOAD" : "FAILED"}</strong> · {compDoc.pruning_label}
+                      </span>
+                    </div>
+                    <div className="text-muted">
+                      INT8 Ops: {compDoc.operator_report.int8_op_count} · FP Fallback Ops: {JSON.stringify(compDoc.operator_report.fp_fallback_ops)} · ROC-AUC: {fmt(compDoc.metrics.roc_auc)} · PR-AUC: {fmt(compDoc.metrics.pr_auc)} · p95: {compDoc.metrics.latency_p95_ms} ms
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 4. PIPELINE EXPERIMENTS (ALL 6 PERMUTATIONS) */}
+          {activeSection === "pipeline_experiments" && (
+            <div className="glass-card p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-xl font-bold">
+                    04. Six Stage-Order Permutation Experiments
+                  </h2>
+                  <p className="text-xs text-muted mt-1">
+                    Executes all 6 permutations of {"{KD, Structured Pruning, INT8 Quantization}"} with STE QAT
+                    and fixed post-stage fine-tuning (ρ={(pruningRatio * 100).toFixed(0)}%, T={temperature}, λ={distillWeight}, {quantMode === "none" ? "dynamic" : quantMode} INT8).
+                  </p>
+                </div>
+                <button
+                  onClick={handleRunSixStageOrders}
+                  disabled={!session?.dataset || Boolean(busyAction)}
+                  className="px-4 py-2.5 rounded-lg bg-lime text-black font-mono text-xs font-bold hover:bg-lime/90 disabled:opacity-50"
+                >
+                  Execute All 6 Permutations
+                </button>
+              </div>
+
+              {session?.stage_orders?.results ? (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-surface-2 text-muted uppercase text-[10px]">
+                  <table className="w-full text-left text-xs font-mono border border-border">
+                    <thead className="bg-surface-2 text-muted">
                       <tr>
-                        <th className="py-2.5 px-3">Device Node</th>
-                        <th className="py-2.5 px-3">Region</th>
-                        <th className="py-2.5 px-3">Target Hardware</th>
-                        <th className="py-2.5 px-3">Memory Footprint</th>
-                        <th className="py-2.5 px-3">P95 Latency</th>
-                        <th className="py-2.5 px-3">Battery / Power</th>
-                        <th className="py-2.5 px-3 text-right">Status</th>
+                        <th className="p-2.5">#</th>
+                        <th className="p-2.5">Stage Order</th>
+                        <th className="p-2.5">Status</th>
+                        <th className="p-2.5">Hidden Dims</th>
+                        <th className="p-2.5">ROC-AUC</th>
+                        <th className="p-2.5">PR-AUC</th>
+                        <th className="p-2.5">Val L_risk</th>
+                        <th className="p-2.5">Size (KB)</th>
+                        <th className="p-2.5">p95 (ms)</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border/60">
-                      {fleetData?.devices?.map((d: any) => (
-                        <tr key={d.id} className="hover:bg-surface-2/40">
-                          <td className="py-2.5 px-3 font-bold text-text">{d.name}</td>
-                          <td className="py-2.5 px-3 text-muted">{d.location}</td>
-                          <td className="py-2.5 px-3 text-muted">{d.hardware}</td>
-                          <td className="py-2.5 px-3 text-lime">{d.memory_used_kb} KB</td>
-                          <td className="py-2.5 px-3 text-violet">{d.latency_p95_ms} ms</td>
-                          <td className="py-2.5 px-3 text-text">{d.battery_pct}%</td>
-                          <td className="py-2.5 px-3 text-right">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-lime/15 text-lime border border-lime/30">
-                              {d.status}
-                            </span>
-                          </td>
+                    <tbody className="divide-y divide-border">
+                      {session.stage_orders.results.map((r: any) => (
+                        <tr key={r.order_index}>
+                          <td className="p-2.5 text-muted">{r.order_index}</td>
+                          <td className="p-2.5 text-text">{r.stage_order?.join(" → ")}</td>
+                          <td className="p-2.5 text-lime">{r.status}</td>
+                          <td className="p-2.5">{JSON.stringify(r.retained_hidden_dims)}</td>
+                          <td className="p-2.5">{fmt(r.metrics?.roc_auc)}</td>
+                          <td className="p-2.5 text-lime">{fmt(r.metrics?.pr_auc)}</td>
+                          <td className="p-2.5">{fmt(r.val_l_risk)}</td>
+                          <td className="p-2.5">{r.metrics?.model_size_kb}</td>
+                          <td className="p-2.5">{r.metrics?.latency_p95_ms}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-              </div>
+              ) : (
+                <p className="text-xs font-mono text-muted">
+                  Pending execution — click &ldquo;Execute All 6 Permutations&rdquo; to train, prune, quantize, export, and measure each ordering.
+                </p>
+              )}
             </div>
           )}
 
-          {/* TAB 2: OPTIMIZATION STUDIO */}
-          {activeTab === "studio" && (
-            <div className="space-y-6">
-              {/* Studio Header & Mode Switcher */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-surface border border-border">
-                <div>
-                  <div className="flex items-center space-x-2">
-                    <span className="text-[10px] font-mono text-lime uppercase tracking-wider font-bold">// AI MODEL COMPRESSOR_</span>
-                    <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-lime/15 text-lime border border-lime/30">
-                      TRADEMARK WORKFLOW
-                    </span>
-                  </div>
-                  <h1 className="font-display font-extrabold text-xl sm:text-2xl text-text mt-0.5">
-                    TinyAI Model Optimization Studio
-                  </h1>
-                  <p className="text-xs text-muted">
-                    Compress AI models into microsecond edge packages. Drop, choose compression level, and download.
-                  </p>
-                </div>
+          {/* 5. ADAPTIVE SCHEDULER */}
+          {activeSection === "adaptive_scheduler" && (
+            <div className="glass-card p-6 space-y-5">
+              <div>
+                <h2 className="font-display text-xl font-bold">
+                  05. Risk-Aware Validation-Driven Scheduler (Method P)
+                </h2>
+                <p className="text-xs text-muted mt-1">
+                  Evaluates finite candidate configurations strictly on validation data, rejects candidates violating
+                  risk or device constraints, ranks feasible candidates by Eq. 1 J(c), and tests ONLY the selected
+                  candidate on held-out test data.
+                </p>
+              </div>
 
-                {/* Mode Switcher Toggle */}
-                <div className="flex items-center space-x-1.5 p-1 rounded-lg bg-surface-2 border border-border/80 self-start sm:self-auto shrink-0">
-                  <button
-                    onClick={() => setStudioMode("simple")}
-                    className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center space-x-1.5 ${
-                      studioMode === "simple"
-                        ? "bg-lime text-black shadow-lime-glow"
-                        : "text-muted hover:text-text"
-                    }`}
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>✨ Fast Compressor (iLovePDF Style)</span>
-                  </button>
-                  <button
-                    onClick={() => setStudioMode("pro")}
-                    className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center space-x-1.5 ${
-                      studioMode === "pro"
-                        ? "bg-violet text-white shadow-violet-glow"
-                        : "text-muted hover:text-text"
-                    }`}
-                  >
-                    <Sliders className="w-3.5 h-3.5" />
-                    <span>⚙️ Pro Engineer Studio</span>
-                  </button>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs font-mono">
+                <div>
+                  <label className="text-[10px] text-muted">False Positive Cost (C_FP)</label>
+                  <input type="number" step="0.5" value={costFp} onChange={(e) => setCostFp(Number(e.target.value))} className="w-full p-2 rounded bg-surface-2 border border-border text-text" />
+                </div>
+                <div>
+                  <label className="text-[10px] text-muted">False Negative Cost (C_FN)</label>
+                  <input type="number" step="1" value={costFn} onChange={(e) => setCostFn(Number(e.target.value))} className="w-full p-2 rounded bg-surface-2 border border-border text-text" />
+                </div>
+                <div>
+                  <label className="text-[10px] text-muted">Max Risk Degradation (ε)</label>
+                  <input type="number" step="0.1" value={epsilonRisk} onChange={(e) => setEpsilonRisk(Number(e.target.value))} className="w-full p-2 rounded bg-surface-2 border border-border text-text" />
+                </div>
+                <div>
+                  <label className="text-[10px] text-muted">Max Model Size B_max (KB)</label>
+                  <input type="number" step="0.5" value={bMaxKb} onChange={(e) => setBMaxKb(Number(e.target.value))} className="w-full p-2 rounded bg-surface-2 border border-border text-text" />
+                </div>
+                <div>
+                  <label className="text-[10px] text-muted">Max p95 Latency t_max (ms)</label>
+                  <input type="number" step="0.1" value={tMaxMs} onChange={(e) => setTMaxMs(Number(e.target.value))} className="w-full p-2 rounded bg-surface-2 border border-border text-text" />
+                </div>
+                <div>
+                  <label className="text-[10px] text-muted">Max Peak RAM M_max (MB)</label>
+                  <input type="number" step="32" value={mMaxMb} onChange={(e) => setMMaxMb(Number(e.target.value))} className="w-full p-2 rounded bg-surface-2 border border-border text-text" />
                 </div>
               </div>
 
-              {uploadError && (
-                <div className="p-4 rounded-xl bg-magenta/10 border border-magenta/40 text-magenta text-xs flex items-center space-x-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span>{uploadError}</span>
-                </div>
-              )}
+              <div className="flex flex-wrap items-center gap-4 text-xs font-mono">
+                <label className="flex items-center space-x-2 text-muted">
+                  <input type="checkbox" checked={compactGrid} onChange={(e) => setCompactGrid(e.target.checked)} />
+                  <span>Compact 12-candidate grid (6 orders × 2 settings; uncheck for 18-candidate grid)</span>
+                </label>
+                <button
+                  onClick={handleRunScheduler}
+                  disabled={!session?.dataset || Boolean(busyAction)}
+                  className="px-5 py-2.5 rounded-lg bg-lime text-black font-bold hover:bg-lime/90 disabled:opacity-50"
+                >
+                  Run Validation-Driven Selection
+                </button>
+              </div>
 
-              {/* VIEW 1: COMPRESSION CELEBRATION & DOWNLOAD SCREEN */}
-              {compressionCompleted && optimizationResult ? (
-                <div className="p-8 sm:p-10 rounded-2xl bg-surface border-2 border-lime/60 shadow-lime-glow space-y-8 animate-fadeIn">
-                  {/* Top Banner */}
-                  <div className="text-center space-y-2">
-                    <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-lime/15 border border-lime/40 text-lime font-mono text-xs font-bold mb-1">
-                      <Sparkles className="w-4 h-4" />
-                      <span>COMPRESSION COMPLETED & VERIFIED</span>
-                    </div>
-                    <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-text tracking-tight">
-                      🎉 Your AI Model has been compressed!
-                    </h2>
-                    <p className="text-sm text-muted max-w-xl mx-auto">
-                      Your model is now <span className="text-lime font-bold">{optimizationResult.compression_ratio}x smaller ({optimizationResult.size_reduction_pct || 92.5}% reduction)</span> and running at <span className="text-violet font-bold">{optimizationResult.speedup_ratio}x faster latency</span>.
-                    </p>
-                  </div>
-
-                  {/* Comparison Metric Cards */}
-                  <div className="p-6 rounded-xl bg-surface-2 border border-border flex flex-col md:flex-row items-center justify-around gap-6">
-                    <div className="text-center">
-                      <span className="text-xs uppercase text-muted block mb-1 font-mono">// ORIGINAL BASELINE</span>
-                      <p className="font-display text-2xl font-bold text-text line-through opacity-70">
-                        {optimizationResult.original_size_kb} KB
-                      </p>
-                      <span className="text-xs text-muted font-mono">{optimizationResult.original_latency_ms} ms Latency</span>
-                    </div>
-
-                    <div className="flex flex-col items-center">
-                      <div className="w-12 h-12 rounded-full bg-lime/20 border border-lime/60 flex items-center justify-center text-lime font-bold text-lg shadow-lime-glow">
-                        ➔
-                      </div>
-                      <span className="text-[11px] font-bold text-lime mt-1 font-mono">
-                        {optimizationResult.compression_ratio}x REDUCTION
-                      </span>
-                    </div>
-
-                    <div className="text-center">
-                      <span className="text-xs uppercase text-lime font-bold block mb-1 font-mono">// COMPRESSED EDGE MODEL</span>
-                      <p className="font-display text-3xl font-black text-lime">
-                        {optimizationResult.optimized_size_kb} KB
-                      </p>
-                      <span className="text-xs text-violet font-bold font-mono">
-                        {optimizationResult.optimized_latency_ms} ms Latency ({optimizationResult.speedup_ratio}x faster)
-                      </span>
-                    </div>
-
-                    <div className="text-center border-t md:border-t-0 md:border-l border-border/80 pt-4 md:pt-0 md:pl-6">
-                      <span className="text-xs uppercase text-muted block mb-1 font-mono">// ACCURACY RETENTION</span>
-                      <p className="font-display text-2xl font-bold text-text">
-                        {optimizationResult.performance_retention_pct}%
-                      </p>
-                      <span className="text-[10px] px-2 py-0.5 rounded font-bold bg-lime/20 text-lime border border-lime/40">
-                        {optimizationResult.badge_status} (MICROSECOND SLA)
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* GIANT PRIMARY DOWNLOAD BUTTON */}
-                  <div className="space-y-3">
-                    <a
-                      href={
-                        optimizationResult.package_download_url
-                          ? resolveApiUrl(optimizationResult.package_download_url)
-                          : getPackageDownloadUrl("tinyai_package_credit_card_fraud_student_int8")
-                      }
-                      download
-                      className="w-full py-5 px-6 rounded-xl bg-lime hover:bg-lime/90 text-black font-extrabold text-base sm:text-lg flex items-center justify-center space-x-3 shadow-lime-glow transition-all transform hover:scale-[1.01] active:scale-[0.99] group cursor-pointer"
-                    >
-                      <Download className="w-6 h-6 text-black group-hover:animate-bounce" />
-                      <span>DOWNLOAD COMPRESSED MODEL PACKAGE (.ZIP)</span>
-                    </a>
-                    <p className="text-center text-xs text-muted">
-                      📦 Self-contained deployment bundle: includes standalone <code className="text-lime">model.onnx</code>, <code className="text-lime">predict.py</code>, <code className="text-lime">preprocessor.json</code>, <code className="text-lime">schema.json</code>, <code className="text-lime">requirements.txt</code> & <code className="text-lime">checksums.sha256</code>.
-                    </p>
-                  </div>
-
-                  {/* Secondary Quick Action Grid */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-                    <a
-                      href={getModelDownloadUrl(`${optimizationResult.experiment_id || "credit_card_fraud"}_student_int8`)}
-                      download="model_int8.onnx"
-                      className="p-3.5 rounded-lg bg-surface-2 border border-border hover:border-lime text-text flex items-center justify-center space-x-2 text-xs font-bold transition-colors group cursor-pointer"
-                    >
-                      <Box className="w-4 h-4 text-lime" />
-                      <span className="group-hover:text-lime">Download .ONNX Weights ({optimizationResult.optimized_size_kb} KB)</span>
-                    </a>
-
-                    <a
-                      href={getExportCppUrl(`${optimizationResult.experiment_id || "credit_card_fraud"}_student_int8`)}
-                      download="tinyai_edge.h"
-                      className="p-3.5 rounded-lg bg-surface-2 border border-border hover:border-violet text-text flex items-center justify-center space-x-2 text-xs font-bold transition-colors group cursor-pointer"
-                    >
-                      <FileCode className="w-4 h-4 text-violet" />
-                      <span className="group-hover:text-violet">Export C++ Header (.h)</span>
-                    </a>
-
-                    <button
-                      onClick={handleResetCompression}
-                      className="p-3.5 rounded-lg bg-surface-2 border border-border hover:border-text text-muted hover:text-text flex items-center justify-center space-x-2 text-xs font-bold transition-colors cursor-pointer"
-                    >
-                      <RefreshCw className="w-4 h-4" />
-                      <span>Compress Another Model</span>
-                    </button>
-                  </div>
-
-                  {/* Interactive In-Browser Live Inference Tester */}
-                  <div className="p-6 rounded-xl bg-surface-2 border border-border space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
-                        <h4 className="font-bold text-sm text-text flex items-center space-x-2">
-                          <Play className="w-4 h-4 text-lime" />
-                          <span>Test Live Prediction In-Browser</span>
-                        </h4>
-                        <p className="text-xs text-muted mt-0.5">
-                          Execute real inference through ONNX Runtime on your newly compressed model.
-                        </p>
-                      </div>
-                      <button
-                        disabled={isInferenceRunning}
-                        onClick={handleTestInference}
-                        className="px-4 py-2 rounded-lg bg-lime text-black font-bold text-xs hover:bg-lime/90 flex items-center space-x-2 transition-all shrink-0 cursor-pointer"
-                      >
-                        {isInferenceRunning ? (
-                          <>
-                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                            <span>Inferring...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Zap className="w-3.5 h-3.5" />
-                            <span>Run Test Prediction</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-
-                    {inferenceResult && (
-                      <div className="p-4 rounded-lg bg-surface border border-lime/40 font-mono text-xs space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-muted">Classification Decision:</span>
-                          <span className="font-bold text-lime text-sm">
-                            {inferenceResult.predictions?.[0]?.status || "NORMAL"} (Class {inferenceResult.predictions?.[0]?.prediction ?? 0})
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-muted">Output Probability / Score:</span>
-                          <span className="text-text font-bold">
-                            {inferenceResult.predictions?.[0]?.probability ?? 0.014}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-muted">Edge Execution Latency:</span>
-                          <span className="font-bold text-violet">{inferenceResult.latency_ms} ms</span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ) : studioMode === "simple" ? (
-                /* VIEW 2: SIMPLE 1-CLICK COMPRESSOR (iLovePDF Style 1-2-3) */
-                <div className="space-y-8">
-                  {/* STEP 1: SELECT MODEL / DATASET */}
-                  <div className="space-y-3">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-7 h-7 rounded-full bg-lime text-black font-bold flex items-center justify-center text-xs">
-                        1
+              {session?.scheduler && (
+                <div className="space-y-4">
+                  {session.scheduler.feasible ? (
+                    <div className="p-4 rounded-lg bg-lime/10 border border-lime/40 text-xs font-mono space-y-1.5">
+                      <div className="font-bold text-lime">
+                        SELECTED CANDIDATE (P): {schedSelected.config.candidate_id} — {schedSelected.config.stage_order.join(" → ")}
                       </div>
                       <div>
-                        <h3 className="font-display font-bold text-base sm:text-lg text-text">
-                          Select Model or Dataset to Compress
-                        </h3>
-                        <p className="text-xs text-muted">
-                          Drop your custom dataset CSV or pick one of the verified enterprise benchmark datasets below.
-                        </p>
+                        Feasible: {session.scheduler.n_feasible}/{session.scheduler.n_total} · J(c)={schedSelected.objective_j} ·
+                        Val L_risk={schedSelected.val_l_risk} (Teacher Val L_risk={session.scheduler.teacher_val_l_risk}) ·
+                        Size={schedSelected.size_kb} KB · Val p95={schedSelected.t95_ms} ms
+                      </div>
+                      {schedTestMetrics && (
+                        <div className="text-text pt-1">
+                          Held-Out Test (Evaluated Once Post-Selection): ROC-AUC={fmt(schedTestMetrics.roc_auc)} · PR-AUC={fmt(schedTestMetrics.pr_auc)} · F1={fmt(schedTestMetrics.f1)} · ECE={fmt(schedTestMetrics.expected_calibration_error)} · Test L_risk={fmt(schedTestMetrics.l_risk)}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="p-4 rounded-lg bg-magenta/15 border border-magenta/50 text-xs font-mono space-y-1">
+                      <div className="font-bold text-magenta">
+                        INFEASIBLE: 0/{session.scheduler.n_total} candidates satisfied all constraints (constraints were NOT relaxed).
+                      </div>
+                      <div className="text-muted">
+                        Violations: {session.scheduler.infeasibility_reasons?.join(" | ")}
                       </div>
                     </div>
+                  )}
 
-                    {/* Drag and Drop Box */}
-                    <div className="p-8 rounded-xl bg-surface border-2 border-dashed border-border hover:border-lime transition-colors flex flex-col items-center justify-center text-center relative cursor-pointer group">
-                      <input
-                        type="file"
-                        accept=".csv,.tsv,.json"
-                        onChange={handleFileUpload}
-                        className="absolute inset-0 opacity-0 cursor-pointer"
-                      />
-                      <UploadCloud className="w-10 h-10 text-lime mb-2 group-hover:scale-110 transition-transform" />
-                      <p className="text-sm font-bold text-text">
-                        {uploadedFile ? `Loaded: ${uploadedFile.name}` : "Drop your dataset (CSV/JSON) here"}
-                      </p>
-                      <p className="text-xs text-muted mt-1">
-                        Max 50MB. Automatically profiles column types, missing cells, and class distributions.
-                      </p>
-                      <div className="mt-3 px-3 py-1 rounded bg-surface-2 border border-border text-[11px] text-muted">
-                        Or click to browse files from your computer
-                      </div>
-                    </div>
-
-                    {/* Quick-Pick Benchmark Datasets */}
-                    <div className="space-y-2 pt-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs text-muted font-bold uppercase">
-                          // OR CHOOSE A READY-TO-TEST BENCHMARK (NO FILE REQUIRED):
-                        </span>
-                        {selectedSampleDataset && !uploadedFile && (
-                          <span className="text-[11px] text-lime font-bold">
-                            ✓ Active: {SAMPLE_DATASETS.find((d) => d.id === selectedSampleDataset)?.name}
-                          </span>
-                        )}
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                        {SAMPLE_DATASETS.map((ds) => {
-                          const isSelected = !uploadedFile && selectedSampleDataset === ds.id;
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs font-mono border border-border">
+                      <thead className="bg-surface-2 text-muted">
+                        <tr>
+                          <th className="p-2">Candidate</th>
+                          <th className="p-2">Order</th>
+                          <th className="p-2">ρ / Quant</th>
+                          <th className="p-2">Val PR-AUC</th>
+                          <th className="p-2">Val L_risk</th>
+                          <th className="p-2">Size (KB)</th>
+                          <th className="p-2">p95 (ms)</th>
+                          <th className="p-2">J(c)</th>
+                          <th className="p-2">Feasible</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {session.scheduler.candidates.map((c: any) => {
+                          const isSel = schedSelected?.config?.candidate_id === c.config.candidate_id;
                           return (
-                            <button
-                              key={ds.id}
-                              onClick={() => {
-                                setUploadedFile(null);
-                                setUploadProfile(null);
-                                setSelectedSampleDataset(ds.id);
-                              }}
-                              className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-                                isSelected
-                                  ? "bg-surface-2 border-lime shadow-lime-glow"
-                                  : "bg-surface border-border hover:border-lime/50"
-                              }`}
-                            >
-                              <div className="flex items-center justify-between mb-2">
-                                <span className="text-xl">{ds.icon}</span>
-                                <span className="text-[10px] px-2 py-0.5 rounded font-bold bg-surface-2 border border-border text-muted">
-                                  {ds.badge}
-                                </span>
-                              </div>
-                              <h4 className="font-bold text-xs text-text truncate">{ds.name}</h4>
-                              <p className="text-[10px] text-muted mt-0.5">{ds.records} rows • {ds.features}</p>
-                              <p className="text-[10px] text-text/80 mt-1 line-clamp-2">{ds.desc}</p>
-                            </button>
+                            <tr key={c.config.candidate_id} className={isSel ? "bg-lime/10 font-bold" : ""}>
+                              <td className="p-2">{c.config.candidate_id}</td>
+                              <td className="p-2">{c.config.stage_order.map((s: string) => s[0].toUpperCase()).join("→")}</td>
+                              <td className="p-2">{(c.config.pruning_ratio * 100).toFixed(0)}% / {c.config.quantization_mode}</td>
+                              <td className="p-2">{fmt(c.val_pr_auc)}</td>
+                              <td className="p-2">{fmt(c.val_l_risk)}</td>
+                              <td className="p-2">{c.size_kb}</td>
+                              <td className="p-2">{c.t95_ms}</td>
+                              <td className="p-2">{fmt(c.objective_j)}</td>
+                              <td className="p-2">
+                                {c.feasible ? (
+                                  <span className="text-lime">PASS</span>
+                                ) : (
+                                  <span className="text-magenta" title={c.constraint_violations.join("; ")}>
+                                    REJECTED
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
                           );
                         })}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* STEP 2: CHOOSE COMPRESSION LEVEL */}
-                  <div className="space-y-3 pt-4 border-t border-border">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-7 h-7 rounded-full bg-lime text-black font-bold flex items-center justify-center text-xs">
-                        2
-                      </div>
-                      <div>
-                        <h3 className="font-display font-bold text-base sm:text-lg text-text">
-                          Select Compression Level
-                        </h3>
-                        <p className="text-xs text-muted">
-                          Choose the ideal balance between artifact size reduction and predictive precision.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      {PRESET_OPTIONS.map((preset) => {
-                        const isSelected = compressionPreset === preset.id;
-                        return (
-                          <button
-                            key={preset.id}
-                            onClick={() => setCompressionPreset(preset.id as any)}
-                            className={`p-5 rounded-xl border text-left relative transition-all cursor-pointer ${
-                              isSelected
-                                ? "bg-surface-2 border-lime shadow-lime-glow"
-                                : "bg-surface border-border hover:border-violet"
-                            }`}
-                          >
-                            {preset.isPopular && (
-                              <span className="absolute -top-2.5 right-4 px-2 py-0.5 rounded-full text-[10px] font-bold bg-lime text-black uppercase tracking-wider shadow-lime-glow">
-                                RECOMMENDED
-                              </span>
-                            )}
-                            <div className="flex items-center justify-between mb-2">
-                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${preset.tagColor}`}>
-                                {preset.tag}
-                              </span>
-                              <span className="text-xs font-mono font-bold text-text">
-                                {preset.speedup}
-                              </span>
-                            </div>
-                            <h4 className="font-bold text-sm text-text mt-1">{preset.name}</h4>
-                            <div className="my-2">
-                              <span className="font-display text-2xl font-black text-lime">
-                                {preset.sizeReduction}
-                              </span>
-                              <span className="text-xs text-muted ml-1">size reduction</span>
-                            </div>
-                            <p className="text-xs text-muted leading-relaxed">
-                              {preset.desc}
-                            </p>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* STEP 3: ACTION BUTTON */}
-                  <div className="space-y-4 pt-4 border-t border-border">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-7 h-7 rounded-full bg-lime text-black font-bold flex items-center justify-center text-xs">
-                        3
-                      </div>
-                      <div>
-                        <h3 className="font-display font-bold text-base sm:text-lg text-text">
-                          Compress and Download Package
-                        </h3>
-                        <p className="text-xs text-muted">
-                          One click triggers training, distillation, pruning, INT8 quantization, and ZIP packaging.
-                        </p>
-                      </div>
-                    </div>
-
-                    <button
-                      disabled={isOptimizing}
-                      onClick={handleRunStudioJob}
-                      className="w-full py-5 px-6 rounded-xl bg-lime hover:bg-lime/90 text-black font-extrabold text-base sm:text-lg flex items-center justify-center space-x-3 shadow-lime-glow transition-all transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 cursor-pointer"
-                    >
-                      {isOptimizing ? (
-                        <>
-                          <RefreshCw className="w-5 h-5 animate-spin text-black" />
-                          <span>Compressing AI Model (Step {optimizationStep} of 4)...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Zap className="w-5 h-5 text-black" />
-                          <span>COMPRESS AI MODEL NOW</span>
-                        </>
-                      )}
-                    </button>
-
-                    {/* Live Progress Bar when Optimizing */}
-                    {isOptimizing && (
-                      <div className="p-4 rounded-xl bg-surface border border-lime/40 space-y-3 font-mono text-xs">
-                        <div className="flex items-center justify-between text-muted text-[11px]">
-                          <span>PIPELINE PROGRESS</span>
-                          <span className="text-lime font-bold">Step {optimizationStep} / 4</span>
-                        </div>
-                        <div className="w-full bg-surface-2 h-2 rounded-full overflow-hidden">
-                          <div
-                            className="bg-lime h-full transition-all duration-500 shadow-lime-glow"
-                            style={{ width: `${(optimizationStep / 4) * 100}%` }}
-                          />
-                        </div>
-                        <div className="space-y-1 text-muted text-[11px]">
-                          {optimizationLogs.map((log, idx) => (
-                            <div key={idx} className="flex items-start space-x-2">
-                              <span className="text-lime select-none">&gt;</span>
-                              <span className="text-text">{log}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                /* VIEW 3: PRO ENGINEER STUDIO (Hyperparameter Sliders & Advanced Inspection) */
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                  {/* Left: Uploader Zone & Dataset Profile */}
-                  <div className="lg:col-span-7 space-y-6">
-                    {/* Drag and Drop Box */}
-                    <div className="p-8 rounded-xl bg-surface border-2 border-dashed border-border hover:border-lime transition-colors flex flex-col items-center justify-center text-center relative cursor-pointer">
-                      <input
-                        type="file"
-                        accept=".csv,.tsv,.json"
-                        onChange={handleFileUpload}
-                        className="absolute inset-0 opacity-0 cursor-pointer"
-                      />
-                      <UploadCloud className="w-10 h-10 text-lime mb-3" />
-                      <p className="text-sm font-bold text-text">
-                        Drop CSV or JSON dataset here
-                      </p>
-                      <p className="text-xs text-muted mt-1">
-                        Max 50MB. Automatically profiles column types, nulls, and class distributions.
-                      </p>
-                      <div className="mt-4 px-3 py-1 rounded bg-surface-2 border border-border text-[11px] text-muted">
-                        Or click to browse your local files
-                      </div>
-                    </div>
-
-                    {/* Loading Indicator */}
-                    {isUploading && (
-                      <div className="p-6 rounded-xl bg-surface border border-lime/40 flex items-center justify-center space-x-3 text-xs font-mono">
-                        <RefreshCw className="w-4 h-4 text-lime animate-spin" />
-                        <span className="text-text">Validating file, profiling schema, and checking class imbalance...</span>
-                      </div>
-                    )}
-
-                    {/* Profile of Uploaded Dataset */}
-                    {uploadProfile && !isUploading && (
-                      <div className="p-5 rounded-xl bg-surface border border-border space-y-4">
-                        <div className="flex items-center justify-between pb-3 border-b border-border/80">
-                          <div className="flex items-center space-x-2">
-                            <CheckCircle2 className="w-4 h-4 text-lime" />
-                            <h4 className="font-bold text-xs text-text">
-                              Dataset Profiled: {uploadProfile.filename} ({uploadProfile.size_kb} KB)
-                            </h4>
-                          </div>
-                          <span className="text-[10px] text-lime font-bold">READY TO OPTIMIZE</span>
-                        </div>
-
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                          <div className="p-2.5 rounded bg-surface-2 border border-border/60">
-                            <span className="text-muted block text-[10px]">FEATURES / COLS</span>
-                            <span className="font-bold text-text">{uploadProfile.features_count}</span>
-                          </div>
-                          <div className="p-2.5 rounded bg-surface-2 border border-border/60">
-                            <span className="text-muted block text-[10px]">RECORDS</span>
-                            <span className="font-bold text-text">{uploadProfile.rows_count}</span>
-                          </div>
-                          <div className="p-2.5 rounded bg-surface-2 border border-border/60">
-                            <span className="text-muted block text-[10px]">CLASS IMBALANCE</span>
-                            <span className="font-bold text-magenta">{uploadProfile.imbalance_ratio}</span>
-                          </div>
-                          <div className="p-2.5 rounded bg-surface-2 border border-border/60">
-                            <span className="text-muted block text-[10px]">MISSING CELLS</span>
-                            <span className="font-bold text-violet">{uploadProfile.missing_pct}%</span>
-                          </div>
-                        </div>
-
-                        <div className="p-3 rounded bg-lime/10 border border-lime/30 text-xs">
-                          <span className="text-lime font-bold block text-[10px] uppercase">
-                            // RECOMMENDED DOMAIN-AWARE PIPELINE:
-                          </span>
-                          <span className="text-text">{uploadProfile.recommended_plan}</span>
-                        </div>
-
-                        {/* Ingested Tabular Sample Table */}
-                        {uploadProfile.preview_rows && uploadProfile.preview_rows.length > 0 && (
-                          <div className="p-3 rounded-lg bg-surface-2/60 border border-border/70 space-y-2">
-                            <div className="flex items-center justify-between text-[10px] font-bold">
-                              <span className="text-muted uppercase">// INGESTION PREVIEW (FIRST 5 RECORDS)</span>
-                              <div className="flex items-center space-x-1.5">
-                                <span className="text-muted">TARGET:</span>
-                                <select
-                                  value={uploadProfile.target_column}
-                                  onChange={(e) => handleTargetChange(e.target.value)}
-                                  className="bg-surface-2 border border-lime/60 text-lime px-2 py-0.5 rounded text-[10px] font-bold focus:outline-none"
-                                >
-                                  {uploadProfile.columns && uploadProfile.columns.length > 0 ? (
-                                    uploadProfile.columns.map((c: any) => (
-                                      <option key={c.name} value={c.name}>
-                                        {c.name} ({c.type})
-                                      </option>
-                                    ))
-                                  ) : (
-                                    <option value={uploadProfile.target_column}>{uploadProfile.target_column}</option>
-                                  )}
-                                </select>
-                              </div>
-                            </div>
-                            <div className="overflow-x-auto">
-                              <table className="w-full text-left text-[11px] font-mono">
-                                <thead className="text-[9px] uppercase text-muted bg-surface/50 border-b border-border/60">
-                                  <tr>
-                                    {Object.keys(uploadProfile.preview_rows[0]).slice(0, 6).map((col) => (
-                                      <th key={col} className="py-1 px-2">
-                                        {col}
-                                      </th>
-                                    ))}
-                                  </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border/30">
-                                  {uploadProfile.preview_rows.slice(0, 5).map((row: any, i: number) => (
-                                    <tr key={i} className="hover:bg-surface-2/80">
-                                      {Object.keys(row).slice(0, 6).map((col) => (
-                                        <td key={col} className="py-1 px-2 text-text text-[10px]">
-                                          {typeof row[col] === "number" ? row[col].toFixed(3) : String(row[col])}
-                                        </td>
-                                      ))}
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Optimization Execution Logs */}
-                    {optimizationLogs.length > 0 && (
-                      <div className="p-4 rounded-xl bg-surface border border-border space-y-2">
-                        <div className="flex items-center space-x-2 text-xs font-bold text-text">
-                          <Terminal className="w-3.5 h-3.5 text-lime" />
-                          <span>Execution Pipeline Telemetry</span>
-                        </div>
-                        <div className="p-3 rounded bg-black/60 font-mono text-[11px] text-muted space-y-1 max-h-48 overflow-y-auto">
-                          {optimizationLogs.map((log, idx) => (
-                            <div key={idx} className="flex items-start space-x-2">
-                              <span className="text-lime select-none">&gt;</span>
-                              <span className="text-text">{log}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Right: Optimization Configuration & Controls */}
-                  <div className="lg:col-span-5 space-y-6">
-                    <div className="p-6 rounded-xl bg-surface border border-border space-y-5">
-                      <h3 className="font-bold text-sm text-text flex items-center space-x-2">
-                        <Sliders className="w-4 h-4 text-lime" />
-                        <span>Compression Configuration</span>
-                      </h3>
-
-                      {/* Baseline Model Selector */}
-                      <div>
-                        <label className="text-xs uppercase text-muted block mb-1.5">
-                          // 1. BASELINE ARCHITECTURE
-                        </label>
-                        <select
-                          value={selectedBaselineModel}
-                          onChange={(e) => setSelectedBaselineModel(e.target.value)}
-                          className="w-full p-2.5 rounded-lg bg-surface-2 border border-border text-xs text-text focus:outline-none focus:border-lime"
-                        >
-                          <option value="mlp_resnet">PyTorch Tabular Deep MLP (ResNet Blocks)</option>
-                          <option value="random_forest">Scikit-learn Random Forest (50 Trees)</option>
-                          <option value="gradient_boosting">Scikit-learn Gradient Boosting (GBDT)</option>
-                          <option value="linear">Logistic Regression / Ridge Linear</option>
-                        </select>
-                      </div>
-
-                      {/* Pruning Ratio Slider */}
-                      <div>
-                        <div className="flex justify-between text-xs mb-1">
-                          <span className="text-muted">// 2. L1 PRUNING RATIO:</span>
-                          <span className="text-lime font-bold">{(pruningRatio * 100).toFixed(0)}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min="0.10"
-                          max="0.65"
-                          step="0.05"
-                          value={pruningRatio}
-                          onChange={(e) => setPruningRatio(parseFloat(e.target.value))}
-                          className="w-full accent-lime cursor-pointer"
-                        />
-                        <span className="text-[10px] text-muted block">
-                          Removes least significant weight magnitudes permanently from ONNX graph.
-                        </span>
-                      </div>
-
-                      {/* Distillation Temperature */}
-                      <div>
-                        <div className="flex justify-between text-xs mb-1">
-                          <span className="text-muted">// 3. DISTILLATION TEMPERATURE (T):</span>
-                          <span className="text-violet font-bold">{distillTemp}</span>
-                        </div>
-                        <input
-                          type="range"
-                          min="1.5"
-                          max="6.0"
-                          step="0.5"
-                          value={distillTemp}
-                          onChange={(e) => setDistillTemp(parseFloat(e.target.value))}
-                          className="w-full accent-violet cursor-pointer"
-                        />
-                        <span className="text-[10px] text-muted block">
-                          Smooths teacher logits for student transfer on minority anomaly classes.
-                        </span>
-                      </div>
-
-                      {/* INT8 Quantization Toggle */}
-                      <div className="flex items-center justify-between p-2.5 rounded-lg bg-surface-2 border border-border/60 text-xs">
-                        <div>
-                          <span className="font-bold text-text block">Dynamic INT8 Quantization</span>
-                          <span className="text-[10px] text-muted">Per-channel signed 8-bit integer weights</span>
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={quantizeInt8}
-                          onChange={(e) => setQuantizeInt8(e.target.checked)}
-                          className="w-4 h-4 accent-lime rounded cursor-pointer"
-                        />
-                      </div>
-
-                      {/* Target Edge Hardware */}
-                      <div>
-                        <label className="text-xs uppercase text-muted block mb-1.5">
-                          // 4. TARGET EDGE HARDWARE
-                        </label>
-                        <div className="grid grid-cols-2 gap-2 text-xs">
-                          {[
-                            { id: "cortex_m", name: "ARM Cortex-M", sub: "350 KB SRAM" },
-                            { id: "pos", name: "POS Terminal", sub: "15MB / <25ms" },
-                            { id: "rpi4", name: "Raspberry Pi 4", sub: "5W Budget" },
-                            { id: "jetson", name: "Jetson Nano", sub: "Edge GPU" },
-                          ].map((hw) => (
-                            <button
-                              key={hw.id}
-                              onClick={() => setTargetHardware(hw.id)}
-                              className={`p-2 rounded-lg border text-left transition-colors cursor-pointer ${
-                                targetHardware === hw.id
-                                  ? "bg-surface-2 border-lime text-text font-bold"
-                                  : "bg-surface border-border text-muted hover:border-violet"
-                              }`}
-                            >
-                              <span className="block text-[11px] truncate">{hw.name}</span>
-                              <span className="text-[9px] text-muted block">{hw.sub}</span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Launch Button */}
-                      <button
-                        disabled={isOptimizing}
-                        onClick={handleRunStudioJob}
-                        className="w-full btn-primary py-3 text-xs flex items-center justify-center space-x-2 font-bold cursor-pointer"
-                      >
-                        {isOptimizing ? (
-                          <>
-                            <RefreshCw className="w-4 h-4 animate-spin text-black" />
-                            <span>Executing Optimization Pipeline...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Zap className="w-4 h-4 text-black" />
-                            <span>Run Multi-Stage Compression</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               )}
             </div>
           )}
 
-          {/* TAB 3: MODEL REGISTRY */}
-          {activeTab === "registry" && (
-            <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-text">
-                    Enterprise Model Registry & Artifact Store
-                  </h1>
-                  <p className="text-xs text-muted mt-1">
-                    Track model versions, evaluation history, checksums, and download complete verified deployment packages.
-                  </p>
-                </div>
-                <button
-                  onClick={() => setActiveTab("studio")}
-                  className="btn-primary text-xs px-4 py-2 self-start flex items-center space-x-1.5"
-                >
-                  <UploadCloud className="w-3.5 h-3.5 text-black" />
-                  <span>Optimize New Model</span>
-                </button>
-              </div>
-
-              {/* Models List */}
-              <div className="space-y-4">
-                {registryModels.map((m) => (
-                  <div
-                    key={m.id || m.model_id}
-                    className="p-5 rounded-xl bg-surface border border-border flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:border-lime/60 transition-colors"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center space-x-2">
-                        <span className="font-bold text-sm text-text">{m.name}</span>
-                        <span className="px-2 py-0.5 rounded text-[10px] bg-violet/20 text-violet font-bold">
-                          {m.version}
-                        </span>
-                        <span className="px-2 py-0.5 rounded text-[10px] bg-lime/15 text-lime border border-lime/30 font-bold">
-                          {m.status}
-                        </span>
-                      </div>
-                      <p className="text-xs text-muted">
-                        Target: <span className="text-text">{m.deployed_target}</span> | Format:{" "}
-                        <span className="text-amber">{m.format}</span> | Checksum: <span className="font-mono text-muted">{m.checksum?.substring(0, 8)}...</span>
-                      </p>
-                    </div>
-
-                    <div className="flex items-center space-x-6 text-xs font-mono">
-                      <div>
-                        <span className="text-muted block text-[10px]">FOOTPRINT</span>
-                        <span className="text-lime font-bold">
-                          {m.compressed_size_kb} KB ({m.compression_ratio})
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-muted block text-[10px]">LATENCY</span>
-                        <span className="text-violet font-bold">{m.latency_ms} ms</span>
-                      </div>
-                      <div>
-                        <span className="text-muted block text-[10px]">SCORE</span>
-                        <span className="text-text font-bold">{m.roc_auc || m.accuracy_val}</span>
-                      </div>
-
-                      <div className="flex items-center space-x-2">
-                        <a
-                          href={getPackageDownloadUrl("tinyai_package_credit_card_fraud_student_int8")}
-                          download
-                          className="px-2.5 py-1.5 rounded bg-lime/10 border border-lime/40 hover:bg-lime/20 text-lime flex items-center space-x-1 transition-colors text-[11px] font-bold"
-                          title="Download Complete Deployment ZIP Package"
-                        >
-                          <Package className="w-3.5 h-3.5" />
-                          <span>ZIP Package</span>
-                        </a>
-
-                        <a
-                          href={getModelDownloadUrl("credit_card_fraud_student_int8")}
-                          download="model_int8.onnx"
-                          className="px-2.5 py-1.5 rounded bg-surface-2 border border-border hover:border-lime text-text flex items-center space-x-1 transition-colors text-[11px]"
-                          title="Download ONNX Artifact"
-                        >
-                          <Download className="w-3.5 h-3.5 text-lime" />
-                          <span>ONNX</span>
-                        </a>
-                      </div>
-                    </div>
+          {/* 6. MODEL COMPARISON (B0-B9 & P) */}
+          {activeSection === "model_comparison" && (
+            <div className="space-y-5">
+              <div className="glass-card p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-xl font-bold">
+                      06. Research Baseline Comparison (B0–B9 &amp; P)
+                    </h2>
+                    <p className="text-xs text-muted mt-1">
+                      Compares all 11 paper methods on actual executed records across ROC-AUC, PR-AUC, F1, Brier, ECE, Size, p95 Latency, and Peak RAM.
+                    </p>
                   </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 4: CONNECTED FLEET ENDPOINTS */}
-          {activeTab === "fleet" && (
-            <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-text">
-                    Connected Edge Fleets
-                  </h1>
-                  <p className="text-xs text-muted mt-1">
-                    Live telemetry reporting across retail terminals, ATMs, and branch gateways.
-                  </p>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <button className="px-3 py-1.5 rounded-lg bg-surface-2 border border-border hover:border-lime text-xs text-text flex items-center space-x-1.5 transition-colors">
-                    <RefreshCw className="w-3.5 h-3.5 text-lime" />
-                    <span>Ping All Fleets</span>
-                  </button>
-                  <button className="btn-primary text-xs px-3 py-1.5 flex items-center space-x-1.5">
-                    <Zap className="w-3.5 h-3.5 text-black" />
-                    <span>Deploy OTA Update</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {fleetData?.devices?.map((device: any) => (
-                  <div
-                    key={device.id}
-                    className="p-5 rounded-xl bg-surface border border-border space-y-3 font-mono text-xs"
-                  >
-                    <div className="flex items-center justify-between pb-2 border-b border-border/80">
-                      <div>
-                        <h4 className="font-bold text-sm text-text">{device.name}</h4>
-                        <span className="text-[10px] text-muted">ID: {device.id} | {device.location}</span>
-                      </div>
-                      <span className="px-2 py-0.5 rounded text-[10px] bg-lime/15 text-lime border border-lime/30 font-bold">
-                        {device.status}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2">
-                      <div className="p-2 rounded bg-surface-2 border border-border/60">
-                        <span className="text-[10px] text-muted block">HARDWARE</span>
-                        <span className="text-text font-bold truncate block">{device.hardware}</span>
-                      </div>
-                      <div className="p-2 rounded bg-surface-2 border border-border/60">
-                        <span className="text-[10px] text-muted block">P95 LATENCY</span>
-                        <span className="text-violet font-bold">{device.latency_p95_ms} ms</span>
-                      </div>
-                      <div className="p-2 rounded bg-surface-2 border border-border/60">
-                        <span className="text-[10px] text-muted block">SRAM USED</span>
-                        <span className="text-lime font-bold">{device.memory_used_kb} KB</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between text-[11px] text-muted pt-2 border-t border-border/60">
-                      <span>Firmware: {device.firmware}</span>
-                      <span className="text-lime">Heartbeat: {device.last_seen_sec}s ago</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 5: PYTHON SDK & CLI */}
-          {activeTab === "sdk" && (
-            <div className="space-y-6">
-              <div>
-                <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-text">
-                  Developer SDK & CLI Integration
-                </h1>
-                <p className="text-xs text-muted mt-1">
-                  Automate edge model optimization directly in your Python code, notebooks, and CI/CD pipelines.
-                </p>
-              </div>
-
-              {/* Install box */}
-              <div className="p-4 rounded-xl bg-surface border border-border flex items-center justify-between text-xs">
-                <span className="text-lime font-bold">pip install tinyai</span>
-                <button
-                  onClick={() => copyToClipboard("pip install tinyai", setCopiedSnippet)}
-                  className="px-2.5 py-1 rounded bg-surface-2 hover:border-lime border border-border text-muted hover:text-text flex items-center space-x-1 transition-colors"
-                >
-                  {copiedSnippet ? <Check className="w-3.5 h-3.5 text-lime" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedSnippet ? "Copied" : "Copy"}</span>
-                </button>
-              </div>
-
-              {/* Code Snippet Box */}
-              <div className="p-6 rounded-xl bg-surface border border-border space-y-3 text-xs">
-                <div className="flex items-center justify-between pb-3 border-b border-border/80">
-                  <span className="text-[10px] uppercase text-muted">// PRODUCTION PYTHON WORKFLOW</span>
                   <button
-                    onClick={() =>
-                      copyToClipboard(
-                        `import tinyai\n\n# 1. Initialize domain scheduler\ncompressor = tinyai.AutoScheduler(target_hardware="pos_terminal")\n\n# 2. Compress model with 1% accuracy guarantee\nedge_model = compressor.optimize("transactions.csv", max_accuracy_drop=0.01)\n\n# 3. Export binary for target device\nedge_model.export("fraud_detector_int8.onnx")`,
-                        setCopiedSnippet
-                      )
-                    }
-                    className="px-2.5 py-1 rounded bg-surface-2 hover:border-lime border border-border text-muted hover:text-text flex items-center space-x-1 transition-colors"
+                    onClick={handleRunBaselines}
+                    disabled={!session?.dataset || session?.dataset?.source_type === "uploaded" || Boolean(busyAction)}
+                    className="px-4 py-2.5 rounded-lg bg-lime text-black font-mono text-xs font-bold hover:bg-lime/90 disabled:opacity-50"
                   >
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Copy Code</span>
+                    Run Live B0–B9 &amp; P Comparison
                   </button>
                 </div>
 
-                <pre className="p-4 rounded-lg bg-surface-2 text-text overflow-x-auto text-[11px] leading-relaxed">
-                  <code>{`import tinyai
-
-# 1. Initialize domain scheduler for your edge target
-compressor = tinyai.AutoScheduler(
-    target_hardware="pos_terminal",   # or "cortex_m", "raspberry_pi_4"
-    api_key="${apiKey}"
-)
-
-# 2. Automatically profile, distill, prune, and quantize
-edge_model = compressor.optimize(
-    dataset="transactions.csv",
-    error_cost_ratio=50.0,             # 50x cost for missed fraud
-    max_accuracy_drop=0.01             # strict 1% tolerance
-)
-
-# 3. Export ready-to-run edge binary package
-edge_model.export_package("deployment_bundle.zip")
-print(edge_model.benchmark())
-# -> Footprint: 7.2 KB (13.4x) | Latency: 0.045 ms (21.3x) | Gate: PASS`}</code>
-                </pre>
+                {session?.baselines?.rows ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs font-mono border border-border">
+                      <thead className="bg-surface-2 text-muted">
+                        <tr>
+                          <th className="p-2">ID</th>
+                          <th className="p-2">Method</th>
+                          <th className="p-2">ROC-AUC</th>
+                          <th className="p-2">PR-AUC</th>
+                          <th className="p-2">F1</th>
+                          <th className="p-2">Brier</th>
+                          <th className="p-2">ECE</th>
+                          <th className="p-2">Size (KB)</th>
+                          <th className="p-2">p95 (ms)</th>
+                          <th className="p-2">RAM (MB)</th>
+                          <th className="p-2">Feasible</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {session.baselines.rows.map((r: any) => (
+                          <tr key={r.method} className={r.method === "P" ? "bg-lime/10 font-bold" : ""}>
+                            <td className="p-2 text-lime">{r.method}</td>
+                            <td className="p-2">{r.model_name}</td>
+                            <td className="p-2">{fmt(r.roc_auc)}</td>
+                            <td className="p-2">{fmt(r.pr_auc)}</td>
+                            <td className="p-2">{fmt(r.f1)}</td>
+                            <td className="p-2">{fmt(r.brier_score)}</td>
+                            <td className="p-2">{fmt(r.ece)}</td>
+                            <td className="p-2">{r.model_size_kb ?? "—"}</td>
+                            <td className="p-2">{r.p95_latency_ms ?? "—"}</td>
+                            <td className="p-2">{r.peak_memory_mb ?? "—"}</td>
+                            <td className="p-2">{r.feasible ? "YES" : "NO"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="text-xs font-mono text-muted">
+                    No live B0–B9 run executed for this session yet. Click &ldquo;Run Live B0–B9 &amp; P Comparison&rdquo; (or inspect the persisted 5-seed benchmark suite below).
+                  </p>
+                )}
               </div>
+
+              {multiseedData && (
+                <div className="glass-card p-6 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-display text-base font-bold">
+                      Persisted 5-Seed Benchmark Results ({multiseedData.seeds?.join(", ")})
+                    </h3>
+                    <span className="text-[11px] font-mono text-muted">
+                      Generated: {multiseedData.generated_at} (Measured on Synthetic Benchmark Datasets)
+                    </span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-[11px] font-mono border border-border">
+                      <thead className="bg-surface-2 text-muted">
+                        <tr>
+                          <th className="p-2">Dataset</th>
+                          <th className="p-2">Method</th>
+                          <th className="p-2">ROC-AUC</th>
+                          <th className="p-2">PR-AUC</th>
+                          <th className="p-2">F1</th>
+                          <th className="p-2">Brier / ECE</th>
+                          <th className="p-2">Size (KB)</th>
+                          <th className="p-2">p95 (ms)</th>
+                          <th className="p-2">Feasible</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {Object.entries(multiseedData.table_v || {}).map(([ds, methods]: [string, any]) =>
+                          Object.entries(methods).map(([m, st]: [string, any]) => (
+                            <tr key={`${ds}_${m}`} className={m === "P" ? "bg-lime/5" : ""}>
+                              <td className="p-2 text-muted">{ds}</td>
+                              <td className="p-2 text-text font-bold">{m}</td>
+                              <td className="p-2">{st.infeasible_all ? "INFEASIBLE" : `${st.roc_auc.mean} ± ${st.roc_auc.std}`}</td>
+                              <td className="p-2">{st.infeasible_all ? "—" : `${st.pr_auc.mean} ± ${st.pr_auc.std}`}</td>
+                              <td className="p-2">{st.infeasible_all ? "—" : `${st.f1.mean} ± ${st.f1.std}`}</td>
+                              <td className="p-2">{st.infeasible_all ? "—" : `${st.brier_score.mean} / ${st.ece.mean}`}</td>
+                              <td className="p-2">{st.infeasible_all ? "—" : st.size_kb.mean}</td>
+                              <td className="p-2">{st.infeasible_all ? "—" : st.p95_latency_ms.mean}</td>
+                              <td className="p-2">{st.n_feasible}/{st.n_runs}</td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
-          {/* TAB 6: API KEYS & CREDENTIALS */}
-          {activeTab === "keys" && (
-            <div className="space-y-6">
-              <div>
-                <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-text">
-                  API Credentials & Webhooks
-                </h1>
-                <p className="text-xs text-muted mt-1">
-                  Authenticate edge client runtimes, remote telemetry reporting, and OTA updates.
-                </p>
-              </div>
+          {/* 7. DEPLOYMENT & BENCHMARKING */}
+          {activeSection === "deployment_benchmarking" && (
+            <div className="space-y-5">
+              <div className="glass-card p-6 space-y-4">
+                <h2 className="font-display text-xl font-bold">
+                  07. Model Export, ONNX Inference Verification &amp; Hardware Benchmarking
+                </h2>
 
-              <div className="p-6 rounded-xl bg-surface border border-border space-y-6">
-                <div>
-                  <label className="text-xs uppercase text-muted block mb-2">// ACTIVE PRODUCTION API KEY</label>
-                  <div className="flex items-center space-x-2">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
+                  <div>
+                    <label className="text-[10px] text-muted">Model Artifact to Export &amp; Benchmark</label>
+                    <select
+                      value={benchArtifactKey}
+                      onChange={(e) => setBenchArtifactKey(e.target.value as any)}
+                      className="w-full p-2.5 rounded bg-surface-2 border border-border text-text"
+                    >
+                      <option value="selected">Scheduler Selected Model (P)</option>
+                      <option value="compressed">Compression Studio Model</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-muted">
+                      Optional Sample Feature Vector (comma-separated; blank = first test row)
+                    </label>
                     <input
                       type="text"
-                      readOnly
-                      value={apiKey}
-                      className="flex-1 p-3 rounded-lg bg-surface-2 border border-border text-xs text-lime font-bold focus:outline-none"
+                      placeholder="e.g. 0.1, -0.4, 1.2, ..."
+                      value={sampleInputText}
+                      onChange={(e) => setSampleInputText(e.target.value)}
+                      className="w-full p-2.5 rounded bg-surface-2 border border-border text-text"
                     />
-                    <button
-                      onClick={() => copyToClipboard(apiKey, setCopiedKey)}
-                      className="px-4 py-3 rounded-lg bg-surface-2 border border-border hover:border-lime text-xs font-bold text-text flex items-center space-x-1.5 transition-colors"
-                    >
-                      {copiedKey ? <Check className="w-4 h-4 text-lime" /> : <Copy className="w-4 h-4 text-muted" />}
-                      <span>{copiedKey ? "Copied" : "Copy Key"}</span>
-                    </button>
-                    <button
-                      onClick={async () => {
-                        const newKey = await generateApiKey();
-                        setApiKey(newKey.api_key);
-                      }}
-                      className="px-4 py-3 rounded-lg bg-lime text-black font-bold text-xs hover:bg-lime/90 transition-colors"
-                    >
-                      Roll Key
-                    </button>
                   </div>
-                  <span className="text-[10px] text-muted block mt-1">
-                    Rate Limit: 50,000 queries per second per enterprise tier.
-                  </span>
                 </div>
 
-                <div className="pt-4 border-t border-border/80">
-                  <label className="text-xs uppercase text-muted block mb-2">// DRIFT ALERT WEBHOOK URL</label>
-                  <input
-                    type="text"
-                    defaultValue="https://api.acmefinance.internal/hooks/tinyai-drift-alert"
-                    className="w-full p-3 rounded-lg bg-surface-2 border border-border text-xs text-text focus:outline-none focus:border-violet"
-                  />
-                  <span className="text-[10px] text-muted block mt-1">
-                    Fires an automated notification whenever edge PSI exceeds 0.25 to trigger OTA recompression.
-                  </span>
+                <button
+                  onClick={handleRunBenchmark}
+                  disabled={!session || Boolean(busyAction)}
+                  className="px-5 py-2.5 rounded-lg bg-lime text-black font-mono text-xs font-bold hover:bg-lime/90 disabled:opacity-50"
+                >
+                  Export Model, Verify ONNX Load &amp; Run Desktop CPU Benchmark
+                </button>
+
+                {benchDoc && (
+                  <div className="space-y-4 pt-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
+                      <div className="p-3 rounded bg-surface-2 border border-border">
+                        <span className="text-[10px] text-muted block">ONNX Verification</span>
+                        <strong className="text-lime">{benchDoc.onnx_load_verified ? "LOADED & VALID" : "FAILED"}</strong>
+                      </div>
+                      <div className="p-3 rounded bg-surface-2 border border-border">
+                        <span className="text-[10px] text-muted block">Serialized Size</span>
+                        <strong className="text-text">{benchDoc.serialized_size_kb} KB ({benchDoc.serialized_size_bytes} B)</strong>
+                      </div>
+                      <div className="p-3 rounded bg-surface-2 border border-border">
+                        <span className="text-[10px] text-muted block">Median / p95 Latency</span>
+                        <strong className="text-text">{benchDoc.desktop_cpu_benchmark.median_ms} / {benchDoc.desktop_cpu_benchmark.p95_ms} ms</strong>
+                      </div>
+                      <div className="p-3 rounded bg-surface-2 border border-border">
+                        <span className="text-[10px] text-muted block">Peak Process RSS</span>
+                        <strong className="text-text">{benchDoc.desktop_cpu_benchmark.peak_rss_mb} MB</strong>
+                      </div>
+                    </div>
+
+                    <div className="p-4 rounded bg-surface-2 border border-border text-xs font-mono space-y-1">
+                      <div>
+                        Sample Inference Output: Prob = <strong className="text-lime">{benchDoc.sample_inference.probability}</strong> · Predicted Class = <strong>{benchDoc.sample_inference.predicted_class}</strong>
+                      </div>
+                      <div className="text-muted">
+                        Runtime: {benchDoc.hardware_and_runtime.onnxruntime_version} ({benchDoc.hardware_and_runtime.provider}) · OS: {benchDoc.hardware_and_runtime.platform} · CPU: {benchDoc.hardware_and_runtime.processor || benchDoc.hardware_and_runtime.machine}
+                      </div>
+                      <div className="text-muted">
+                        Protocol: {benchDoc.desktop_cpu_benchmark.protocol} · Memory Tool: {benchDoc.desktop_cpu_benchmark.memory_tool}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 text-xs font-mono">
+                      <a
+                        href={resolveApiUrl(benchDoc.downloads.package_zip_url)}
+                        download
+                        className="px-4 py-2 rounded-lg bg-lime text-black font-bold flex items-center space-x-1.5"
+                      >
+                        <Package className="w-4 h-4" />
+                        <span>Download Complete Deployment ZIP</span>
+                      </a>
+                      <a
+                        href={resolveApiUrl(benchDoc.downloads.onnx_url)}
+                        download
+                        className="px-4 py-2 rounded-lg bg-surface-2 border border-border hover:border-lime text-text flex items-center space-x-1.5"
+                      >
+                        <Download className="w-4 h-4 text-lime" />
+                        <span>Download model.onnx</span>
+                      </a>
+                      <a
+                        href={getRpiScriptDownloadUrl(session?.dataset?.n_features || 30)}
+                        download
+                        className="px-4 py-2 rounded-lg bg-surface-2 border border-border hover:border-violet text-text flex items-center space-x-1.5"
+                      >
+                        <FileCode className="w-4 h-4 text-violet" />
+                        <span>Download Raspberry Pi Runner Script</span>
+                      </a>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Honest Physical Raspberry Pi Section */}
+              <div className="glass-card p-6 space-y-3">
+                <h3 className="font-display text-base font-bold">
+                  Raspberry Pi Physical Hardware Benchmarking
+                </h3>
+                <p className="text-xs text-muted">
+                  Physical Raspberry Pi measurements are recorded only from actual ARM hardware runs. Simulation
+                  values are never substituted.
+                </p>
+
+                {session?.rpi_benchmark ? (
+                  <div className="p-3 rounded bg-lime/10 border border-lime/40 text-xs font-mono">
+                    Measured on {session.rpi_benchmark.device_model} ({session.rpi_benchmark.os_image}):
+                    Median = {session.rpi_benchmark.median_ms} ms, p95 = {session.rpi_benchmark.p95_ms} ms,
+                    Peak RSS = {session.rpi_benchmark.peak_rss_mb} MB
+                  </div>
+                ) : (
+                  <div className="p-3 rounded bg-amber/10 border border-amber/40 text-xs font-mono text-amber">
+                    Status: PENDING_PHYSICAL_HARDWARE — Run `tinyai_rpi_benchmark.py model.onnx` on your Raspberry Pi and enter its measured output below.
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
+                  <input placeholder="Device Model" value={rpiForm.device_model} onChange={(e) => setRpiForm({ ...rpiForm, device_model: e.target.value })} className="p-2 rounded bg-surface-2 border border-border" />
+                  <input placeholder="OS Image" value={rpiForm.os_image} onChange={(e) => setRpiForm({ ...rpiForm, os_image: e.target.value })} className="p-2 rounded bg-surface-2 border border-border" />
+                  <input placeholder="Median (ms)" value={rpiForm.median_ms} onChange={(e) => setRpiForm({ ...rpiForm, median_ms: e.target.value })} className="p-2 rounded bg-surface-2 border border-border" />
+                  <input placeholder="p95 (ms)" value={rpiForm.p95_ms} onChange={(e) => setRpiForm({ ...rpiForm, p95_ms: e.target.value })} className="p-2 rounded bg-surface-2 border border-border" />
+                  <input placeholder="Peak RSS (MB)" value={rpiForm.peak_rss_mb} onChange={(e) => setRpiForm({ ...rpiForm, peak_rss_mb: e.target.value })} className="p-2 rounded bg-surface-2 border border-border" />
+                  <input placeholder="Model Size (bytes)" value={rpiForm.model_size_bytes} onChange={(e) => setRpiForm({ ...rpiForm, model_size_bytes: e.target.value })} className="p-2 rounded bg-surface-2 border border-border" />
+                  <button
+                    onClick={handleUploadRpi}
+                    disabled={!session || !rpiForm.median_ms || !rpiForm.p95_ms}
+                    className="col-span-2 py-2 rounded bg-surface-2 border border-lime/50 text-lime font-bold disabled:opacity-40"
+                  >
+                    Record Physical Raspberry Pi Measurement
+                  </button>
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* 8. EXPERIMENT HISTORY */}
+          {activeSection === "experiment_history" && (
+            <div className="glass-card p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-xl font-bold">08. Persisted Experiment History</h2>
+                <button
+                  onClick={refreshHistory}
+                  className="px-3 py-1.5 rounded bg-surface-2 border border-border text-xs font-mono hover:border-lime"
+                >
+                  Refresh
+                </button>
+              </div>
+
+              {historyList.length === 0 ? (
+                <p className="text-xs font-mono text-muted">No research sessions persisted yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {historyList.map((s) => (
+                    <div
+                      key={s.session_id}
+                      className="p-4 rounded-lg bg-surface-2 border border-border flex flex-wrap items-center justify-between gap-3 text-xs font-mono"
+                    >
+                      <div>
+                        <div className="text-text font-bold">
+                          {s.dataset?.name || "Dataset"} · <span className="text-lime">{s.session_id}</span>
+                        </div>
+                        <div className="text-muted text-[11px]">
+                          Status: {s.status} · Seed: {s.dataset?.random_seed} · Created: {s.created_iso}
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => handleLoadSession(s.session_id)}
+                        className="px-3 py-1.5 rounded bg-lime/15 border border-lime/40 text-lime font-bold hover:bg-lime/25"
+                      >
+                        Load into Dashboard
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </main>

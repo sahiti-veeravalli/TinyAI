@@ -61,6 +61,7 @@ from pipeline.compression_runner import CompressionOrchestrator, CompressionResu
 from pipeline.registry import registry, ExperimentRecord, RegisteredModel
 from pipeline.packager import ModelPackager
 from pipeline.inference_service import InferenceEngine
+from backend.research_api import router as research_router
 
 # Initialize FastAPI App
 app = FastAPI(
@@ -83,6 +84,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(research_router)
 
 # Global in-memory caches
 rag_assistant = RAGAssistant(results_path=os.path.join(settings.RESULTS_DIR, "benchmarks.json"))

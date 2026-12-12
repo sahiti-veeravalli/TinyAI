@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Table, Download, FileText, CheckCircle2, XCircle, Filter, Sparkles } from "lucide-react";
+import { fetchAblation } from "@/lib/api";
 
 interface AblationRow {
   method: string;
@@ -13,28 +14,21 @@ interface AblationRow {
   within_tolerance: boolean;
 }
 
-const ABLATION_DATA: Record<string, AblationRow[]> = {
-  credit_card_fraud: [
-    { method: "Full Teacher (PyTorch ResNet Baseline)", size_kb: 96.5, latency_ms: 0.027, roc_auc: 1.0, pr_auc: 1.0, retention_pct: 100.0, within_tolerance: true },
-    { method: "Pruning Only (50% Magnitude)", size_kb: 50.2, latency_ms: 0.024, roc_auc: 0.976, pr_auc: 0.962, retention_pct: 97.6, within_tolerance: false },
-    { method: "Distillation Only (Compact Student FP32)", size_kb: 7.58, latency_ms: 0.048, roc_auc: 0.992, pr_auc: 0.988, retention_pct: 99.2, within_tolerance: true },
-    { method: "Quantization Only (Teacher Dynamic INT8)", size_kb: 27.0, latency_ms: 0.012, roc_auc: 0.995, pr_auc: 0.991, retention_pct: 99.5, within_tolerance: true },
-    { method: "Combined Uniform (Naive Ordering)", size_kb: 6.8, latency_ms: 0.042, roc_auc: 0.952, pr_auc: 0.908, retention_pct: 95.2, within_tolerance: false },
-    { method: "TinyAI Domain-Aware Pipeline (Ours)", size_kb: 7.26, latency_ms: 0.044, roc_auc: 1.0, pr_auc: 1.0, retention_pct: 100.0, within_tolerance: true },
-  ],
-  home_credit: [
-    { method: "Full Teacher (Baseline)", size_kb: 89.3, latency_ms: 0.033, roc_auc: 0.9938, pr_auc: 0.947, retention_pct: 100.0, within_tolerance: true },
-    { method: "Pruning Only (50% Magnitude)", size_kb: 46.4, latency_ms: 0.029, roc_auc: 0.9698, pr_auc: 0.909, retention_pct: 97.58, within_tolerance: false },
-    { method: "Distillation Only (Compact Student FP32)", size_kb: 6.30, latency_ms: 0.059, roc_auc: 0.9858, pr_auc: 0.935, retention_pct: 99.19, within_tolerance: true },
-    { method: "Quantization Only (Teacher Dynamic INT8)", size_kb: 25.0, latency_ms: 0.015, roc_auc: 0.9888, pr_auc: 0.938, retention_pct: 99.49, within_tolerance: true },
-    { method: "Combined Uniform (Naive Ordering)", size_kb: 6.1, latency_ms: 0.051, roc_auc: 0.9458, pr_auc: 0.855, retention_pct: 95.17, within_tolerance: false },
-    { method: "TinyAI Domain-Aware Pipeline (Ours)", size_kb: 6.94, latency_ms: 0.055, roc_auc: 0.9885, pr_auc: 0.941, retention_pct: 99.47, within_tolerance: true },
-  ],
-};
-
 export default function ResultsBenchmarks() {
   const [selectedDs, setSelectedDs] = useState("credit_card_fraud");
-  const rows = ABLATION_DATA[selectedDs] || ABLATION_DATA["credit_card_fraud"];
+  const [ablationMap, setAblationMap] = useState<Record<string, AblationRow[]>>({});
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchAblation().then((data) => {
+      if (data && typeof data === "object") {
+        setAblationMap(data);
+      }
+      setLoading(false);
+    });
+  }, []);
+
+  const rows: AblationRow[] = ablationMap[selectedDs] || [];
 
   const exportCSV = () => {
     const headers = "Method,Size_KB,Latency_ms,ROC_AUC,PR_AUC,Retention_pct,Pass_Gate\n";
@@ -72,7 +66,7 @@ export default function ResultsBenchmarks() {
               Ablation Study: Component Impact
             </h2>
             <p className="text-muted mt-2 text-sm sm:text-base max-w-2xl">
-              Empirical performance audit across enterprise credit card, underwriting, and sensor streams. Demonstrates strict sub-1% accuracy preservation with 13.4x footprint reduction and sub-50µs latency.
+              Live measured ablation metrics loaded from the backend evaluation harness (`/api/v1/ablation`) across 5 independent random seeds.
             </p>
           </div>
 
@@ -134,7 +128,13 @@ export default function ResultsBenchmarks() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
-                {rows.map((row, idx) => {
+                {rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-6 px-4 text-center text-muted">
+                      {loading ? "Loading measured ablation results from backend..." : "Backend results unavailable — open /console to run live experiments."}
+                    </td>
+                  </tr>
+                ) : rows.map((row, idx) => {
                   const isOurs = row.method.includes("TinyAI");
                   return (
                     <tr
