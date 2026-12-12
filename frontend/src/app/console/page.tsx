@@ -48,6 +48,7 @@ import {
   getExportCppUrl,
   getExportPythonUrl,
   getModelDownloadUrl,
+  resolveApiUrl,
 } from "@/lib/api";
 
 type TabType = "dashboard" | "studio" | "registry" | "fleet" | "sdk" | "keys";
@@ -745,7 +746,11 @@ export default function ConsolePage() {
                   {/* GIANT PRIMARY DOWNLOAD BUTTON */}
                   <div className="space-y-3">
                     <a
-                      href={optimizationResult.package_download_url || "http://localhost:8000/api/v1/packages/tinyai_package_credit_card_fraud_student_int8/download"}
+                      href={
+                        optimizationResult.package_download_url
+                          ? resolveApiUrl(optimizationResult.package_download_url)
+                          : getPackageDownloadUrl("tinyai_package_credit_card_fraud_student_int8")
+                      }
                       download
                       className="w-full py-5 px-6 rounded-xl bg-lime hover:bg-lime/90 text-black font-extrabold text-base sm:text-lg flex items-center justify-center space-x-3 shadow-lime-glow transition-all transform hover:scale-[1.01] active:scale-[0.99] group cursor-pointer"
                     >
@@ -760,7 +765,7 @@ export default function ConsolePage() {
                   {/* Secondary Quick Action Grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
                     <a
-                      href={`http://localhost:8000/api/v1/models/${encodeURIComponent(optimizationResult.experiment_id || "credit_card_fraud")}_student_int8/download`}
+                      href={getModelDownloadUrl(`${optimizationResult.experiment_id || "credit_card_fraud"}_student_int8`)}
                       download="model_int8.onnx"
                       className="p-3.5 rounded-lg bg-surface-2 border border-border hover:border-lime text-text flex items-center justify-center space-x-2 text-xs font-bold transition-colors group cursor-pointer"
                     >
@@ -769,7 +774,7 @@ export default function ConsolePage() {
                     </a>
 
                     <a
-                      href={`http://localhost:8000/api/v1/models/${encodeURIComponent(optimizationResult.experiment_id || "credit_card_fraud")}_student_int8/export/cpp`}
+                      href={getExportCppUrl(`${optimizationResult.experiment_id || "credit_card_fraud"}_student_int8`)}
                       download="tinyai_edge.h"
                       className="p-3.5 rounded-lg bg-surface-2 border border-border hover:border-violet text-text flex items-center justify-center space-x-2 text-xs font-bold transition-colors group cursor-pointer"
                     >
@@ -1378,7 +1383,7 @@ export default function ConsolePage() {
 
                       <div className="flex items-center space-x-2">
                         <a
-                          href={`http://localhost:8000/api/v1/packages/tinyai_package_credit_card_fraud_student_int8/download`}
+                          href={getPackageDownloadUrl("tinyai_package_credit_card_fraud_student_int8")}
                           download
                           className="px-2.5 py-1.5 rounded bg-lime/10 border border-lime/40 hover:bg-lime/20 text-lime flex items-center space-x-1 transition-colors text-[11px] font-bold"
                           title="Download Complete Deployment ZIP Package"
@@ -1388,7 +1393,7 @@ export default function ConsolePage() {
                         </a>
 
                         <a
-                          href="http://localhost:8000/api/v1/models/credit_card_fraud_student_int8/download"
+                          href={getModelDownloadUrl("credit_card_fraud_student_int8")}
                           download="model_int8.onnx"
                           className="px-2.5 py-1.5 rounded bg-surface-2 border border-border hover:border-lime text-text flex items-center space-x-1 transition-colors text-[11px]"
                           title="Download ONNX Artifact"

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { Copy, Check, Github, BookOpen, ShieldCheck, Activity, Terminal, ArrowUpRight } from "lucide-react";
+import { getExportCppUrl, getExportPythonUrl } from "@/lib/api";
 
 export default function Footer() {
   const [copied, setCopied] = useState(false);
@@ -94,7 +95,7 @@ export default function Footer() {
             <ul className="space-y-2 text-xs">
               <li>
                 <a
-                  href="http://localhost:8000/api/v1/models/credit_card_fraud_student_int8/export/cpp"
+                  href={getExportCppUrl("credit_card_fraud_student_int8")}
                   className="hover:text-lime transition-colors flex items-center space-x-1"
                 >
                   <span>C++11 Single-Header Runtime</span>
@@ -102,7 +103,7 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href="http://localhost:8000/api/v1/models/credit_card_fraud_student_int8/export/python"
+                  href={getExportPythonUrl("credit_card_fraud_student_int8")}
                   className="hover:text-lime transition-colors"
                 >
                   Python Edge Daemon

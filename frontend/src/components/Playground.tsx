@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Play, Sparkles, Sliders, CheckCircle2, Download, RefreshCw, Cpu, Activity, ShieldCheck, ArrowRight, Zap, Code, FileCode, Package } from "lucide-react";
-import { dualPredict, runCompressionJob } from "@/lib/api";
+import { dualPredict, runCompressionJob, getPackageDownloadUrl, getModelDownloadUrl, getExportCppUrl } from "@/lib/api";
 
 const DATASETS = [
   { id: "credit_card_fraud", name: "Credit Card Fraud", features: 30, imbalance: "62.6:1", cost: "50x" },
@@ -419,7 +419,7 @@ export default function Playground() {
               {/* Downloads Bar */}
               <div className="flex flex-wrap items-center gap-2 pt-4 border-t border-border/70 text-xs font-mono">
                 <a
-                  href={`http://localhost:8000/api/v1/packages/tinyai_package_${selectedDataset.id}_student_int8/download`}
+                  href={getPackageDownloadUrl(`tinyai_package_${selectedDataset.id}_student_int8`)}
                   download
                   className="px-4 py-2 rounded-lg bg-lime hover:bg-lime/90 text-black font-extrabold flex items-center space-x-2 transition-all shadow-lime-glow cursor-pointer"
                 >
@@ -428,7 +428,7 @@ export default function Playground() {
                 </a>
 
                 <a
-                  href={`http://localhost:8000/api/v1/models/${selectedDataset.id}_student_int8/download`}
+                  href={getModelDownloadUrl(`${selectedDataset.id}_student_int8`)}
                   download="model_int8.onnx"
                   className="px-3 py-1.5 rounded bg-surface-2 border border-border hover:border-lime text-text flex items-center space-x-1.5 transition-colors cursor-pointer"
                 >
@@ -437,7 +437,7 @@ export default function Playground() {
                 </a>
 
                 <a
-                  href={`http://localhost:8000/api/v1/models/${selectedDataset.id}_student_int8/export/cpp`}
+                  href={getExportCppUrl(`${selectedDataset.id}_student_int8`)}
                   download="tinyai_edge.h"
                   className="px-3 py-1.5 rounded bg-surface-2 border border-border hover:border-violet text-text flex items-center space-x-1.5 transition-colors cursor-pointer"
                 >

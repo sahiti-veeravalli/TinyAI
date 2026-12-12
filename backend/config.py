@@ -28,6 +28,7 @@ class Settings:
             "http://localhost:3000,http://127.0.0.1:3000,http://localhost:8000,http://127.0.0.1:8000"
         ).split(",") if o.strip()
     ]
+    ALLOWED_ORIGIN_REGEX: str = os.getenv("ALLOWED_ORIGIN_REGEX", r"https://.*\.vercel\.app")
     API_KEY_AUTH_ENABLED: bool = os.getenv("API_KEY_AUTH_ENABLED", "false").lower() in ("true", "1", "yes")
     API_SECRET_KEY: str = os.getenv("API_SECRET_KEY", "ta_live_default_dev_key")
     RATE_LIMIT_ENABLED: bool = os.getenv("RATE_LIMIT_ENABLED", "true").lower() in ("true", "1", "yes")

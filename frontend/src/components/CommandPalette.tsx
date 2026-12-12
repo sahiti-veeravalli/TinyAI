@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Search, Zap, BookOpen, Shield, Download, X } from "lucide-react";
+import { getModelDownloadUrl } from "@/lib/api";
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -18,7 +19,7 @@ export default function CommandPalette({ isOpen, onClose, onOpenAssistant }: Com
     { label: "Explore Empirical Benchmarks & Ablation", href: "#benchmarks", icon: BookOpen, cat: "Research" },
     { label: "Open Edge Hardware Simulator", href: "#edge-sim", icon: Zap, cat: "Tools" },
     { label: "Inspect SHAP & Fairness Preservation", href: "#trust", icon: Shield, cat: "Trust" },
-    { label: "Download Pre-trained INT8 ONNX Model", href: "http://localhost:8000/api/v1/models/credit_card_fraud_student_int8/download", icon: Download, cat: "Download" },
+    { label: "Download Pre-trained INT8 ONNX Model", href: getModelDownloadUrl("credit_card_fraud_student_int8"), icon: Download, cat: "Download" },
   ];
 
   const filtered = actions.filter((a) =>
