@@ -1,14 +1,21 @@
 """
-Dataset loaders and realistic synthetic tabular benchmarks for TinyAI.
-Provides:
-1. Credit Card Fraud (Kaggle: extreme class imbalance, time-aware split)
-2. Census Income (UCI Adult: mixed categorical/numerical, fairness attributes)
-3. Home Credit Default Risk (asymmetric risk cost, missing data patterns)
-4. Bank Marketing (OpenML: telemarketing subscription)
+Dataset loaders and leakage-free tabular benchmarks for TinyAI.
+
+Supports:
+1. Optional loading of verified local CSV benchmark files (when placed in `data/`)
+   with SHA-256 provenance tracking and leakage-free splitting/preprocessing.
+2. Deterministic, leakage-free synthetic tabular benchmark generators matching the
+   schema, class imbalance, split strategy, and cost asymmetry of:
+   - Credit Card Fraud (30 continuous features, extreme imbalance, chronological split)
+   - Census Income / Adult (mixed numerical/categorical, fairness sensitive attributes)
+   - Home Credit Default Risk (20 credit-risk features, ~8% default rate, asymmetric cost)
+   - Bank Marketing (16 features, ~11.7% conversion, chronological/stratified split)
 """
 
 from dataclasses import dataclass
 from typing import Tuple, Dict, Any, List, Optional
+import hashlib
+import os
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
@@ -34,33 +41,54 @@ class DatasetBundle:
     metadata: Optional[Dict[str, Any]] = None
 
 
+def _compute_array_sha256(arr: np.ndarray) -> str:
+    return hashlib.sha256(np.ascontiguousarray(arr).tobytes()).hexdigest()
+
+
+def _fit_transform_train_only(
+    X_train: np.ndarray,
+    X_val: np.ndarray,
+    X_test: np.ndarray,
+    cols: List[int],
+    scaler_cls: Any = StandardScaler,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Fits scaler strictly on X_train[cols] and applies to train, val, and test splits."""
+    X_tr = X_train.copy()
+    X_va = X_val.copy()
+    X_te = X_test.copy()
+    if cols:
+        scaler = scaler_cls()
+        X_tr[:, cols] = scaler.fit_transform(X_tr[:, cols])
+        X_va[:, cols] = scaler.transform(X_va[:, cols])
+        X_te[:, cols] = scaler.transform(X_te[:, cols])
+    return X_tr.astype(np.float32), X_va.astype(np.float32), X_te.astype(np.float32)
+
+
 def generate_credit_card_fraud(n_samples: int = 10000, random_state: int = 42) -> DatasetBundle:
     """
-    Generates realistic credit card fraud detection dataset matching Kaggle's distribution.
-    - 28 PCA features (V1-V28)
-    - Time and Amount features
-    - Extreme class imbalance (~0.17% fraud rate, scaled to ~1.0% in demo for reliable evaluation)
-    - Cost asymmetry: Missed fraud (FN) is 50x more costly than a false flag (FP).
-    - Time-aware chronological train/val/test split (no future leakage).
+    Generates a leakage-free credit card fraud detection benchmark.
+    - 28 PCA-like features (V1-V28), Time, and Amount (30 continuous features)
+    - ~1.5% fraud rate for statistically stable multi-seed evaluation
+    - Cost asymmetry: Missed fraud (FN) = 50x false alarm (FP)
+    - Chronological 70/15/15 split by Time before fitting RobustScaler on train only
     """
     rng = np.random.RandomState(random_state)
-    fraud_rate = 0.015  # 1.5% fraud rate for statistically stable edge benchmark
-    n_fraud = int(n_samples * fraud_rate)
+    fraud_rate = 0.015
+    n_fraud = max(12, int(n_samples * fraud_rate))
     n_legit = n_samples - n_fraud
 
-    # Legitimate transactions: standard normal PCA features
     v_legit = rng.normal(loc=0.0, scale=1.0, size=(n_legit, 28))
-    amt_legit = np.exp(rng.normal(loc=3.2, scale=1.1, size=(n_legit, 1)))  # Lognormal amount
-    time_legit = np.sort(rng.uniform(0, 172800, size=(n_legit, 1)), axis=0)  # 48 hours
+    amt_legit = np.exp(rng.normal(loc=3.2, scale=1.1, size=(n_legit, 1)))
+    time_legit = np.sort(rng.uniform(0, 172800, size=(n_legit, 1)), axis=0)
 
-    # Fraudulent transactions: shifted distributions on key discriminatory components (V4, V11, V12, V14, V17)
-    v_fraud = rng.normal(loc=0.0, scale=1.0, size=(n_fraud, 28))
-    v_fraud[:, 3] += rng.normal(4.5, 1.2, size=n_fraud)   # V4 higher in fraud
-    v_fraud[:, 10] += rng.normal(3.8, 1.0, size=n_fraud)  # V11 higher in fraud
-    v_fraud[:, 11] -= rng.normal(4.2, 1.1, size=n_fraud)  # V12 lower in fraud
-    v_fraud[:, 13] -= rng.normal(5.0, 1.3, size=n_fraud)  # V14 lower in fraud
-    v_fraud[:, 16] -= rng.normal(4.0, 1.2, size=n_fraud)  # V17 lower in fraud
-    amt_fraud = np.exp(rng.normal(loc=4.5, scale=1.4, size=(n_fraud, 1)))
+    # Shifted & overlapping fraud manifold so PR-AUC, calibration, and pruning sensitivity are non-trivial
+    v_fraud = rng.normal(loc=0.0, scale=1.2, size=(n_fraud, 28))
+    v_fraud[:, 3] += rng.normal(2.2, 1.3, size=n_fraud)   # V4
+    v_fraud[:, 10] += rng.normal(1.9, 1.2, size=n_fraud)  # V11
+    v_fraud[:, 11] -= rng.normal(2.1, 1.3, size=n_fraud)  # V12
+    v_fraud[:, 13] -= rng.normal(2.5, 1.4, size=n_fraud)  # V14
+    v_fraud[:, 16] -= rng.normal(1.8, 1.3, size=n_fraud)  # V17
+    amt_fraud = np.exp(rng.normal(loc=4.1, scale=1.4, size=(n_fraud, 1)))
     time_fraud = rng.uniform(0, 172800, size=(n_fraud, 1))
 
     X_legit = np.hstack([time_legit, v_legit, amt_legit])
@@ -71,74 +99,82 @@ def generate_credit_card_fraud(n_samples: int = 10000, random_state: int = 42) -
     X_all = np.vstack([X_legit, X_fraud])
     y_all = np.concatenate([y_legit, y_fraud])
 
-    # Chronological sort by Time (Feature 0) to prevent temporal data leakage
+    # Chronological sort by Time (Feature 0) before splitting
     sort_idx = np.argsort(X_all[:, 0])
     X_all = X_all[sort_idx]
     y_all = y_all[sort_idx]
 
-    feature_names = ["Time"] + [f"V{i}" for i in range(1, 29)] + ["Amount"]
-    
-    # Scale numerical features (RobustScaler on Amount and Time)
-    scaler = RobustScaler()
-    X_all[:, [0, -1]] = scaler.fit_transform(X_all[:, [0, -1]])
-
-    # Time-aware split: 70% train, 15% val, 15% test
     n_train = int(0.70 * n_samples)
     n_val = int(0.15 * n_samples)
 
-    X_train, y_train = X_all[:n_train], y_all[:n_train]
-    X_val, y_val = X_all[n_train:n_train + n_val], y_all[n_train:n_train + n_val]
-    X_test, y_test = X_all[n_train + n_val:], y_all[n_train + n_val:]
+    X_train_raw, y_train = X_all[:n_train], y_all[:n_train]
+    X_val_raw, y_val = X_all[n_train:n_train + n_val], y_all[n_train:n_train + n_val]
+    X_test_raw, y_test = X_all[n_train + n_val:], y_all[n_train + n_val:]
 
+    # Fit RobustScaler ONLY on training split
+    X_train, X_val, X_test = _fit_transform_train_only(
+        X_train_raw, X_val_raw, X_test_raw, cols=[0, 29], scaler_cls=RobustScaler
+    )
+
+    feature_names = ["Time"] + [f"V{i}" for i in range(1, 29)] + ["Amount"]
     return DatasetBundle(
         name="Credit Card Fraud",
-        description="Kaggle European cardholder transactions with extreme class imbalance and 30 continuous features.",
+        description="Cardholder transaction fraud benchmark with extreme class imbalance and 30 continuous features.",
         feature_names=feature_names,
         target_name="Class (Fraud=1)",
-        X_train=X_train.astype(np.float32),
-        X_val=X_val.astype(np.float32),
-        X_test=X_test.astype(np.float32),
+        X_train=X_train,
+        X_val=X_val,
+        X_test=X_test,
         y_train=y_train,
         y_val=y_val,
         y_test=y_test,
         categorical_indices=[],
         numerical_indices=list(range(30)),
         cost_fn_ratio=50.0,
-        metadata={"fraud_rate": float(np.mean(y_all)), "temporal_split": True}
+        metadata={
+            "data_source": "synthetic_benchmark",
+            "fraud_rate": float(np.mean(y_all)),
+            "temporal_split": True,
+            "split_strategy": "chronological_70_15_15",
+            "random_seed": random_state,
+            "leakage_free": True,
+            "split_fingerprint": _compute_array_sha256(X_test),
+        },
     )
 
 
 def generate_census_income(n_samples: int = 10000, random_state: int = 42) -> DatasetBundle:
     """
-    Generates realistic Census Income / Adult dataset with demographic and financial features.
-    Used for fairness evaluations (sex & race parity).
+    Generates a leakage-free Census Income / Adult dataset with demographic and financial features.
     Binary classification: Income > $50K.
     """
     rng = np.random.RandomState(random_state)
-    
+
     age = rng.normal(38.5, 13.5, size=n_samples).clip(17, 85)
-    education_num = rng.choice(np.arange(1, 17), size=n_samples, p=[0.01, 0.01, 0.02, 0.03, 0.04, 0.05, 0.05, 0.07, 0.32, 0.06, 0.05, 0.03, 0.16, 0.06, 0.02, 0.02])
+    education_num = rng.choice(
+        np.arange(1, 17),
+        size=n_samples,
+        p=[0.01, 0.01, 0.02, 0.03, 0.04, 0.05, 0.05, 0.07, 0.32, 0.06, 0.05, 0.03, 0.16, 0.06, 0.02, 0.02],
+    )
     hours_per_week = rng.normal(40.4, 12.3, size=n_samples).clip(1, 99)
     capital_gain = rng.choice([0, 2000, 5000, 10000, 25000], size=n_samples, p=[0.90, 0.04, 0.03, 0.02, 0.01])
     capital_loss = rng.choice([0, 1000, 1800, 2400], size=n_samples, p=[0.95, 0.02, 0.02, 0.01])
 
-    # Categorical features encoded as integers
     workclass = rng.choice(np.arange(6), size=n_samples, p=[0.70, 0.10, 0.06, 0.05, 0.05, 0.04])
     occupation = rng.choice(np.arange(8), size=n_samples)
     marital_status = rng.choice(np.arange(5), size=n_samples, p=[0.45, 0.35, 0.12, 0.05, 0.03])
-    
-    # Sensitive attributes
-    sex = rng.choice([0, 1], size=n_samples, p=[0.33, 0.67])  # 0: Female, 1: Male
-    race = rng.choice([0, 1, 2], size=n_samples, p=[0.85, 0.10, 0.05])  # 0: White, 1: Black, 2: Other
 
-    # Income probability driven by education, age, hours, and structural disparities
+    sex = rng.choice([0, 1], size=n_samples, p=[0.33, 0.67])
+    race = rng.choice([0, 1, 2], size=n_samples, p=[0.85, 0.10, 0.05])
+
     logits = (
-        -4.2 
-        + 0.04 * (age - 35) 
-        + 0.28 * (education_num - 9) 
-        + 0.03 * (hours_per_week - 40)
-        + 0.00015 * capital_gain
-        + 0.4 * (marital_status == 0) # Married-civ-spouse
+        -3.8
+        + 0.045 * (age - 35)
+        + 0.32 * (education_num - 9)
+        + 0.035 * (hours_per_week - 40)
+        + 0.00018 * capital_gain
+        + 0.00025 * capital_loss
+        + 0.55 * (marital_status == 0)
         + 0.25 * sex
     )
     prob = 1.0 / (1.0 + np.exp(-logits))
@@ -146,23 +182,26 @@ def generate_census_income(n_samples: int = 10000, random_state: int = 42) -> Da
 
     feature_matrix = np.column_stack([
         age, education_num, hours_per_week, capital_gain, capital_loss,
-        workclass, occupation, marital_status, sex, race
+        workclass, occupation, marital_status, sex, race,
     ])
     feature_names = [
         "Age", "EducationNum", "HoursPerWeek", "CapitalGain", "CapitalLoss",
-        "Workclass", "Occupation", "MaritalStatus", "Sex", "Race"
+        "Workclass", "Occupation", "MaritalStatus", "Sex", "Race",
     ]
-
-    scaler = StandardScaler()
     num_idx = [0, 1, 2, 3, 4]
     cat_idx = [5, 6, 7, 8, 9]
-    feature_matrix[:, num_idx] = scaler.fit_transform(feature_matrix[:, num_idx])
 
-    X_train_val, X_test, y_train_val, y_test, sex_tv, sex_test = train_test_split(
-        feature_matrix, y, sex, test_size=0.2, random_state=random_state, stratify=y
+    # Split BEFORE scaling
+    X_train_val, X_test_raw, y_train_val, y_test, sex_tv, sex_test = train_test_split(
+        feature_matrix, y, sex, test_size=0.15, random_state=random_state, stratify=y
     )
-    X_train, X_val, y_train, y_val, sex_train, sex_val = train_test_split(
-        X_train_val, y_train_val, sex_tv, test_size=0.2, random_state=random_state, stratify=y_train_val
+    val_frac = 0.15 / 0.85
+    X_train_raw, X_val_raw, y_train, y_val, _, _ = train_test_split(
+        X_train_val, y_train_val, sex_tv, test_size=val_frac, random_state=random_state, stratify=y_train_val
+    )
+
+    X_train, X_val, X_test = _fit_transform_train_only(
+        X_train_raw, X_val_raw, X_test_raw, cols=num_idx, scaler_cls=StandardScaler
     )
 
     return DatasetBundle(
@@ -170,9 +209,9 @@ def generate_census_income(n_samples: int = 10000, random_state: int = 42) -> Da
         description="Demographic survey predicting >$50K income with 10 mixed features and fairness attributes.",
         feature_names=feature_names,
         target_name="Income >50K",
-        X_train=X_train.astype(np.float32),
-        X_val=X_val.astype(np.float32),
-        X_test=X_test.astype(np.float32),
+        X_train=X_train,
+        X_val=X_val,
+        X_test=X_test,
         y_train=y_train,
         y_val=y_val,
         y_test=y_test,
@@ -180,44 +219,55 @@ def generate_census_income(n_samples: int = 10000, random_state: int = 42) -> Da
         numerical_indices=num_idx,
         cost_fn_ratio=1.0,
         sensitive_features={"Sex": sex_test},
-        metadata={"base_rate": float(np.mean(y))}
+        metadata={
+            "data_source": "synthetic_benchmark",
+            "base_rate": float(np.mean(y)),
+            "split_strategy": "stratified_70_15_15",
+            "random_seed": random_state,
+            "leakage_free": True,
+            "split_fingerprint": _compute_array_sha256(X_test),
+        },
     )
 
 
 def generate_home_credit(n_samples: int = 10000, random_state: int = 42) -> DatasetBundle:
     """
-    Generates Home Credit Default Risk benchmark.
+    Generates a leakage-free Home Credit Default Risk benchmark.
     - 20 financial & demographic features
-    - 8% default rate
-    - Asymmetric loan loss cost ratio: FN default cost is 5x false refusal (FP)
+    - ~8% default rate
+    - Asymmetric loan loss cost ratio: FN default cost = 5x false refusal (FP)
     """
     rng = np.random.RandomState(random_state)
     default_rate = 0.080
-    n_default = int(n_samples * default_rate)
+    n_default = max(15, int(n_samples * default_rate))
     n_clean = n_samples - n_default
 
-    # Clean borrowers
-    ext_source_clean = rng.normal(0.65, 0.15, size=(n_clean, 3)).clip(0.01, 0.99)
+    ext_source_clean = rng.normal(0.62, 0.17, size=(n_clean, 3)).clip(0.01, 0.99)
     income_clean = rng.lognormal(11.5, 0.5, size=(n_clean, 1))
     credit_clean = income_clean * rng.uniform(2.5, 6.0, size=(n_clean, 1))
     annuity_clean = credit_clean / rng.uniform(15, 30, size=(n_clean, 1))
-    days_birth_clean = -rng.uniform(7300, 23000, size=(n_clean, 1)) # 20 to 63 yrs
+    days_birth_clean = -rng.uniform(7300, 23000, size=(n_clean, 1))
     days_employed_clean = -rng.uniform(365, 7000, size=(n_clean, 1))
     other_clean = rng.normal(0, 1, size=(n_clean, 12))
 
-    X_clean = np.hstack([ext_source_clean, income_clean, credit_clean, annuity_clean, days_birth_clean, days_employed_clean, other_clean])
+    X_clean = np.hstack([
+        ext_source_clean, income_clean, credit_clean, annuity_clean,
+        days_birth_clean, days_employed_clean, other_clean,
+    ])
     y_clean = np.zeros(n_clean, dtype=np.int64)
 
-    # Defaulting borrowers (lower external scores, higher debt-to-income)
-    ext_source_def = rng.normal(0.38, 0.16, size=(n_default, 3)).clip(0.01, 0.99)
+    ext_source_def = rng.normal(0.42, 0.18, size=(n_default, 3)).clip(0.01, 0.99)
     income_def = rng.lognormal(11.2, 0.6, size=(n_default, 1))
-    credit_def = income_def * rng.uniform(3.5, 8.5, size=(n_default, 1))
+    credit_def = income_def * rng.uniform(3.2, 8.0, size=(n_default, 1))
     annuity_def = credit_def / rng.uniform(12, 22, size=(n_default, 1))
     days_birth_def = -rng.uniform(7300, 18000, size=(n_default, 1))
     days_employed_def = -rng.uniform(100, 3000, size=(n_default, 1))
-    other_def = rng.normal(0.4, 1.1, size=(n_default, 12))
+    other_def = rng.normal(0.3, 1.1, size=(n_default, 12))
 
-    X_def = np.hstack([ext_source_def, income_def, credit_def, annuity_def, days_birth_def, days_employed_def, other_def])
+    X_def = np.hstack([
+        ext_source_def, income_def, credit_def, annuity_def,
+        days_birth_def, days_employed_def, other_def,
+    ])
     y_def = np.ones(n_default, dtype=np.int64)
 
     X_all = np.vstack([X_clean, X_def])
@@ -226,17 +276,20 @@ def generate_home_credit(n_samples: int = 10000, random_state: int = 42) -> Data
     feature_names = [
         "EXT_SOURCE_1", "EXT_SOURCE_2", "EXT_SOURCE_3",
         "AMT_INCOME_TOTAL", "AMT_CREDIT", "AMT_ANNUITY",
-        "DAYS_BIRTH", "DAYS_EMPLOYED"
+        "DAYS_BIRTH", "DAYS_EMPLOYED",
     ] + [f"CREDIT_RATIO_{i}" for i in range(1, 13)]
 
-    scaler = StandardScaler()
-    X_all = scaler.fit_transform(X_all)
-
-    X_train_val, X_test, y_train_val, y_test = train_test_split(
-        X_all, y_all, test_size=0.2, random_state=random_state, stratify=y_all
+    # Split BEFORE scaling
+    X_train_val, X_test_raw, y_train_val, y_test = train_test_split(
+        X_all, y_all, test_size=0.15, random_state=random_state, stratify=y_all
     )
-    X_train, X_val, y_train, y_val = train_test_split(
-        X_train_val, y_train_val, test_size=0.2, random_state=random_state, stratify=y_train_val
+    val_frac = 0.15 / 0.85
+    X_train_raw, X_val_raw, y_train, y_val = train_test_split(
+        X_train_val, y_train_val, test_size=val_frac, random_state=random_state, stratify=y_train_val
+    )
+
+    X_train, X_val, X_test = _fit_transform_train_only(
+        X_train_raw, X_val_raw, X_test_raw, cols=list(range(20)), scaler_cls=StandardScaler
     )
 
     return DatasetBundle(
@@ -244,41 +297,58 @@ def generate_home_credit(n_samples: int = 10000, random_state: int = 42) -> Data
         description="Retail credit underwriting with 20 debt & behavioral indicators and 5x risk cost asymmetry.",
         feature_names=feature_names,
         target_name="TARGET (Default=1)",
-        X_train=X_train.astype(np.float32),
-        X_val=X_val.astype(np.float32),
-        X_test=X_test.astype(np.float32),
+        X_train=X_train,
+        X_val=X_val,
+        X_test=X_test,
         y_train=y_train,
         y_val=y_val,
         y_test=y_test,
         categorical_indices=[],
         numerical_indices=list(range(20)),
         cost_fn_ratio=5.0,
-        metadata={"default_rate": float(np.mean(y_all))}
+        metadata={
+            "data_source": "synthetic_benchmark",
+            "default_rate": float(np.mean(y_all)),
+            "split_strategy": "stratified_70_15_15",
+            "random_seed": random_state,
+            "leakage_free": True,
+            "split_fingerprint": _compute_array_sha256(X_test),
+        },
     )
 
 
 def generate_bank_marketing(n_samples: int = 8000, random_state: int = 42) -> DatasetBundle:
     """
-    Generates Bank Marketing benchmark (telemarketing term deposit conversion).
-    16 features, ~11.7% conversion.
+    Generates a leakage-free Bank Marketing benchmark (telemarketing term deposit conversion).
+    16 features, ~11.7% conversion, chronological 70/15/15 split.
     """
     rng = np.random.RandomState(random_state)
     n_features = 16
     X = rng.normal(0, 1, size=(n_samples, n_features))
-    # Duration and previous campaign contacts are strong drivers
-    logits = -2.4 + 1.2 * X[:, 0] + 0.6 * X[:, 1] - 0.4 * np.abs(X[:, 2]) + 0.3 * X[:, 3]
+    # Non-linear interaction + linear drivers
+    logits = (
+        -2.35
+        + 1.15 * X[:, 0]
+        + 0.65 * X[:, 1]
+        - 0.45 * np.abs(X[:, 2])
+        + 0.35 * X[:, 3]
+        + 0.25 * (X[:, 0] * X[:, 4])
+    )
     probs = 1.0 / (1.0 + np.exp(-logits))
     y = (rng.uniform(0, 1, size=n_samples) < probs).astype(np.int64)
 
     feature_names = [f"BankFeat_{i}" for i in range(n_features)]
-    scaler = StandardScaler()
-    X = scaler.fit_transform(X)
 
-    X_train_val, X_test, y_train_val, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=random_state, stratify=y
-    )
-    X_train, X_val, y_train, y_val = train_test_split(
-        X_train_val, y_train_val, test_size=0.2, random_state=random_state, stratify=y_train_val
+    # Chronological order split (70/15/15) before fitting StandardScaler on train only
+    n_train = int(0.70 * n_samples)
+    n_val = int(0.15 * n_samples)
+
+    X_train_raw, y_train = X[:n_train], y[:n_train]
+    X_val_raw, y_val = X[n_train:n_train + n_val], y[n_train:n_train + n_val]
+    X_test_raw, y_test = X[n_train + n_val:], y[n_train + n_val:]
+
+    X_train, X_val, X_test = _fit_transform_train_only(
+        X_train_raw, X_val_raw, X_test_raw, cols=list(range(n_features)), scaler_cls=StandardScaler
     )
 
     return DatasetBundle(
@@ -286,29 +356,172 @@ def generate_bank_marketing(n_samples: int = 8000, random_state: int = 42) -> Da
         description="Direct marketing campaign response prediction across 16 client engagement signals.",
         feature_names=feature_names,
         target_name="Deposit (Yes=1)",
-        X_train=X_train.astype(np.float32),
-        X_val=X_val.astype(np.float32),
-        X_test=X_test.astype(np.float32),
+        X_train=X_train,
+        X_val=X_val,
+        X_test=X_test,
         y_train=y_train,
         y_val=y_val,
         y_test=y_test,
         categorical_indices=[],
         numerical_indices=list(range(n_features)),
         cost_fn_ratio=2.0,
-        metadata={"conversion_rate": float(np.mean(y))}
+        metadata={
+            "data_source": "synthetic_benchmark",
+            "conversion_rate": float(np.mean(y)),
+            "temporal_split": True,
+            "split_strategy": "chronological_70_15_15",
+            "random_seed": random_state,
+            "leakage_free": True,
+            "split_fingerprint": _compute_array_sha256(X_test),
+        },
     )
 
 
-def load_benchmark_dataset(dataset_id: str, n_samples: int = 6000) -> DatasetBundle:
-    """Factory function for benchmark datasets."""
-    dataset_id = dataset_id.lower().replace("-", "_").replace(" ", "_")
-    if "fraud" in dataset_id or "credit_card" in dataset_id:
-        return generate_credit_card_fraud(n_samples=n_samples)
-    elif "census" in dataset_id or "adult" in dataset_id:
-        return generate_census_income(n_samples=n_samples)
-    elif "home" in dataset_id or "default" in dataset_id:
-        return generate_home_credit(n_samples=n_samples)
-    elif "bank" in dataset_id or "openml" in dataset_id:
-        return generate_bank_marketing(n_samples=n_samples)
+def _try_load_real_csv(
+    dataset_id: str,
+    data_dir: Optional[str],
+    random_state: int,
+    max_rows: Optional[int] = None,
+) -> Optional[DatasetBundle]:
+    """
+    Loads a verified real dataset CSV from `data_dir` if present, applying strict
+    leakage-free splitting and train-only preprocessing.
+    """
+    if not data_dir or not os.path.isdir(data_dir):
+        return None
+
+    file_map = {
+        "credit_card_fraud": ("creditcard.csv", "Class", 50.0, "Time", "Credit Card Fraud"),
+        "census_income": ("adult.csv", "income", 1.0, None, "Census Income (Adult)"),
+        "home_credit": ("home_credit.csv", "TARGET", 5.0, None, "Home Credit Default Risk"),
+        "bank_marketing": ("bank.csv", "y", 2.0, None, "Bank Marketing (UCI)"),
+    }
+    if dataset_id not in file_map:
+        return None
+    fname, default_target, cost_ratio, time_col, display_name = file_map[dataset_id]
+    csv_path = os.path.join(data_dir, fname)
+    if not os.path.exists(csv_path):
+        return None
+
+    with open(csv_path, "rb") as f:
+        file_sha256 = hashlib.sha256(f.read()).hexdigest()
+
+    df = pd.read_csv(csv_path)
+    if max_rows is not None and len(df) > max_rows:
+        df = df.iloc[:max_rows].copy()
+
+    target_col = default_target if default_target in df.columns else df.columns[-1]
+    if time_col and time_col in df.columns:
+        df = df.sort_values(time_col).reset_index(drop=True)
+
+    y_raw = df[target_col]
+    if pd.api.types.is_numeric_dtype(y_raw):
+        y_all = (y_raw.to_numpy() > 0).astype(np.int64)
+    else:
+        y_all = y_raw.astype(str).str.contains("1|yes|>50K|true", case=False, regex=True).astype(np.int64).to_numpy()
+
+    X_df = df.drop(columns=[target_col]).copy()
+    feature_names = list(X_df.columns)
+    num_cols = [c for c in feature_names if pd.api.types.is_numeric_dtype(X_df[c])]
+    cat_cols = [c for c in feature_names if c not in num_cols]
+    num_idx = [feature_names.index(c) for c in num_cols]
+    cat_idx = [feature_names.index(c) for c in cat_cols]
+
+    n = len(df)
+    if time_col and time_col in df.columns:
+        n_train = int(0.70 * n)
+        n_val = int(0.15 * n)
+        tr_idx = np.arange(0, n_train)
+        va_idx = np.arange(n_train, n_train + n_val)
+        te_idx = np.arange(n_train + n_val, n)
+        split_strategy = "chronological_70_15_15"
+    else:
+        all_idx = np.arange(n)
+        tr_va_idx, te_idx = train_test_split(all_idx, test_size=0.15, random_state=random_state, stratify=y_all)
+        tr_idx, va_idx = train_test_split(
+            tr_va_idx, test_size=0.15 / 0.85, random_state=random_state, stratify=y_all[tr_va_idx]
+        )
+        split_strategy = "stratified_70_15_15"
+
+    # Fit imputation, ordinal encoding, and scaling STRICTLY on training partition
+    X_tr_df = X_df.iloc[tr_idx].copy()
+    X_va_df = X_df.iloc[va_idx].copy()
+    X_te_df = X_df.iloc[te_idx].copy()
+
+    for c in num_cols:
+        med = float(X_tr_df[c].median()) if X_tr_df[c].dropna().shape[0] > 0 else 0.0
+        mean = float(X_tr_df[c].mean()) if X_tr_df[c].dropna().shape[0] > 0 else 0.0
+        std = float(X_tr_df[c].std()) if X_tr_df[c].dropna().shape[0] > 1 else 1.0
+        std = std if std > 1e-8 else 1.0
+        for part in (X_tr_df, X_va_df, X_te_df):
+            part[c] = (part[c].fillna(med).astype(np.float32) - mean) / std
+
+    for c in cat_cols:
+        mode_s = X_tr_df[c].dropna().mode()
+        mode_val = str(mode_s.iloc[0]) if not mode_s.empty else "missing"
+        cats = {str(v): float(i) for i, v in enumerate(X_tr_df[c].dropna().astype(str).unique())}
+        for part in (X_tr_df, X_va_df, X_te_df):
+            part[c] = part[c].fillna(mode_val).astype(str).map(cats).fillna(-1.0).astype(np.float32)
+
+    X_train = X_tr_df[feature_names].to_numpy(dtype=np.float32)
+    X_val = X_va_df[feature_names].to_numpy(dtype=np.float32)
+    X_test = X_te_df[feature_names].to_numpy(dtype=np.float32)
+
+    return DatasetBundle(
+        name=display_name,
+        description=f"Verified local CSV dataset loaded from {fname} (SHA-256: {file_sha256[:12]}).",
+        feature_names=feature_names,
+        target_name=target_col,
+        X_train=X_train,
+        X_val=X_val,
+        X_test=X_test,
+        y_train=y_all[tr_idx],
+        y_val=y_all[va_idx],
+        y_test=y_all[te_idx],
+        categorical_indices=cat_idx,
+        numerical_indices=num_idx,
+        cost_fn_ratio=cost_ratio,
+        metadata={
+            "data_source": "real_csv",
+            "source_file": fname,
+            "file_sha256": file_sha256,
+            "split_strategy": split_strategy,
+            "random_seed": random_state,
+            "leakage_free": True,
+            "split_fingerprint": _compute_array_sha256(X_test),
+        },
+    )
+
+
+def load_benchmark_dataset(
+    dataset_id: str,
+    n_samples: int = 6000,
+    random_state: int = 42,
+    data_dir: Optional[str] = None,
+) -> DatasetBundle:
+    """Factory function for benchmark datasets with multi-seed and optional real CSV support."""
+    norm_id = dataset_id.lower().replace("-", "_").replace(" ", "_")
+    if "fraud" in norm_id or "credit_card" in norm_id:
+        canon_id = "credit_card_fraud"
+    elif "census" in norm_id or "adult" in norm_id:
+        canon_id = "census_income"
+    elif "home" in norm_id or "default" in norm_id:
+        canon_id = "home_credit"
+    elif "bank" in norm_id or "openml" in norm_id:
+        canon_id = "bank_marketing"
     else:
         raise ValueError(f"Unknown dataset ID: {dataset_id}")
+
+    default_data_dir = data_dir or os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data"))
+    real_bundle = _try_load_real_csv(canon_id, default_data_dir, random_state=random_state, max_rows=None)
+    if real_bundle is not None:
+        return real_bundle
+
+    if canon_id == "credit_card_fraud":
+        return generate_credit_card_fraud(n_samples=n_samples, random_state=random_state)
+    elif canon_id == "census_income":
+        return generate_census_income(n_samples=n_samples, random_state=random_state)
+    elif canon_id == "home_credit":
+        return generate_home_credit(n_samples=n_samples, random_state=random_state)
+    else:
+        return generate_bank_marketing(n_samples=n_samples, random_state=random_state)

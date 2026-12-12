@@ -41,6 +41,8 @@ Thumbs.db
 # TinyAI runtime uploads, packages, and temp models
 results/uploads/
 results/packages/
+results/experiments/
+results/runs/
 results/experiments.json
 results/models/baseline_*
 results/models/opt_*

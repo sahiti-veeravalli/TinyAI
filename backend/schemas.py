@@ -240,7 +240,7 @@ class TrainBaselineResponse(BaseModel):
     dataset_name: str
     training_duration_sec: float
     metrics: Dict[str, float]
-    latency_stats: Dict[str, float]
+    latency_stats: Dict[str, Any]
     model_size_kb: float
     checksum_sha256: str
     onnx_available: bool

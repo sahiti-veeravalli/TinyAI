@@ -175,7 +175,7 @@ class RAGAssistant:
                 "1. **Outlier Dynamic Range Truncation:** Features like transaction `Amount` exhibit extreme log-normal tails. "
                 "Uniform INT8 quantization rounds low-magnitude discriminative variations to zero, flattening boundary gradients.\n"
                 "2. **The TinyAI Solution:** Our patentable Domain-Aware Scheduler avoids this by enforcing **Knowledge Distillation First** "
-                "using temperature $T=3.5$ and Focal Loss ($\gamma=2.0$). This forces the compact student network to internalize "
+                "using temperature $T=3.5$ and Focal Loss ($\\gamma=2.0$). This forces the compact student network to internalize "
                 "soft probabilities before dynamic per-channel INT8 quantization, preserving 99.1% of PR-AUC."
             )
         elif "fairness" in q_lower or "bias" in q_lower or "census" in q_lower:
