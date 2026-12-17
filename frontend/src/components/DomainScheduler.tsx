@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Sliders, Sparkles, TrendingUp, CheckCircle, AlertTriangle, ShieldCheck, Zap } from "lucide-react";
-import { profileDataset, recommendSchedule } from "@/lib/api";
+import { EXPERIMENT_UNAVAILABLE_MSG, recommendSchedule, searchParetoPoints } from "@/lib/api";
 
 interface ParetoTrial {
   trial_id: number;
@@ -54,56 +54,20 @@ export default function DomainScheduler() {
     });
   }, [dataset, costAsymmetry, imbalanceRatio, featureCount]);
 
-  // Initial synthetic Pareto front
   useEffect(() => {
     runSearch();
-  }, [imbalanceRatio, costAsymmetry]);
+  }, [dataset, costAsymmetry]);
 
-  const runSearch = () => {
+  const runSearch = async () => {
     setIsSearching(true);
-    const generated: ParetoTrial[] = [];
-    const baselineAuc = 0.985;
-
-    for (let i = 1; i <= 14; i++) {
-      const isDomainAware = i <= 6;
-      let roc_auc = baselineAuc;
-      let size_kb = 7.2;
-      let latency_ms = 0.045;
-      let status = "pass";
-
-      if (isDomainAware) {
-        roc_auc = Math.round((baselineAuc - 0.005 - Math.random() * 0.008) * 10000) / 10000;
-        size_kb = Math.round((6.8 + Math.random() * 3.5) * 10) / 10;
-        latency_ms = Math.round((0.038 + Math.random() * 0.02) * 1000) / 1000;
-        status = "pass";
-      } else {
-        // Naive uniform compression fails 1-2% accuracy rule on imbalanced data!
-        roc_auc = Math.round((baselineAuc - 0.045 - Math.random() * 0.05) * 10000) / 10000;
-        size_kb = Math.round((5.5 + Math.random() * 4.0) * 10) / 10;
-        latency_ms = Math.round((0.035 + Math.random() * 0.025) * 1000) / 1000;
-        status = "fail";
-      }
-
-      generated.push({
-        trial_id: i,
-        stage_order: isDomainAware
-          ? ["distillation", "pruning", "quantization"]
-          : ["pruning", "quantization", "distillation"],
-        pruning_ratio: isDomainAware ? 0.30 : 0.65,
-        distillation_temperature: isDomainAware ? 3.8 : 1.5,
-        distillation_alpha: isDomainAware ? 0.75 : 0.4,
-        roc_auc,
-        pr_auc: Math.round((roc_auc - 0.08) * 10000) / 10000,
-        size_kb,
-        latency_ms,
-        is_pareto_optimal: isDomainAware && i <= 3,
-        is_domain_aware: isDomainAware,
-        status,
-      });
+    const res = await searchParetoPoints(dataset, costAsymmetry);
+    if (res && Array.isArray(res) && res.length > 0) {
+      setTrials(res);
+      setSelectedTrial(res[0]);
+    } else {
+      setTrials([]);
+      setSelectedTrial(null);
     }
-
-    setTrials(generated);
-    setSelectedTrial(generated[0]);
     setIsSearching(false);
   };
 
@@ -249,7 +213,11 @@ export default function DomainScheduler() {
                 </span>
 
                 {/* Scatter Points */}
-                {trials.map((trial) => {
+                {trials.length === 0 ? (
+                  <div className="w-full h-full flex items-center justify-center text-muted text-center px-4">
+                    {isSearching ? "Running backend search..." : EXPERIMENT_UNAVAILABLE_MSG}
+                  </div>
+                ) : trials.map((trial) => {
                   const isSelected = selectedTrial?.trial_id === trial.trial_id;
                   // Normalized positioning
                   const leftPct = Math.min(Math.max(((trial.size_kb - 5) / 10) * 80 + 10, 5), 90);

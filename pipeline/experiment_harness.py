@@ -1,7 +1,7 @@
 """
 Reproducible Experiment & Statistical Aggregation Harness for TinyAI (Paper Sections V & VI).
 
-Executes all predeclared baselines and proposed method across datasets and >= 5 seeds:
+Executes all predeclared baselines and proposed method across datasets and >= 5 (up to 10+) seeds:
 - B0: Full GBDT teacher (LightGBM)
 - B1: Compact FP32 student without KD
 - B2: Student with KD only (FP32)
@@ -14,18 +14,19 @@ Executes all predeclared baselines and proposed method across datasets and >= 5 
 - B9: Random feasible candidate from the scheduler grid
 - P : TinyAI validation-driven constrained scheduler
 
-Produces:
-- Raw per-seed/per-method records (`raw_runs.jsonl`)
-- Aggregated Table V (mean +/- std, 95% CI, feasibility counts)
-- Paired Wilcoxon signed-rank tests with Holm-Bonferroni correction (P vs B5, B7, B9)
-- Pre-declared decision rules H1 and H2 evaluation
-- Ablation & sensitivity analyses (stage order, risk ratio, resource budget, runtime)
-- Backwards-compatible `benchmarks.json` and `ablation.json` built purely from measured runs.
+Supports:
+- Resumable per-(dataset, seed) checkpoints (`resume=True`)
+- Fresh-process RSS measurement for every deployed inference artifact
+- Explicit preservation of failed runs
+- Ablations A through G (stage order, risk, resource, compression strength, runtime FP32/INT8, scheduler terms, P vs B9)
+- Automatic generation of all 15 Research Evidence Centre artifacts
 """
 
 import json
 import os
 import platform
+import subprocess
+import sys
 import time
 from typing import Dict, Any, List, Optional, Tuple
 import numpy as np
@@ -33,7 +34,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import GradientBoostingClassifier
 from skl2onnx import to_onnx
 
-from pipeline.datasets import load_benchmark_dataset, DatasetBundle
+from pipeline.datasets import load_benchmark_dataset, build_dataset_provenance, DatasetBundle
 from pipeline.profiler import DatasetProfiler
 from pipeline.teacher import TeacherPipeline, train_size_matched_gbdt
 from pipeline.compression_runner import execute_student_pipeline
@@ -51,12 +52,13 @@ from pipeline.scheduler import (
     ValidationDrivenScheduler,
     DomainAwareScheduler,
     SchedulerConstraints,
-    CandidateConfig,
     ALL_STAGE_PERMUTATIONS,
 )
+from pipeline.evidence import generate_evidence_bundle
 
 
 DEFAULT_SEEDS: List[int] = [42, 101, 202, 303, 404]
+TEN_SEEDS: List[int] = [42, 101, 202, 303, 404, 505, 606, 707, 808, 909]
 DEFAULT_DATASETS: List[str] = [
     "credit_card_fraud",
     "census_income",
@@ -82,13 +84,30 @@ def _get_hardware_metadata() -> Dict[str, Any]:
             "batch_size": 1,
             "intra_op_num_threads": 1,
             "provider": "CPUExecutionProvider",
+            "memory_protocol": "fresh_subprocess_psutil_rss",
             "runtime_note": (
                 "Students and B8 execute on ONNX Runtime CPUExecutionProvider; "
                 "B0/B7 GBDTs execute on native LightGBM single-thread runtime (reported as runtime confound), "
-                "with B7_sklearn_onnx providing an ONNX Runtime tree-inference sensitivity check."
+                "with B7_ONNX providing an ONNX Runtime tree-inference sensitivity check."
             ),
         },
     }
+
+
+def _measure_gbdt_fresh_rss(model_path: str, n_features: int) -> Optional[float]:
+    code = (
+        "import os, json, psutil, numpy as np, lightgbm as lgb; "
+        f"b = lgb.Booster(model_file={model_path!r}); "
+        f"x = np.zeros((1, {int(n_features)}), dtype=np.float32); "
+        "b.predict(x, num_threads=1); "
+        "rss = psutil.Process(os.getpid()).memory_info().rss / (1024.0 * 1024.0); "
+        "print(json.dumps({'rss': round(rss, 2)}))"
+    )
+    try:
+        proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=20, check=True)
+        return float(json.loads(proc.stdout.strip().splitlines()[-1])["rss"])
+    except Exception:
+        return None
 
 
 def _measure_gbdt_booster_latency(
@@ -96,6 +115,7 @@ def _measure_gbdt_booster_latency(
     dummy_sample: np.ndarray,
     n_warmup: int = 50,
     n_iterations: int = 500,
+    model_path: Optional[str] = None,
 ) -> Dict[str, Any]:
     sample = np.asarray(dummy_sample, dtype=np.float32)
     if sample.ndim == 1:
@@ -115,12 +135,15 @@ def _measure_gbdt_booster_latency(
 
     arr = np.array(latencies, dtype=np.float64)
     mean_ms = float(np.mean(arr))
+    fresh_rss = _measure_gbdt_fresh_rss(model_path, sample.shape[1]) if model_path else None
     return {
         "mean_ms": round(mean_ms, 4),
         "p50_ms": round(float(np.median(arr)), 4),
         "p95_ms": round(float(np.percentile(arr, 95)), 4),
         "p99_ms": round(float(np.percentile(arr, 99)), 4),
         "throughput_qps": round(float(1000.0 / max(mean_ms, 0.0001)), 1),
+        "peak_rss_mb": fresh_rss,
+        "memory_tool": "psutil_fresh_subprocess_rss" if fresh_rss else "unavailable",
         "n_warmup": n_warmup,
         "n_iterations": n_iterations,
         "batch_size": 1,
@@ -141,10 +164,15 @@ def _eval_onnx_on_test(
     sparsity: float = 0.0,
     n_warmup: int = 50,
     n_iterations: int = 500,
+    measure_fresh_rss: bool = True,
 ) -> Dict[str, Any]:
     size_bytes = os.path.getsize(onnx_path)
     lat_stats = QuantizationEngine.measure_onnx_latency(
-        onnx_path, bundle.X_test[0], n_warmup=n_warmup, n_iterations=n_iterations
+        onnx_path,
+        bundle.X_test[0],
+        n_warmup=n_warmup,
+        n_iterations=n_iterations,
+        measure_fresh_rss=measure_fresh_rss,
     )
     _, test_probs = QuantizationEngine.predict_onnx(onnx_path, bundle.X_test)
     metrics = evaluate_model_comprehensive(
@@ -181,14 +209,17 @@ def run_single_dataset_seed(
     n_warmup: int = 50,
     n_iterations: int = 500,
     compact_grid: bool = True,
+    measure_fresh_rss: bool = True,
 ) -> Dict[str, Any]:
     """
     Executes B0..B9 and P for one (dataset_id, seed) pair and returns all measured records.
     """
     run_dir = os.path.join(output_dir, "runs", dataset_id, f"seed_{seed}")
     os.makedirs(run_dir, exist_ok=True)
+    started_at = time.time()
 
     bundle = load_benchmark_dataset(dataset_id, n_samples=n_samples, random_state=seed)
+    provenance = build_dataset_provenance(dataset_id, bundle)
     profile = DatasetProfiler.profile(
         bundle.X_train,
         bundle.y_train,
@@ -231,6 +262,9 @@ def run_single_dataset_seed(
     b0_path = os.path.join(run_dir, "b0_teacher.txt")
     b0_size_bytes = teacher.save_native_artifact(b0_path)
     b0_lat = teacher.measure_native_latency(bundle.X_test[0], n_warmup=n_warmup, n_iterations=n_iterations)
+    if measure_fresh_rss:
+        b0_lat["peak_rss_mb"] = _measure_gbdt_fresh_rss(b0_path, in_features)
+        b0_lat["memory_tool"] = "psutil_fresh_subprocess_rss" if b0_lat["peak_rss_mb"] else "unavailable"
     b0_val_probs = teacher.predict_proba(bundle.X_val)
     b0_thr = select_optimal_threshold(bundle.y_val, b0_val_probs, cost_fn=cost_fn, cost_fp=cost_fp)
     b0_val_risk = compute_risk_loss(bundle.y_val, b0_val_probs, threshold=b0_thr, cost_fn=cost_fn, cost_fp=cost_fp)
@@ -255,6 +289,7 @@ def run_single_dataset_seed(
         "dataset_id": dataset_id,
         "seed": seed,
         "method": "B0",
+        "status": "COMPLETED",
         "feasible": True,
         "runtime": "lightgbm",
         "metrics": b0_metrics,
@@ -273,84 +308,95 @@ def run_single_dataset_seed(
         alpha: float = 0.65,
         use_kd: bool = False,
     ) -> Dict[str, Any]:
-        res = execute_student_pipeline(
-            X_train=bundle.X_train,
-            y_train=bundle.y_train,
-            X_val=bundle.X_val,
-            y_val=bundle.y_val,
-            teacher_train_logits=teacher_train_logits if use_kd else None,
-            stage_order=stage_order,
-            output_dir=run_dir,
-            artifact_prefix=method_id.lower(),
-            in_features=in_features,
-            student_hidden_dims=(32, 16),
-            pruning_type="structured_neurons",
-            pruning_ratio=pruning_ratio,
-            distillation_temperature=temp,
-            distillation_alpha=alpha if use_kd else 0.0,
-            quantization_mode=quant_mode,
-            quantization_bits=quant_bits,
-            pos_weight=pos_weight,
-            stage_epochs=stage_epochs,
-            fine_tune_epochs=fine_tune_epochs,
-            lr=4e-3,
-            random_seed=seed,
-        )
-        eff_path = res["effective_onnx_path"]
-        _, val_p = QuantizationEngine.predict_onnx(eff_path, bundle.X_val)
-        thr = select_optimal_threshold(bundle.y_val, val_p, cost_fn=cost_fn, cost_fp=cost_fp)
-        val_risk = compute_risk_loss(bundle.y_val, val_p, threshold=thr, cost_fn=cost_fn, cost_fp=cost_fp)
+        try:
+            res = execute_student_pipeline(
+                X_train=bundle.X_train,
+                y_train=bundle.y_train,
+                X_val=bundle.X_val,
+                y_val=bundle.y_val,
+                teacher_train_logits=teacher_train_logits if use_kd else None,
+                stage_order=stage_order,
+                output_dir=run_dir,
+                artifact_prefix=method_id.lower(),
+                in_features=in_features,
+                student_hidden_dims=(32, 16),
+                pruning_type="structured_neurons",
+                pruning_ratio=pruning_ratio,
+                distillation_temperature=temp,
+                distillation_alpha=alpha if use_kd else 0.0,
+                quantization_mode=quant_mode,
+                quantization_bits=quant_bits,
+                pos_weight=pos_weight,
+                stage_epochs=stage_epochs,
+                fine_tune_epochs=fine_tune_epochs,
+                lr=4e-3,
+                random_seed=seed,
+            )
+            eff_path = res["effective_onnx_path"]
+            _, val_p = QuantizationEngine.predict_onnx(eff_path, bundle.X_val)
+            thr = select_optimal_threshold(bundle.y_val, val_p, cost_fn=cost_fn, cost_fp=cost_fp)
+            val_risk = compute_risk_loss(bundle.y_val, val_p, threshold=thr, cost_fn=cost_fn, cost_fp=cost_fp)
 
-        sp = res["sparsity_info"]
-        m_dict = _eval_onnx_on_test(
-            onnx_path=eff_path,
-            bundle=bundle,
-            val_threshold=thr,
-            baseline_roc_auc=teacher_roc,
-            model_name=label,
-            cost_fn=cost_fn,
-            cost_fp=cost_fp,
-            param_count=int(sp.get("total_params", 0)),
-            nonzero_count=int(sp.get("nonzero_params", 0)),
-            sparsity=float(sp.get("global_sparsity", 0.0)),
-            n_warmup=n_warmup,
-            n_iterations=n_iterations,
-        )
-        feas, viol = check_constraints(
-            l_risk_candidate=val_risk,
-            l_risk_teacher=b0_val_risk,
-            size_kb=m_dict["model_size_kb"],
-            peak_memory_mb=m_dict["peak_memory_mb"],
-            t95_ms=m_dict["latency_p95_ms"],
-            epsilon=constraints.epsilon,
-            b_max_kb=constraints.b_max_kb,
-            m_max_mb=constraints.m_max_mb,
-            t_max_ms=constraints.t_max_ms,
-        )
-        return {
-            "dataset_id": dataset_id,
-            "seed": seed,
-            "method": method_id,
-            "stage_order": stage_order,
-            "quantization_mode": quant_mode if quant_bits == 8 else "fp32",
-            "pruning_ratio": pruning_ratio,
-            "feasible": feas,
-            "constraint_violations": viol,
-            "runtime": "onnxruntime",
-            "onnx_path": eff_path,
-            "fp32_onnx_path": res["fp32_onnx_path"],
-            "metrics": m_dict,
-        }
+            sp = res["sparsity_info"]
+            m_dict = _eval_onnx_on_test(
+                onnx_path=eff_path,
+                bundle=bundle,
+                val_threshold=thr,
+                baseline_roc_auc=teacher_roc,
+                model_name=label,
+                cost_fn=cost_fn,
+                cost_fp=cost_fp,
+                param_count=int(sp.get("total_params", 0)),
+                nonzero_count=int(sp.get("nonzero_params", 0)),
+                sparsity=float(sp.get("global_sparsity", 0.0)),
+                n_warmup=n_warmup,
+                n_iterations=n_iterations,
+                measure_fresh_rss=measure_fresh_rss,
+            )
+            feas, viol = check_constraints(
+                l_risk_candidate=val_risk,
+                l_risk_teacher=b0_val_risk,
+                size_kb=m_dict["model_size_kb"],
+                peak_memory_mb=m_dict["peak_memory_mb"],
+                t95_ms=m_dict["latency_p95_ms"],
+                epsilon=constraints.epsilon,
+                b_max_kb=constraints.b_max_kb,
+                m_max_mb=constraints.m_max_mb,
+                t_max_ms=constraints.t_max_ms,
+            )
+            return {
+                "dataset_id": dataset_id,
+                "seed": seed,
+                "method": method_id,
+                "status": "COMPLETED",
+                "stage_order": stage_order,
+                "quantization_mode": quant_mode if quant_bits == 8 else "fp32",
+                "pruning_ratio": pruning_ratio,
+                "retained_hidden_dims": sp.get("hidden_dims", []),
+                "feasible": feas,
+                "constraint_violations": viol,
+                "runtime": "onnxruntime",
+                "onnx_path": eff_path,
+                "fp32_onnx_path": res["fp32_onnx_path"],
+                "metrics": m_dict,
+            }
+        except Exception as exc:
+            return {
+                "dataset_id": dataset_id,
+                "seed": seed,
+                "method": method_id,
+                "status": "FAILED",
+                "error_message": str(exc),
+                "feasible": False,
+                "runtime": "onnxruntime",
+                "metrics": None,
+            }
 
-    # B1: Compact FP32 student without KD
+    # B1..B5
     records.append(run_student_baseline("B1", "B1: Compact Student FP32 (No KD)", [], pruning_ratio=0.0, quant_bits=32, use_kd=False))
-    # B2: Student with KD only (FP32)
     records.append(run_student_baseline("B2", "B2: Student + KD Only (FP32)", ["distillation"], pruning_ratio=0.0, quant_bits=32, temp=3.0, alpha=0.65, use_kd=True))
-    # B3: Student with structured pruning only (FP32)
     records.append(run_student_baseline("B3", "B3: Student + Structured Pruning Only", ["pruning"], pruning_ratio=0.35, quant_bits=32, use_kd=False))
-    # B4: Student with INT8 quantization only
     records.append(run_student_baseline("B4", "B4: Student + INT8 Quantization Only", ["quantization"], pruning_ratio=0.0, quant_bits=8, quant_mode="dynamic", use_kd=False))
-    # B5: Fixed combined pipeline (KD -> PRUNE -> QUANTIZE)
     b5_rec = run_student_baseline(
         "B5", "B5: Fixed Combined Pipeline (KD->Prune->INT8)",
         ["distillation", "pruning", "quantization"],
@@ -371,21 +417,32 @@ def run_single_dataset_seed(
         b6_perms.append(rec)
         records.append(rec)
 
-    # Aggregate B6 summary (mean across all 6 orders for this seed)
-    b6_best = min(b6_perms, key=lambda r: r["metrics"]["l_risk"])
-    records.append({
-        "dataset_id": dataset_id,
-        "seed": seed,
-        "method": "B6",
-        "feasible": any(r["feasible"] for r in b6_perms),
-        "runtime": "onnxruntime",
-        "metrics": b6_best["metrics"],
-        "all_permutations": b6_perms,
-    })
+    b6_valid = [r for r in b6_perms if r.get("metrics") is not None]
+    if b6_valid:
+        b6_best = min(b6_valid, key=lambda r: r["metrics"]["l_risk"])
+        records.append({
+            "dataset_id": dataset_id,
+            "seed": seed,
+            "method": "B6",
+            "status": "COMPLETED",
+            "feasible": any(r["feasible"] for r in b6_valid),
+            "runtime": "onnxruntime",
+            "metrics": b6_best["metrics"],
+            "all_permutations": b6_perms,
+        })
+    else:
+        records.append({
+            "dataset_id": dataset_id,
+            "seed": seed,
+            "method": "B6",
+            "status": "FAILED",
+            "feasible": False,
+            "runtime": "onnxruntime",
+            "metrics": None,
+            "all_permutations": b6_perms,
+        })
 
-    # ------------------------------------------------------------------
     # B7: Size-Matched GBDT (truncated to <= B_max KB) + sklearn ONNX check
-    # ------------------------------------------------------------------
     b7_path = os.path.join(run_dir, "b7_gbdt_matched.txt")
     b7_info = train_size_matched_gbdt(
         teacher=teacher,
@@ -398,7 +455,10 @@ def run_single_dataset_seed(
     b7_thr = select_optimal_threshold(bundle.y_val, b7_val_probs, cost_fn=cost_fn, cost_fp=cost_fp)
     b7_val_risk = compute_risk_loss(bundle.y_val, b7_val_probs, threshold=b7_thr, cost_fn=cost_fn, cost_fp=cost_fp)
     b7_test_probs = b7_booster.predict(bundle.X_test, num_threads=1)
-    b7_lat = _measure_gbdt_booster_latency(b7_booster, bundle.X_test[0], n_warmup=n_warmup, n_iterations=n_iterations)
+    b7_lat = _measure_gbdt_booster_latency(
+        b7_booster, bundle.X_test[0], n_warmup=n_warmup, n_iterations=n_iterations,
+        model_path=b7_path if measure_fresh_rss else None,
+    )
     b7_metrics = evaluate_model_comprehensive(
         y_true=bundle.y_test,
         y_prob=b7_test_probs,
@@ -427,6 +487,7 @@ def run_single_dataset_seed(
         "dataset_id": dataset_id,
         "seed": seed,
         "method": "B7",
+        "status": "COMPLETED",
         "n_trees": b7_info["n_trees"],
         "total_teacher_trees": b7_info["total_teacher_trees"],
         "feasible": b7_feas,
@@ -435,7 +496,7 @@ def run_single_dataset_seed(
         "metrics": b7_metrics,
     })
 
-    # B7 ONNX tree-runtime sensitivity check (sklearn GradientBoostingClassifier -> skl2onnx)
+    # B7 ONNX tree-runtime sensitivity check
     gb_sk = GradientBoostingClassifier(n_estimators=max(2, min(b7_info["n_trees"], 12)), max_depth=3, random_state=seed)
     gb_sk.fit(bundle.X_train, bundle.y_train)
     b7_onnx_path = os.path.join(run_dir, "b7_sklearn_gbdt.onnx")
@@ -454,19 +515,19 @@ def run_single_dataset_seed(
         cost_fp=cost_fp,
         n_warmup=n_warmup,
         n_iterations=n_iterations,
+        measure_fresh_rss=measure_fresh_rss,
     )
     records.append({
         "dataset_id": dataset_id,
         "seed": seed,
         "method": "B7_ONNX",
+        "status": "COMPLETED",
         "feasible": b7_onnx_metrics["model_size_kb"] <= constraints.b_max_kb,
         "runtime": "onnxruntime",
         "metrics": b7_onnx_metrics,
     })
 
-    # ------------------------------------------------------------------
     # B8: Logistic Regression exported to ONNX Runtime
-    # ------------------------------------------------------------------
     lr_clf = LogisticRegression(
         max_iter=500,
         class_weight="balanced" if cost_fn >= 5.0 else None,
@@ -492,6 +553,7 @@ def run_single_dataset_seed(
         nonzero_count=in_features + 1,
         n_warmup=n_warmup,
         n_iterations=n_iterations,
+        measure_fresh_rss=measure_fresh_rss,
     )
     b8_feas, b8_viol = check_constraints(
         l_risk_candidate=lr_val_risk,
@@ -508,15 +570,14 @@ def run_single_dataset_seed(
         "dataset_id": dataset_id,
         "seed": seed,
         "method": "B8",
+        "status": "COMPLETED",
         "feasible": b8_feas,
         "constraint_violations": b8_viol,
         "runtime": "onnxruntime",
         "metrics": b8_metrics,
     })
 
-    # ------------------------------------------------------------------
     # P (TinyAI Validation-Driven Scheduler) & B9 (Random Feasible)
-    # ------------------------------------------------------------------
     grid = ValidationDrivenScheduler.build_candidate_grid(compact=compact_grid, include_static_quant=True)
     sched_dir = os.path.join(run_dir, "scheduler_grid")
     sched_res = ValidationDrivenScheduler.select_configuration(
@@ -552,11 +613,13 @@ def run_single_dataset_seed(
             nonzero_count=sel.nonzero_count,
             n_warmup=n_warmup,
             n_iterations=n_iterations,
+            measure_fresh_rss=measure_fresh_rss,
         )
         records.append({
             "dataset_id": dataset_id,
             "seed": seed,
             "method": "P",
+            "status": "COMPLETED",
             "feasible": True,
             "selected_config": sel.config.to_dict(),
             "objective_j": sel.objective_j,
@@ -580,11 +643,13 @@ def run_single_dataset_seed(
             nonzero_count=rand_sel.nonzero_count,
             n_warmup=n_warmup,
             n_iterations=n_iterations,
+            measure_fresh_rss=measure_fresh_rss,
         )
         records.append({
             "dataset_id": dataset_id,
             "seed": seed,
             "method": "B9",
+            "status": "COMPLETED",
             "feasible": True,
             "selected_config": rand_sel.config.to_dict(),
             "objective_j": rand_sel.objective_j,
@@ -592,11 +657,11 @@ def run_single_dataset_seed(
             "metrics": b9_metrics,
         })
     else:
-        # Explicitly report infeasibility without relaxing constraints
         records.append({
             "dataset_id": dataset_id,
             "seed": seed,
             "method": "P",
+            "status": "INFEASIBLE",
             "feasible": False,
             "infeasibility_reasons": sched_res.infeasibility_reasons,
             "n_feasible": 0,
@@ -608,13 +673,13 @@ def run_single_dataset_seed(
             "dataset_id": dataset_id,
             "seed": seed,
             "method": "B9",
+            "status": "INFEASIBLE",
             "feasible": False,
             "infeasibility_reasons": sched_res.infeasibility_reasons,
             "runtime": "onnxruntime",
             "metrics": None,
         })
 
-    # Sensitivity sweeps on validation set (risk ratio & resource budgets)
     sensitivity = _compute_validation_sensitivities(
         sched_res=sched_res,
         bundle=bundle,
@@ -625,11 +690,137 @@ def run_single_dataset_seed(
     return {
         "dataset_id": dataset_id,
         "seed": seed,
+        "started_at": started_at,
+        "completed_at": time.time(),
         "profile": profile.to_dict(),
+        "provenance": provenance,
         "data_metadata": bundle.metadata,
         "records": records,
         "scheduler_grid_summary": sched_res.to_dict(),
         "sensitivity": sensitivity,
+    }
+
+
+def _run_extra_ablations(
+    results_dir: str,
+    datasets: List[str],
+    seed: int,
+    n_samples: int,
+    b_max_kb: float,
+    stage_epochs: int,
+    fine_tune_epochs: int,
+    n_warmup: int,
+    n_iterations: int,
+    all_seed_outputs: Dict[str, List[Dict[str, Any]]],
+) -> Dict[str, Any]:
+    """
+    Runs Ablations D (compression-strength sensitivity), E (FP32 vs INT8 runtime sensitivity),
+    and F (scheduler term ablation: full P vs no-risk vs no-footprint vs no-constraints)
+    from genuine runs without overwriting prior results.
+    """
+    comp_strength_rows: List[Dict[str, Any]] = []
+    runtime_rows: List[Dict[str, Any]] = []
+    scheduler_ab_rows: List[Dict[str, Any]] = []
+
+    for ds in datasets:
+        bundle = load_benchmark_dataset(ds, n_samples=n_samples, random_state=seed)
+        cost_fn = float(bundle.cost_fn_ratio)
+        pos_weight = min(cost_fn, 3.0)
+        in_features = bundle.X_train.shape[1]
+
+        teacher = TeacherPipeline(in_features=in_features, model_type="lightgbm", random_seed=seed)
+        teacher.fit(bundle.X_train, bundle.y_train, bundle.X_val, bundle.y_val, n_estimators=150, max_depth=6)
+        t_logits = teacher.predict_logits(bundle.X_train)
+        t_roc = float(evaluate_model_comprehensive(
+            bundle.y_test, teacher.predict_proba(bundle.X_test), 1024, {"mean_ms": 1.0, "p95_ms": 1.0}
+        ).roc_auc)
+
+        ab_dir = os.path.join(results_dir, "runs", ds, f"seed_{seed}", "ablations")
+        os.makedirs(ab_dir, exist_ok=True)
+
+        # Ablation D: Compression-strength sweep
+        d_configs = [
+            ("rho=0.0_T=3.0_lam=0.65_dyn", 0.0, 3.0, 0.65, "dynamic"),
+            ("rho=0.20_T=3.0_lam=0.65_dyn", 0.20, 3.0, 0.65, "dynamic"),
+            ("rho=0.35_T=3.0_lam=0.65_dyn", 0.35, 3.0, 0.65, "dynamic"),
+            ("rho=0.50_T=3.0_lam=0.65_dyn", 0.50, 3.0, 0.65, "dynamic"),
+            ("rho=0.35_T=1.5_lam=0.25_dyn", 0.35, 1.5, 0.25, "dynamic"),
+            ("rho=0.35_T=5.0_lam=0.80_dyn", 0.35, 5.0, 0.80, "dynamic"),
+            ("rho=0.35_T=3.0_lam=0.65_stat", 0.35, 3.0, 0.65, "static"),
+        ]
+        for label, rho, temp, lam, qm in d_configs:
+            res = execute_student_pipeline(
+                X_train=bundle.X_train, y_train=bundle.y_train, X_val=bundle.X_val, y_val=bundle.y_val,
+                teacher_train_logits=t_logits, stage_order=["distillation", "pruning", "quantization"],
+                output_dir=ab_dir, artifact_prefix=f"ab_d_{label}",
+                in_features=in_features, pruning_type="structured_neurons", pruning_ratio=rho,
+                distillation_temperature=temp, distillation_alpha=lam, quantization_mode=qm,
+                quantization_bits=8, pos_weight=pos_weight, stage_epochs=stage_epochs,
+                fine_tune_epochs=fine_tune_epochs, lr=4e-3, random_seed=seed,
+            )
+            eff = res["effective_onnx_path"]
+            _, vp = QuantizationEngine.predict_onnx(eff, bundle.X_val)
+            thr = select_optimal_threshold(bundle.y_val, vp, cost_fn=cost_fn, cost_fp=1.0)
+            m = _eval_onnx_on_test(eff, bundle, thr, t_roc, label, cost_fn, 1.0, n_warmup=n_warmup, n_iterations=n_iterations, measure_fresh_rss=False)
+            comp_strength_rows.append({
+                "dataset_id": ds, "variant": label, "pruning_ratio": rho, "temperature": temp,
+                "distillation_lambda": lam, "quantization_mode": qm,
+                "roc_auc": m["roc_auc"], "pr_auc": m["pr_auc"], "l_risk": m["l_risk"],
+                "size_kb": m["model_size_kb"], "p95_latency_ms": m["latency_p95_ms"],
+                "feasible": m["model_size_kb"] <= b_max_kb,
+            })
+
+            # Ablation E on the standard rho=0.35 dynamic & static runs: compare FP32 vs INT8 on same runtime
+            if label in ("rho=0.35_T=3.0_lam=0.65_dyn", "rho=0.35_T=3.0_lam=0.65_stat"):
+                fp32_p = res["fp32_onnx_path"]
+                _, vp32 = QuantizationEngine.predict_onnx(fp32_p, bundle.X_val)
+                thr32 = select_optimal_threshold(bundle.y_val, vp32, cost_fn=cost_fn, cost_fp=1.0)
+                m32 = _eval_onnx_on_test(fp32_p, bundle, thr32, t_roc, f"{label}_FP32", cost_fn, 1.0, n_warmup=n_warmup, n_iterations=n_iterations, measure_fresh_rss=False)
+                if label.endswith("_dyn"):
+                    runtime_rows.append({
+                        "dataset_id": ds, "variant": "FP32_ONNX", "roc_auc": m32["roc_auc"], "pr_auc": m32["pr_auc"],
+                        "l_risk": m32["l_risk"], "size_kb": m32["model_size_kb"], "p95_latency_ms": m32["latency_p95_ms"],
+                        "int8_ops": m32["operator_report"].get("int8_op_count", 0),
+                        "fp_fallback_ops": m32["operator_report"].get("fp_fallback_ops", {}),
+                    })
+                runtime_rows.append({
+                    "dataset_id": ds, "variant": f"INT8_{qm.upper()}_ONNX", "roc_auc": m["roc_auc"], "pr_auc": m["pr_auc"],
+                    "l_risk": m["l_risk"], "size_kb": m["model_size_kb"], "p95_latency_ms": m["latency_p95_ms"],
+                    "int8_ops": m["operator_report"].get("int8_op_count", 0),
+                    "fp_fallback_ops": m["operator_report"].get("fp_fallback_ops", {}),
+                })
+
+        # Ablation F: Scheduler term ablation over seed-0 pre-evaluated candidate grid
+        seed0_run = all_seed_outputs[ds][0]
+        cands = (seed0_run.get("scheduler_grid_summary") or {}).get("all_candidates", [])
+        if cands:
+            feas_cands = [c for c in cands if c.get("feasible")]
+            f_variants = [
+                ("full_P", feas_cands, lambda c: (c["objective_j"], c["t95_ms"], c["size_bytes"])),
+                ("no_risk_term_beta0", feas_cands, lambda c: (compute_objective_j(c["val_log_loss"], 0.0, c["size_kb"], c["t95_ms"], beta_w=0.0), c["t95_ms"], c["size_bytes"])),
+                ("no_footprint_latency_penalty", feas_cands, lambda c: (compute_objective_j(c["val_log_loss"], c["val_l_risk"], 0.0, 0.0, gamma_w=0.0, delta_w=0.0), c["t95_ms"], c["size_bytes"])),
+                ("unconstrained_no_risk_gate", cands, lambda c: (c["objective_j"], c["t95_ms"], c["size_bytes"])),
+            ]
+            for vname, pool, key_fn in f_variants:
+                if not pool:
+                    scheduler_ab_rows.append({"dataset_id": ds, "variant": vname, "n_feasible": 0})
+                    continue
+                chosen = min(pool, key=key_fn)
+                onnx_p = chosen["onnx_path"]
+                if os.path.exists(onnx_p):
+                    tm = _eval_onnx_on_test(onnx_p, bundle, chosen["val_threshold"], t_roc, vname, cost_fn, 1.0, n_warmup=n_warmup, n_iterations=n_iterations, measure_fresh_rss=False)
+                    scheduler_ab_rows.append({
+                        "dataset_id": ds, "variant": vname, "n_feasible": len(pool),
+                        "selected_candidate": chosen["config"]["candidate_id"],
+                        "test_roc_auc": tm["roc_auc"], "test_pr_auc": tm["pr_auc"],
+                        "test_l_risk": tm["l_risk"], "size_kb": tm["model_size_kb"],
+                        "p95_latency_ms": tm["latency_p95_ms"],
+                    })
+
+    return {
+        "compression_strength": comp_strength_rows,
+        "runtime_sensitivity": runtime_rows,
+        "scheduler_ablation": scheduler_ab_rows,
     }
 
 
@@ -639,15 +830,10 @@ def _compute_validation_sensitivities(
     teacher_val_probs: np.ndarray,
     base_constraints: SchedulerConstraints,
 ) -> Dict[str, Any]:
-    """
-    Computes Section V-F Risk Sensitivity (varying C_FN/C_FP) and Resource Sensitivity
-    (varying B_max and t_max) over the pre-evaluated candidate set without test leakage.
-    """
     all_cands = sched_res.all_candidates
     if not all_cands:
         return {}
 
-    # Cache validation probabilities per candidate
     cand_val_probs = {}
     for c in all_cands:
         _, vp = QuantizationEngine.predict_onnx(c.onnx_path, bundle.X_val)
@@ -733,46 +919,89 @@ def run_full_experiment_suite(
     n_warmup: int = 50,
     n_iterations: int = 500,
     compact_grid: bool = True,
+    resume: bool = True,
+    measure_fresh_rss: bool = True,
 ) -> Dict[str, Any]:
     """
-    Runs the complete multi-dataset, multi-seed experiment suite, computes statistical tests,
-    evaluates pre-declared hypotheses H1 and H2, and writes all auditable outputs.
+    Runs the resumable multi-dataset, multi-seed experiment suite, computes statistical tests,
+    evaluates pre-declared hypotheses H1 and H2, runs Ablations A-G, and generates all 15
+    Research Evidence Centre artifacts.
     """
     datasets = datasets or DEFAULT_DATASETS
-    seeds = seeds or DEFAULT_SEEDS
+    seeds = seeds or TEN_SEEDS
+    suite_id = f"suite_{time.strftime('%Y%m%d_%H%M%S', time.gmtime())}"
     os.makedirs(results_dir, exist_ok=True)
     models_dir = os.path.join(results_dir, "models")
     os.makedirs(models_dir, exist_ok=True)
 
     raw_jsonl_path = os.path.join(results_dir, "raw_runs.jsonl")
     all_seed_outputs: Dict[str, List[Dict[str, Any]]] = {ds: [] for ds in datasets}
+    all_raw_records: List[Dict[str, Any]] = []
+
+    for ds in datasets:
+        for seed in seeds:
+            ckpt_path = os.path.join(results_dir, "runs", ds, f"seed_{seed}", "checkpoint.json")
+            out = None
+            if resume and os.path.exists(ckpt_path):
+                try:
+                    with open(ckpt_path, "r", encoding="utf-8") as cf:
+                        cached = json.load(cf)
+                    if cached.get("status") == "COMPLETED":
+                        out = cached
+                        print(f"[TinyAI Harness] Resumed checkpoint: Dataset={ds} | Seed={seed}")
+                except Exception:
+                    out = None
+
+            if out is None:
+                print(f"[TinyAI Harness] Running: Dataset={ds} | Seed={seed}")
+                try:
+                    out = run_single_dataset_seed(
+                        dataset_id=ds,
+                        seed=seed,
+                        output_dir=results_dir,
+                        n_samples=n_samples,
+                        b_max_kb=b_max_kb,
+                        stage_epochs=stage_epochs,
+                        fine_tune_epochs=fine_tune_epochs,
+                        n_warmup=n_warmup,
+                        n_iterations=n_iterations,
+                        compact_grid=compact_grid,
+                        measure_fresh_rss=measure_fresh_rss,
+                    )
+                    out["status"] = "COMPLETED"
+                except Exception as exc:
+                    out = {
+                        "dataset_id": ds,
+                        "seed": seed,
+                        "status": "FAILED",
+                        "error_message": str(exc),
+                        "records": [{
+                            "dataset_id": ds,
+                            "seed": seed,
+                            "method": "SEED_RUN",
+                            "status": "FAILED",
+                            "error_message": str(exc),
+                            "feasible": False,
+                            "metrics": None,
+                        }],
+                        "scheduler_grid_summary": {},
+                        "sensitivity": {},
+                    }
+                with open(ckpt_path, "w", encoding="utf-8") as cf:
+                    json.dump(out, cf, indent=2)
+
+            all_seed_outputs[ds].append(out)
+            for rec in out["records"]:
+                all_raw_records.append(rec)
+
+            if seed == seeds[0] and out.get("status") == "COMPLETED":
+                _export_canonical_seed_models(ds, out, models_dir)
 
     with open(raw_jsonl_path, "w", encoding="utf-8") as jf:
-        for ds in datasets:
-            for seed in seeds:
-                print(f"[TinyAI Harness] Dataset={ds} | Seed={seed}")
-                out = run_single_dataset_seed(
-                    dataset_id=ds,
-                    seed=seed,
-                    output_dir=results_dir,
-                    n_samples=n_samples,
-                    b_max_kb=b_max_kb,
-                    stage_epochs=stage_epochs,
-                    fine_tune_epochs=fine_tune_epochs,
-                    n_warmup=n_warmup,
-                    n_iterations=n_iterations,
-                    compact_grid=compact_grid,
-                )
-                all_seed_outputs[ds].append(out)
-                for rec in out["records"]:
-                    log_rec = {k: v for k, v in rec.items() if k != "all_permutations"}
-                    jf.write(json.dumps(log_rec) + "\n")
+        for rec in all_raw_records:
+            log_rec = {k: v for k, v in rec.items() if k != "all_permutations"}
+            jf.write(json.dumps(log_rec) + "\n")
 
-                # Export canonical models from first seed for API / dual_predict compatibility
-                if seed == seeds[0]:
-                    _export_canonical_seed_models(ds, out, models_dir)
-
-    # Aggregate Table V, statistical tests, and H1/H2 evaluation
     table_v: Dict[str, Dict[str, Any]] = {}
     benchmarks_compat: Dict[str, Any] = {}
     ablation_compat: Dict[str, List[Dict[str, Any]]] = {}
@@ -789,7 +1018,7 @@ def run_full_experiment_suite(
     h2_checks = []
 
     for ds in datasets:
-        ds_runs = all_seed_outputs[ds]
+        ds_runs = [r for r in all_seed_outputs[ds] if r.get("status") == "COMPLETED"]
         table_v[ds] = {}
         by_method: Dict[str, List[Dict[str, Any]]] = {m: [] for m in methods_to_report}
 
@@ -820,23 +1049,21 @@ def run_full_experiment_suite(
             else:
                 table_v[ds][m] = {"n_runs": len(recs), "n_feasible": 0, "infeasible_all": True}
 
-        # Paired seed arrays for Wilcoxon tests
         p_valid = [r for r in by_method["P"] if r.get("metrics") is not None]
         b5_valid = [r for r in by_method["B5"] if r.get("metrics") is not None]
         b7_valid = [r for r in by_method["B7"] if r.get("metrics") is not None]
         b9_valid = [r for r in by_method["B9"] if r.get("metrics") is not None]
 
-        if len(p_valid) == len(seeds) and len(b5_valid) == len(seeds):
+        if len(p_valid) == len(ds_runs) and len(b5_valid) == len(ds_runs) and ds_runs:
             paired_p_vs_b5_prauc[ds] = [r["metrics"]["pr_auc"] for r in p_valid]
             paired_b5_prauc[ds] = [r["metrics"]["pr_auc"] for r in b5_valid]
-        if len(p_valid) == len(seeds) and len(b7_valid) == len(seeds):
+        if len(p_valid) == len(ds_runs) and len(b7_valid) == len(ds_runs) and ds_runs:
             paired_p_vs_b7_prauc[ds] = [r["metrics"]["pr_auc"] for r in p_valid]
             paired_b7_prauc[ds] = [r["metrics"]["pr_auc"] for r in b7_valid]
-        if len(p_valid) == len(seeds) and len(b9_valid) == len(seeds):
+        if len(p_valid) == len(ds_runs) and len(b9_valid) == len(ds_runs) and ds_runs:
             paired_p_vs_b9_prauc[ds] = [r["metrics"]["pr_auc"] for r in p_valid]
             paired_b9_prauc[ds] = [r["metrics"]["pr_auc"] for r in b9_valid]
 
-        # Decision Rules H1 and H2 (Section II-F)
         p_feas_n = table_v[ds]["P"].get("n_feasible", 0)
         b5_feas_n = table_v[ds]["B5"].get("n_feasible", 0)
         p_pr = table_v[ds]["P"].get("pr_auc", {}).get("mean", 0.0)
@@ -859,44 +1086,44 @@ def run_full_experiment_suite(
         )
         h2_checks.append({"dataset": ds, "supported": not b7_dominates_p, "b7_dominates_p": b7_dominates_p, "p_pr_auc": p_pr, "b7_pr_auc": b7_pr})
 
-        # Build backwards-compatible benchmarks.json entry from REAL measured seed-0 / mean stats
-        first_run = ds_runs[0]
-        rec_by_m = {r["method"]: r for r in first_run["records"]}
-        b0_m = rec_by_m["B0"]["metrics"]
-        p_or_b5 = rec_by_m["P"] if rec_by_m["P"].get("metrics") else rec_by_m["B5"]
-        s_m = p_or_b5["metrics"]
-        profile_d = first_run["profile"]
-        schedule_d = DomainAwareScheduler.recommend_plan(
-            DatasetProfiler.profile(
-                load_benchmark_dataset(ds, n_samples=n_samples, random_state=seeds[0]).X_train,
-                load_benchmark_dataset(ds, n_samples=n_samples, random_state=seeds[0]).y_train,
-                cost_asymmetry=profile_d["cost_asymmetry"],
-                dataset_name=profile_d["dataset_name"],
-            )
-        ).to_dict()
-        if "selected_config" in p_or_b5:
-            schedule_d["stage_order"] = p_or_b5["selected_config"]["stage_order"]
-            schedule_d["pruning_ratio"] = p_or_b5["selected_config"]["pruning_ratio"]
-            schedule_d["quantization_type"] = p_or_b5["selected_config"]["quantization_mode"]
-            schedule_d["distillation_temperature"] = p_or_b5["selected_config"]["distillation_temperature"]
-            schedule_d["distillation_alpha"] = p_or_b5["selected_config"]["distillation_alpha"]
+        if ds_runs:
+            first_run = ds_runs[0]
+            rec_by_m = {r["method"]: r for r in first_run["records"]}
+            b0_m = rec_by_m["B0"]["metrics"]
+            p_or_b5 = rec_by_m["P"] if rec_by_m["P"].get("metrics") else rec_by_m["B5"]
+            s_m = p_or_b5["metrics"]
+            profile_d = first_run["profile"]
+            b0_bundle = load_benchmark_dataset(ds, n_samples=n_samples, random_state=seeds[0])
+            schedule_d = DomainAwareScheduler.recommend_plan(
+                DatasetProfiler.profile(
+                    b0_bundle.X_train, b0_bundle.y_train,
+                    cost_asymmetry=profile_d["cost_asymmetry"],
+                    dataset_name=profile_d["dataset_name"],
+                )
+            ).to_dict()
+            if "selected_config" in p_or_b5:
+                schedule_d["stage_order"] = p_or_b5["selected_config"]["stage_order"]
+                schedule_d["pruning_ratio"] = p_or_b5["selected_config"]["pruning_ratio"]
+                schedule_d["quantization_type"] = p_or_b5["selected_config"]["quantization_mode"]
+                schedule_d["distillation_temperature"] = p_or_b5["selected_config"]["distillation_temperature"]
+                schedule_d["distillation_alpha"] = p_or_b5["selected_config"]["distillation_alpha"]
 
-        benchmarks_compat[ds] = {
-            "dataset_name": profile_d["dataset_name"],
-            "description": f"Leakage-free benchmark ({first_run['data_metadata']['data_source']}); evaluated over {len(seeds)} seeds.",
-            "profile": profile_d,
-            "schedule": schedule_d,
-            "teacher": b0_m,
-            "student": s_m,
-            "size_reduction_x": round(b0_m["model_size_kb"] / max(s_m["model_size_kb"], 0.1), 2),
-            "speedup_x": round(b0_m["latency_mean_ms"] / max(s_m["latency_mean_ms"], 0.001), 2),
-            "accuracy_retained_pct": round(100.0 - s_m["accuracy_gap_pct"], 2),
-            "is_demo_data": False,
-            "verified_timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "multi_seed_summary": table_v[ds],
-        }
+            benchmarks_compat[ds] = {
+                "dataset_name": profile_d["dataset_name"],
+                "description": f"Leakage-free benchmark ({first_run['data_metadata']['data_source']}); evaluated over {len(ds_runs)} seeds.",
+                "is_synthetic": first_run.get("provenance", {}).get("is_synthetic", True),
+                "profile": profile_d,
+                "schedule": schedule_d,
+                "teacher": b0_m,
+                "student": s_m,
+                "size_reduction_x": round(b0_m["model_size_kb"] / max(s_m["model_size_kb"], 0.1), 2),
+                "speedup_x": round(b0_m["latency_mean_ms"] / max(s_m["latency_mean_ms"], 0.001), 2),
+                "accuracy_retained_pct": round(100.0 - s_m["accuracy_gap_pct"], 2),
+                "is_demo_data": False,
+                "verified_timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "multi_seed_summary": table_v[ds],
+            }
 
-        # Real measured ablation entries (NO synthetic offsets)
         ab_rows = []
         ab_map = [
             ("B0", "B0: Full Teacher (LightGBM)"),
@@ -936,14 +1163,15 @@ def run_full_experiment_suite(
         "P_vs_B9_pr_auc": paired_wilcoxon_holm(paired_p_vs_b9_prauc, paired_b9_prauc, higher_is_better=True) if paired_p_vs_b9_prauc else {},
     }
 
-    # Stage-order ablation (all 6 permutations averaged across seeds)
     stage_order_ablation: Dict[str, List[Dict[str, Any]]] = {}
     for ds in datasets:
-        ds_runs = all_seed_outputs[ds]
+        ds_runs = [r for r in all_seed_outputs[ds] if r.get("status") == "COMPLETED"]
         perm_buckets: Dict[str, List[Dict[str, Any]]] = {}
         for run in ds_runs:
             b6_rec = [r for r in run["records"] if r["method"] == "B6"][0]
-            for pr in b6_rec["all_permutations"]:
+            for pr in b6_rec.get("all_permutations", []):
+                if pr.get("metrics") is None:
+                    continue
                 key = " -> ".join(pr["permutation"])
                 perm_buckets.setdefault(key, []).append(pr)
         stage_order_ablation[ds] = [
@@ -960,17 +1188,36 @@ def run_full_experiment_suite(
             for key, vals in perm_buckets.items()
         ]
 
+    hw_meta = _get_hardware_metadata()
+    extra_ablations = _run_extra_ablations(
+        results_dir=results_dir,
+        datasets=datasets,
+        seed=seeds[0],
+        n_samples=n_samples,
+        b_max_kb=b_max_kb,
+        stage_epochs=stage_epochs,
+        fine_tune_epochs=fine_tune_epochs,
+        n_warmup=n_warmup,
+        n_iterations=n_iterations,
+        all_seed_outputs=all_seed_outputs,
+    )
+
     paper_report = {
+        "suite_id": suite_id,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "seeds": seeds,
         "datasets": datasets,
         "constraints": {"b_max_kb": b_max_kb, "stage_epochs": stage_epochs, "fine_tune_epochs": fine_tune_epochs},
-        "hardware_environment": _get_hardware_metadata(),
+        "hardware_environment": hw_meta,
         "table_v": table_v,
         "statistical_tests": wilcoxon_tests,
         "decision_rules": {"H1": h1_checks, "H2": h2_checks},
         "stage_order_ablation": stage_order_ablation,
-        "sensitivities": {ds: all_seed_outputs[ds][0]["sensitivity"] for ds in datasets},
+        "sensitivities": {
+            ds: (all_seed_outputs[ds][0]["sensitivity"] if all_seed_outputs[ds] else {})
+            for ds in datasets
+        },
+        "extra_ablations": extra_ablations,
     }
 
     with open(os.path.join(results_dir, "benchmarks.json"), "w", encoding="utf-8") as f:
@@ -981,11 +1228,23 @@ def run_full_experiment_suite(
         json.dump(paper_report, f, indent=2)
 
     _write_markdown_table_v(os.path.join(results_dir, "table_v.md"), paper_report)
+
+    evidence_summary = generate_evidence_bundle(
+        results_dir=results_dir,
+        suite_id=suite_id,
+        datasets=datasets,
+        seeds=seeds,
+        all_seed_outputs=all_seed_outputs,
+        raw_records=all_raw_records,
+        paper_report=paper_report,
+        extra_ablations=extra_ablations,
+        hardware_metadata=hw_meta,
+    )
+    paper_report["evidence_bundle"] = evidence_summary
     return paper_report
 
 
 def _export_canonical_seed_models(dataset_id: str, seed_output: Dict[str, Any], models_dir: str) -> None:
-    """Exports canonical ONNX student & teacher reference artifacts for API endpoints."""
     import shutil
     rec_by_m = {r["method"]: r for r in seed_output["records"]}
     p_rec = rec_by_m.get("P") if rec_by_m.get("P", {}).get("metrics") else rec_by_m.get("B5")
@@ -1000,15 +1259,15 @@ def _write_markdown_table_v(path: str, report: Dict[str, Any]) -> None:
     lines = [
         "# TinyAI Table V — Empirical Results (Generated from Measured Runs)",
         "",
-        f"Generated: {report['generated_at']} | Seeds: {report['seeds']}",
+        f"Suite: {report.get('suite_id')} | Generated: {report['generated_at']} | Seeds: {report['seeds']}",
         "",
-        "| Dataset | Method | ROC-AUC | PR-AUC | F1 | Brier / ECE | Size (KB) | p95 Latency (ms) | Feasible |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| Dataset | Method | ROC-AUC | PR-AUC | F1 | Brier / ECE | Size (KB) | p95 Latency (ms) | Peak RAM (MB) | Feasible |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for ds, methods in report["table_v"].items():
         for m, st in methods.items():
             if st.get("infeasible_all"):
-                lines.append(f"| {ds} | {m} | INFEASIBLE | — | — | — | — | — | 0/{st['n_runs']} |")
+                lines.append(f"| {ds} | {m} | INFEASIBLE | — | — | — | — | — | — | 0/{st['n_runs']} |")
             else:
                 lines.append(
                     f"| {ds} | {m} "
@@ -1018,8 +1277,8 @@ def _write_markdown_table_v(path: str, report: Dict[str, Any]) -> None:
                     f"| {st['brier_score']['mean']:.4f} / {st['ece']['mean']:.4f} "
                     f"| {st['size_kb']['mean']:.2f} "
                     f"| {st['p95_latency_ms']['mean']:.4f} "
+                    f"| {st['peak_memory_mb']['mean']:.1f} "
                     f"| {st['n_feasible']}/{st['n_runs']} |"
                 )
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
-

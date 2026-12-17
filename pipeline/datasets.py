@@ -18,8 +18,60 @@ import hashlib
 import os
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import train_test_split, GroupShuffleSplit
 from sklearn.preprocessing import StandardScaler, RobustScaler
+
+
+DATASET_PROVENANCE_SPECS: Dict[str, Dict[str, Any]] = {
+    "credit_card_fraud": {
+        "canonical_id": "credit_card_fraud",
+        "paper_name": "Credit Card Fraud Detection",
+        "reference_source": "ULB / Worldline European Cardholder Transactions [32]",
+        "reference_version": "Kaggle / OpenML creditcard.csv (2013-09)",
+        "reference_license": "DbCL v1.0",
+        "download_url": "https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud",
+        "expected_local_file": "data/creditcard.csv",
+        "target_definition": "Class == 1 indicates fraudulent cardholder transaction",
+        "split_justification": "Chronological 70/15/15 split ordered by Time to reflect deployment temporal progression without future leakage",
+        "preprocessing_notes": "RobustScaler on Time and Amount fitted strictly on training partition; zero leakage",
+    },
+    "census_income": {
+        "canonical_id": "census_income",
+        "paper_name": "Adult / Census Income",
+        "reference_source": "UCI Machine Learning Repository Adult Extraction [33]",
+        "reference_version": "UCI Adult (1996 extraction)",
+        "reference_license": "CC BY 4.0",
+        "download_url": "https://archive.ics.uci.edu/dataset/2/adult",
+        "expected_local_file": "data/adult.csv",
+        "target_definition": "income > 50K USD annual income binary indicator",
+        "split_justification": "Stratified 70/15/15 split preserving class prevalence for independent cross-sectional census records",
+        "preprocessing_notes": "Train-only median/mode imputation, ordinal categorical encoding, and StandardScaler on numerical features",
+    },
+    "home_credit": {
+        "canonical_id": "home_credit",
+        "paper_name": "Home Credit Default Risk",
+        "reference_source": "Home Credit Group Kaggle Competition [34]",
+        "reference_version": "Kaggle application_train.csv (2018)",
+        "reference_license": "Kaggle Competition Rules / Research Use",
+        "download_url": "https://www.kaggle.com/c/home-credit-default-risk",
+        "expected_local_file": "data/home_credit.csv",
+        "target_definition": "TARGET == 1 indicates payment difficulties / loan default",
+        "split_justification": "Entity-grouped (by SK_ID_CURR when present) or stratified 70/15/15 split ensuring no entity crosses partitions",
+        "preprocessing_notes": "Train-only imputation and StandardScaler; auxiliary table joins require explicit entity aggregation before split",
+    },
+    "bank_marketing": {
+        "canonical_id": "bank_marketing",
+        "paper_name": "Bank Marketing",
+        "reference_source": "UCI Bank Marketing (Moro et al., 2014) [35]",
+        "reference_version": "UCI bank-additional-full.csv / bank-full.csv",
+        "reference_license": "CC BY 4.0",
+        "download_url": "https://archive.ics.uci.edu/dataset/222/bank+marketing",
+        "expected_local_file": "data/bank.csv",
+        "target_definition": "y == 'yes' / 1 indicates client term deposit subscription",
+        "split_justification": "Chronological 70/15/15 split reflecting campaign order to prevent temporal leakage",
+        "preprocessing_notes": "Train-only StandardScaler on numerical features and train-only ordinal encoding on categoricals",
+    },
+}
 
 
 @dataclass
@@ -43,6 +95,60 @@ class DatasetBundle:
 
 def _compute_array_sha256(arr: np.ndarray) -> str:
     return hashlib.sha256(np.ascontiguousarray(arr).tobytes()).hexdigest()
+
+
+def build_dataset_provenance(dataset_id: str, bundle: DatasetBundle) -> Dict[str, Any]:
+    """Builds complete auditable provenance metadata for a loaded DatasetBundle."""
+    spec = DATASET_PROVENANCE_SPECS.get(dataset_id, {})
+    meta = dict(bundle.metadata or {})
+    is_real = meta.get("data_source") == "real_csv"
+    y_all = np.concatenate([bundle.y_train, bundle.y_val, bundle.y_test])
+    n_pos = int(np.sum(y_all == 1))
+    n_neg = int(np.sum(y_all == 0))
+    return {
+        "dataset_id": dataset_id,
+        "display_name": bundle.name,
+        "data_source": meta.get("data_source", "synthetic_benchmark"),
+        "is_synthetic": not is_real,
+        "synthetic_disclaimer": (
+            None
+            if is_real
+            else (
+                "SYNTHETIC BENCHMARK GENERATOR: Original public CSV not present in data/; "
+                "reproduces schema, imbalance, and split rules for verification only."
+            )
+        ),
+        "reference_source": spec.get("reference_source", "Custom"),
+        "reference_version": spec.get("reference_version", "Custom"),
+        "reference_license": spec.get("reference_license", "Unknown"),
+        "download_url": spec.get("download_url", ""),
+        "expected_local_file": spec.get("expected_local_file", ""),
+        "file_sha256": meta.get("file_sha256", "synthetic_deterministic"),
+        "row_count": int(len(y_all)),
+        "feature_count": int(bundle.X_train.shape[1]),
+        "target_definition": spec.get("target_definition", bundle.target_name),
+        "class_distribution": {
+            "negative_0": n_neg,
+            "positive_1": n_pos,
+            "positive_rate": round(float(n_pos / max(len(y_all), 1)), 6),
+            "train_positive_rate": round(float(np.mean(bundle.y_train)), 6),
+            "val_positive_rate": round(float(np.mean(bundle.y_val)), 6),
+            "test_positive_rate": round(float(np.mean(bundle.y_test)), 6),
+        },
+        "duplicate_rows_detected": int(meta.get("duplicate_rows", 0)),
+        "missing_cells_detected": int(meta.get("missing_cells", 0)),
+        "split_methodology": meta.get("split_strategy", "70_15_15"),
+        "split_justification": spec.get("split_justification", ""),
+        "preprocessing_decisions": spec.get("preprocessing_notes", ""),
+        "split_counts": {
+            "train": int(len(bundle.y_train)),
+            "val": int(len(bundle.y_val)),
+            "test": int(len(bundle.y_test)),
+        },
+        "split_fingerprint": meta.get("split_fingerprint", _compute_array_sha256(bundle.X_test)),
+        "random_seed": meta.get("random_seed", 42),
+        "leakage_free": bool(meta.get("leakage_free", True)),
+    }
 
 
 def _fit_transform_train_only(
@@ -407,6 +513,10 @@ def _try_load_real_csv(
         file_sha256 = hashlib.sha256(f.read()).hexdigest()
 
     df = pd.read_csv(csv_path)
+    duplicate_rows = int(df.duplicated().sum())
+    missing_cells = int(df.isnull().sum().sum())
+    if duplicate_rows > 0:
+        df = df.drop_duplicates().reset_index(drop=True)
     if max_rows is not None and len(df) > max_rows:
         df = df.iloc[:max_rows].copy()
 
@@ -414,13 +524,16 @@ def _try_load_real_csv(
     if time_col and time_col in df.columns:
         df = df.sort_values(time_col).reset_index(drop=True)
 
+    entity_col = next((c for c in ("SK_ID_CURR", "customer_id", "entity_id") if c in df.columns), None)
+
     y_raw = df[target_col]
     if pd.api.types.is_numeric_dtype(y_raw):
         y_all = (y_raw.to_numpy() > 0).astype(np.int64)
     else:
         y_all = y_raw.astype(str).str.contains("1|yes|>50K|true", case=False, regex=True).astype(np.int64).to_numpy()
 
-    X_df = df.drop(columns=[target_col]).copy()
+    drop_cols = [target_col] + ([entity_col] if entity_col else [])
+    X_df = df.drop(columns=drop_cols).copy()
     feature_names = list(X_df.columns)
     num_cols = [c for c in feature_names if pd.api.types.is_numeric_dtype(X_df[c])]
     cat_cols = [c for c in feature_names if c not in num_cols]
@@ -435,6 +548,15 @@ def _try_load_real_csv(
         va_idx = np.arange(n_train, n_train + n_val)
         te_idx = np.arange(n_train + n_val, n)
         split_strategy = "chronological_70_15_15"
+    elif entity_col:
+        groups = df[entity_col].to_numpy()
+        gss1 = GroupShuffleSplit(n_splits=1, test_size=0.15, random_state=random_state)
+        tr_va_idx, te_idx = next(gss1.split(X_df, y_all, groups=groups))
+        gss2 = GroupShuffleSplit(n_splits=1, test_size=0.15 / 0.85, random_state=random_state)
+        rel_tr, rel_va = next(gss2.split(X_df.iloc[tr_va_idx], y_all[tr_va_idx], groups=groups[tr_va_idx]))
+        tr_idx = tr_va_idx[rel_tr]
+        va_idx = tr_va_idx[rel_va]
+        split_strategy = f"entity_grouped_{entity_col}_70_15_15"
     else:
         all_idx = np.arange(n)
         tr_va_idx, te_idx = train_test_split(all_idx, test_size=0.15, random_state=random_state, stratify=y_all)
@@ -485,10 +607,15 @@ def _try_load_real_csv(
             "data_source": "real_csv",
             "source_file": fname,
             "file_sha256": file_sha256,
+            "duplicate_rows": duplicate_rows,
+            "missing_cells": missing_cells,
             "split_strategy": split_strategy,
             "random_seed": random_state,
             "leakage_free": True,
             "split_fingerprint": _compute_array_sha256(X_test),
+            "split_indices_sha256": hashlib.sha256(
+                f"{tr_idx.tolist()}|{va_idx.tolist()}|{te_idx.tolist()}".encode("utf-8")
+            ).hexdigest(),
         },
     )
 

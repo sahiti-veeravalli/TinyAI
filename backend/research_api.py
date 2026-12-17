@@ -24,7 +24,7 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from sklearn.metrics import log_loss, roc_auc_score, average_precision_score
 
@@ -32,7 +32,7 @@ from backend.config import settings
 from backend.security import compute_file_sha256, safe_join
 from pipeline.compression_runner import execute_student_pipeline
 from pipeline.data_manager import DatasetManager, PreprocessorSchema
-from pipeline.datasets import DatasetBundle, load_benchmark_dataset
+from pipeline.datasets import DatasetBundle, build_dataset_provenance, load_benchmark_dataset
 from pipeline.distillation import DistillationEngine
 from pipeline.evaluation import (
     compute_risk_loss,
@@ -280,6 +280,7 @@ class RpiBenchmarkUploadRequest(BaseModel):
     peak_rss_mb: float
     model_size_bytes: int
     n_iterations: int = 500
+    artifact_sha256: Optional[str] = None
 
 
 # ------------------------------------------------------------------
@@ -314,6 +315,7 @@ def initialize_research_dataset(req: ResearchDatasetRequest):
         cost_asymmetry=req.cost_fn / max(req.cost_fp, 1e-6),
         dataset_name=bundle.name,
     )
+    provenance = build_dataset_provenance(req.dataset_id if req.source_type == "benchmark" else "uploaded", bundle)
 
     session_id = f"res_{uuid.uuid4().hex[:10]}"
     session_dir = safe_join(settings.RESULTS_DIR, "research_runs", session_id)
@@ -347,6 +349,7 @@ def initialize_research_dataset(req: ResearchDatasetRequest):
             "cost_fn": req.cost_fn,
             "cost_fp": req.cost_fp,
             "profile": profile.to_dict(),
+            "provenance": provenance,
             "metadata": bundle.metadata,
         },
         "training": None,
@@ -1192,6 +1195,12 @@ if __name__ == "__main__":
 def upload_physical_rpi_measurement(req: RpiBenchmarkUploadRequest):
     """Records genuine physical Raspberry Pi measurements without any simulated substitution."""
     sess = _get_session_or_404(req.session_id)
+    if req.artifact_sha256 and sess.get("benchmark", {}).get("checksum_sha256"):
+        if req.artifact_sha256 != sess["benchmark"]["checksum_sha256"]:
+            raise HTTPException(
+                status_code=400,
+                detail="Artifact SHA-256 mismatch: Raspberry Pi measurement does not match the exported model artifact.",
+            )
     rpi_doc = {
         "status": "MEASURED_ON_HARDWARE",
         "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -1204,6 +1213,7 @@ def upload_physical_rpi_measurement(req: RpiBenchmarkUploadRequest):
         "peak_rss_mb": req.peak_rss_mb,
         "model_size_bytes": req.model_size_bytes,
         "n_iterations": req.n_iterations,
+        "artifact_sha256": req.artifact_sha256,
     }
     sess["rpi_benchmark"] = rpi_doc
     if sess.get("benchmark"):
@@ -1227,3 +1237,82 @@ def list_research_history():
 def get_research_session(session_id: str):
     """Retrieves a persisted research session by ID."""
     return _get_session_or_404(session_id)
+
+
+@router.get("/evidence/manifest")
+def get_evidence_manifest():
+    """Module 9: Lists all generated Research Evidence Centre files, PNG figures, and ZIP bundle."""
+    evidence_dir = safe_join(settings.RESULTS_DIR, "evidence")
+    if not os.path.isdir(evidence_dir):
+        return {"available": False, "files": [], "figures": [], "bundle_available": False}
+
+    files = []
+    for fname in sorted(os.listdir(evidence_dir)):
+        fpath = os.path.join(evidence_dir, fname)
+        if os.path.isfile(fpath) and fname != "research_evidence_bundle.zip":
+            files.append({
+                "name": fname,
+                "size_bytes": os.path.getsize(fpath),
+                "sha256": compute_file_sha256(fpath),
+                "download_url": f"/api/v1/research/evidence/file/{fname}",
+            })
+
+    figures_dir = os.path.join(evidence_dir, "paper_figures")
+    figures = []
+    if os.path.isdir(figures_dir):
+        for fname in sorted(os.listdir(figures_dir)):
+            fpath = os.path.join(figures_dir, fname)
+            if os.path.isfile(fpath) and fname.endswith(".png"):
+                figures.append({
+                    "name": fname,
+                    "size_bytes": os.path.getsize(fpath),
+                    "url": f"/api/v1/research/evidence/figure/{fname}",
+                })
+
+    bundle_path = os.path.join(evidence_dir, "research_evidence_bundle.zip")
+    manifest_json = None
+    manifest_path = os.path.join(evidence_dir, "experiment_manifest.json")
+    if os.path.exists(manifest_path):
+        with open(manifest_path, "r", encoding="utf-8") as mf:
+            manifest_json = json.load(mf)
+
+    return {
+        "available": len(files) > 0,
+        "manifest": manifest_json,
+        "files": files,
+        "figures": figures,
+        "bundle_available": os.path.exists(bundle_path),
+        "bundle_url": "/api/v1/research/evidence/bundle",
+        "bundle_size_bytes": os.path.getsize(bundle_path) if os.path.exists(bundle_path) else 0,
+    }
+
+
+@router.get("/evidence/file/{filename}")
+def download_evidence_file(filename: str):
+    """Downloads a generated Research Evidence Centre artifact safely."""
+    safe_name = os.path.basename(filename)
+    evidence_dir = safe_join(settings.RESULTS_DIR, "evidence")
+    fpath = safe_join(evidence_dir, safe_name)
+    if not os.path.isfile(fpath):
+        raise HTTPException(status_code=404, detail="Evidence file not found.")
+    return FileResponse(fpath, filename=safe_name)
+
+
+@router.get("/evidence/figure/{filename}")
+def get_evidence_figure(filename: str):
+    """Serves a generated research PNG figure safely."""
+    safe_name = os.path.basename(filename)
+    figures_dir = safe_join(settings.RESULTS_DIR, "evidence", "paper_figures")
+    fpath = safe_join(figures_dir, safe_name)
+    if not os.path.isfile(fpath):
+        raise HTTPException(status_code=404, detail="Figure not found.")
+    return FileResponse(fpath, media_type="image/png", filename=safe_name)
+
+
+@router.get("/evidence/bundle")
+def download_evidence_bundle():
+    """Downloads the complete research_evidence_bundle.zip archive."""
+    bundle_path = safe_join(settings.RESULTS_DIR, "evidence", "research_evidence_bundle.zip")
+    if not os.path.isfile(bundle_path):
+        raise HTTPException(status_code=404, detail="Research evidence bundle not found.")
+    return FileResponse(bundle_path, media_type="application/zip", filename="research_evidence_bundle.zip")

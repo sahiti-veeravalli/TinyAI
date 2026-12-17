@@ -1,14 +1,9 @@
 """
-Reproducible Benchmark, Baseline (B0-B9, P), and Ablation Generator for TinyAI.
+Reproducible Benchmark, Baseline (B0-B9, P), Ablation (A-G), and Evidence Bundle Generator for TinyAI.
 
 Executes genuine multi-seed training, physical structured pruning, KL-divergence
 distillation, QAT, and ONNX INT8 quantization across all benchmark datasets.
-Outputs fully auditable, measured results into:
-- results/benchmarks.json
-- results/ablation.json
-- results/paper_experiments.json
-- results/table_v.md
-- results/raw_runs.jsonl
+Outputs auditable evidence into `results/` and `results/evidence/`.
 """
 
 import argparse
@@ -25,6 +20,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from pipeline.experiment_harness import (
     DEFAULT_DATASETS,
     DEFAULT_SEEDS,
+    TEN_SEEDS,
     run_full_experiment_suite,
 )
 
@@ -32,28 +28,34 @@ from pipeline.experiment_harness import (
 def main():
     parser = argparse.ArgumentParser(description="TinyAI Reproducible Paper Benchmark Harness")
     parser.add_argument("--datasets", nargs="+", default=DEFAULT_DATASETS)
-    parser.add_argument("--seeds", type=int, nargs="+", default=DEFAULT_SEEDS)
-    parser.add_argument("--n-samples", type=int, default=4000)
+    parser.add_argument("--seeds", type=int, nargs="+", default=None)
+    parser.add_argument("--n-seeds", type=int, default=10, choices=[5, 10], help="Use 5 or 10 paired seeds when --seeds is omitted")
+    parser.add_argument("--n-samples", type=int, default=2500)
     parser.add_argument("--b-max-kb", type=float, default=12.0)
-    parser.add_argument("--stage-epochs", type=int, default=12)
-    parser.add_argument("--fine-tune-epochs", type=int, default=4)
+    parser.add_argument("--stage-epochs", type=int, default=8)
+    parser.add_argument("--fine-tune-epochs", type=int, default=3)
     parser.add_argument("--n-warmup", type=int, default=50)
     parser.add_argument("--n-iterations", type=int, default=500)
     parser.add_argument("--full-grid", action="store_true", help="Use full 18-candidate grid instead of 12-candidate grid")
+    parser.add_argument("--no-resume", action="store_true", help="Ignore existing per-seed checkpoints")
+    parser.add_argument("--no-fresh-rss", action="store_true", help="Skip fresh subprocess RSS calls for faster runs")
     args = parser.parse_args()
 
+    seeds = args.seeds if args.seeds else (TEN_SEEDS if args.n_seeds == 10 else DEFAULT_SEEDS)
     results_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "results"))
+
     print("=" * 72)
-    print("TinyAI: Starting Reproducible Empirical Benchmark & Ablation Harness")
+    print("TinyAI: Starting Reproducible Empirical Benchmark, Ablation & Evidence Suite")
     print(f"Datasets: {args.datasets}")
-    print(f"Seeds ({len(args.seeds)}): {args.seeds}")
+    print(f"Seeds ({len(seeds)}): {seeds}")
     print(f"Timing protocol: batch_size=1, threads=1, warmup={args.n_warmup}, iters={args.n_iterations}")
+    print(f"Resume checkpoints: {not args.no_resume} | Fresh RSS: {not args.no_fresh_rss}")
     print("=" * 72)
 
     report = run_full_experiment_suite(
         results_dir=results_dir,
         datasets=args.datasets,
-        seeds=args.seeds,
+        seeds=seeds,
         n_samples=args.n_samples,
         b_max_kb=args.b_max_kb,
         stage_epochs=args.stage_epochs,
@@ -61,12 +63,14 @@ def main():
         n_warmup=args.n_warmup,
         n_iterations=args.n_iterations,
         compact_grid=not args.full_grid,
+        resume=not args.no_resume,
+        measure_fresh_rss=not args.no_fresh_rss,
     )
 
     print("\n[SUCCESS] Decision Rules Summary:")
     print("  H1 (Scheduler vs Fixed B5):", report["decision_rules"]["H1"])
     print("  H2 (Neural Student vs B7 GBDT):", report["decision_rules"]["H2"])
-    print(f"[SUCCESS] Results written to: {results_dir}")
+    print("[SUCCESS] Evidence Bundle:", report["evidence_bundle"]["bundle_zip"])
     print("=" * 72)
 
 

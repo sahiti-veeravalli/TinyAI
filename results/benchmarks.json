@@ -1,7 +1,8 @@
 {
   "credit_card_fraud": {
     "dataset_name": "Credit Card Fraud",
-    "description": "Leakage-free benchmark (synthetic_benchmark); evaluated over 5 seeds.",
+    "description": "Leakage-free benchmark (synthetic_benchmark); evaluated over 10 seeds.",
+    "is_synthetic": true,
     "profile": {
       "dataset_name": "Credit Card Fraud",
       "n_samples": 1750,
@@ -84,9 +85,9 @@
       "recall_at_95_precision": 1.0,
       "expected_calibration_error": 0.0001,
       "model_size_kb": 234.49,
-      "latency_mean_ms": 0.4276,
-      "latency_p95_ms": 0.6018,
-      "throughput_qps": 2338.8,
+      "latency_mean_ms": 0.4156,
+      "latency_p95_ms": 0.5807,
+      "throughput_qps": 2406.1,
       "within_1_to_2_percent": true,
       "accuracy_gap_pct": 0.0,
       "badge_status": "PASS",
@@ -102,10 +103,16 @@
       "parameter_count": 1524,
       "nonzero_count": 1524,
       "sparsity": 0.0,
-      "latency_p50_ms": 0.4034,
-      "latency_p99_ms": 0.7396,
-      "peak_memory_mb": 0.0,
-      "ece_bins": 10
+      "latency_p50_ms": 0.3888,
+      "latency_p99_ms": 0.8503,
+      "cold_start_ms": 0.0,
+      "peak_memory_mb": 142.3,
+      "memory_tool": "psutil_fresh_subprocess_rss",
+      "ece_bins": 10,
+      "fn_count": 0,
+      "fp_count": 0,
+      "tn_count": 373,
+      "tp_count": 2
     },
     "student": {
       "model_name": "P: TinyAI Scheduler (pruning->distillation->quantization)",
@@ -118,9 +125,9 @@
       "recall_at_95_precision": 0.5,
       "expected_calibration_error": 0.0047,
       "model_size_kb": 6.13,
-      "latency_mean_ms": 0.0185,
-      "latency_p95_ms": 0.0188,
-      "throughput_qps": 54059.9,
+      "latency_mean_ms": 0.0198,
+      "latency_p95_ms": 0.027,
+      "throughput_qps": 50444.9,
       "within_1_to_2_percent": true,
       "accuracy_gap_pct": 0.13,
       "badge_status": "PASS",
@@ -136,19 +143,25 @@
       "parameter_count": 1057,
       "nonzero_count": 1057,
       "sparsity": 0.0,
-      "latency_p50_ms": 0.0183,
-      "latency_p99_ms": 0.0249,
-      "peak_memory_mb": 484.17,
+      "latency_p50_ms": 0.0186,
+      "latency_p99_ms": 0.0301,
+      "cold_start_ms": 2.696,
+      "peak_memory_mb": 55.35,
+      "memory_tool": "psutil_fresh_subprocess_rss",
       "ece_bins": 10,
+      "fn_count": 0,
+      "fp_count": 1,
+      "tn_count": 372,
+      "tp_count": 2,
       "latency_stats": {
-        "mean_ms": 0.0185,
-        "p50_ms": 0.0183,
-        "p95_ms": 0.0188,
-        "p99_ms": 0.0249,
-        "cold_start_ms": 2.042,
-        "throughput_qps": 54059.9,
-        "peak_rss_mb": 484.17,
-        "memory_tool": "psutil_process_rss",
+        "mean_ms": 0.0198,
+        "p50_ms": 0.0186,
+        "p95_ms": 0.027,
+        "p99_ms": 0.0301,
+        "cold_start_ms": 2.696,
+        "throughput_qps": 50444.9,
+        "peak_rss_mb": 55.35,
+        "memory_tool": "psutil_fresh_subprocess_rss",
         "runtime": "onnxruntime-1.31.0",
         "provider": "CPUExecutionProvider",
         "batch_size": 1,
@@ -177,140 +190,140 @@
       }
     },
     "size_reduction_x": 38.25,
-    "speedup_x": 23.11,
+    "speedup_x": 20.99,
     "accuracy_retained_pct": 99.87,
     "is_demo_data": false,
-    "verified_timestamp": "2026-12-11T20:43:00Z",
+    "verified_timestamp": "2026-12-17T16:18:03Z",
     "multi_seed_summary": {
       "B0": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.9967,
-          "std": 0.0024,
-          "ci_95": 0.0029,
-          "min": 0.9942,
+          "n": 10,
+          "mean": 0.997,
+          "std": 0.0028,
+          "ci_95": 0.002,
+          "min": 0.9932,
           "max": 1.0
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.8789,
-          "std": 0.0833,
-          "ci_95": 0.1034,
-          "min": 0.8075,
+          "n": 10,
+          "mean": 0.8975,
+          "std": 0.0896,
+          "ci_95": 0.0641,
+          "min": 0.8048,
           "max": 1.0
         },
         "f1": {
-          "n": 5,
-          "mean": 0.6389,
-          "std": 0.2148,
-          "ci_95": 0.2667,
+          "n": 10,
+          "mean": 0.7297,
+          "std": 0.2225,
+          "ci_95": 0.1592,
           "min": 0.4762,
           "max": 1.0
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0072,
-          "std": 0.0051,
-          "ci_95": 0.0063,
+          "n": 10,
+          "mean": 0.0059,
+          "std": 0.0043,
+          "ci_95": 0.0031,
           "min": 0.0,
           "max": 0.0139
         },
         "ece": {
-          "n": 5,
-          "mean": 0.007,
-          "std": 0.0056,
-          "ci_95": 0.0069,
+          "n": 10,
+          "mean": 0.0064,
+          "std": 0.0045,
+          "ci_95": 0.0032,
           "min": 0.0001,
           "max": 0.0141
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.0501,
-          "std": 0.0659,
-          "ci_95": 0.0818,
+          "n": 10,
+          "mean": 0.0552,
+          "std": 0.0899,
+          "ci_95": 0.0643,
           "min": 0.0,
-          "max": 0.1653
+          "max": 0.2693
         },
         "size_kb": {
-          "n": 5,
-          "mean": 120.58,
-          "std": 68.9861,
-          "ci_95": 85.6576,
+          "n": 10,
+          "mean": 144.767,
+          "std": 70.1648,
+          "ci_95": 50.1929,
           "min": 66.58,
-          "max": 234.49
+          "max": 276.55
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.683,
-          "std": 0.0546,
-          "ci_95": 0.0678,
-          "min": 0.6018,
-          "max": 0.7445
+          "n": 10,
+          "mean": 0.632,
+          "std": 0.0472,
+          "ci_95": 0.0338,
+          "min": 0.5721,
+          "max": 0.7233
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 0.0,
-          "std": 0.0,
-          "ci_95": 0.0,
-          "min": 0.0,
-          "max": 0.0
+          "n": 10,
+          "mean": 141.962,
+          "std": 0.3515,
+          "ci_95": 0.2514,
+          "min": 141.64,
+          "max": 142.75
         }
       },
       "B1": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.9332,
-          "std": 0.0668,
-          "ci_95": 0.0829,
+          "n": 10,
+          "mean": 0.941,
+          "std": 0.0499,
+          "ci_95": 0.0357,
           "min": 0.8245,
           "max": 0.9987
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.5771,
-          "std": 0.1804,
-          "ci_95": 0.224,
-          "min": 0.4116,
+          "n": 10,
+          "mean": 0.5621,
+          "std": 0.2014,
+          "ci_95": 0.144,
+          "min": 0.2549,
           "max": 0.8333
         },
         "f1": {
-          "n": 5,
-          "mean": 0.2909,
-          "std": 0.2122,
-          "ci_95": 0.2635,
-          "min": 0.1474,
-          "max": 0.6667
+          "n": 10,
+          "mean": 0.3385,
+          "std": 0.2265,
+          "ci_95": 0.162,
+          "min": 0.102,
+          "max": 0.8
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0122,
-          "std": 0.0056,
-          "ci_95": 0.0069,
+          "n": 10,
+          "mean": 0.0117,
+          "std": 0.0047,
+          "ci_95": 0.0034,
           "min": 0.0038,
           "max": 0.019
         },
         "ece": {
-          "n": 5,
-          "mean": 0.015,
-          "std": 0.0046,
-          "ci_95": 0.0058,
-          "min": 0.0105,
+          "n": 10,
+          "mean": 0.0144,
+          "std": 0.0041,
+          "ci_95": 0.0029,
+          "min": 0.0085,
           "max": 0.0213
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.2832,
-          "std": 0.1859,
-          "ci_95": 0.2309,
+          "n": 10,
+          "mean": 0.2701,
+          "std": 0.2036,
+          "ci_95": 0.1456,
           "min": 0.0053,
-          "max": 0.4773
+          "max": 0.6747
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 7.12,
           "std": 0.0,
           "ci_95": 0.0,
@@ -318,75 +331,75 @@
           "max": 7.12
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0193,
-          "std": 0.0021,
-          "ci_95": 0.0026,
-          "min": 0.0169,
-          "max": 0.022
+          "n": 10,
+          "mean": 0.0183,
+          "std": 0.0025,
+          "ci_95": 0.0018,
+          "min": 0.0151,
+          "max": 0.0219
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 483.772,
-          "std": 7.1463,
-          "ci_95": 8.8733,
-          "min": 471.16,
-          "max": 488.47
+          "n": 10,
+          "mean": 55.001,
+          "std": 0.126,
+          "ci_95": 0.0901,
+          "min": 54.8,
+          "max": 55.17
         }
       },
       "B2": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.8243,
-          "std": 0.1377,
-          "ci_95": 0.1709,
+          "n": 10,
+          "mean": 0.8522,
+          "std": 0.1049,
+          "ci_95": 0.075,
           "min": 0.6686,
           "max": 0.9973
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3647,
-          "std": 0.2288,
-          "ci_95": 0.2841,
-          "min": 0.1687,
+          "n": 10,
+          "mean": 0.3403,
+          "std": 0.1963,
+          "ci_95": 0.1404,
+          "min": 0.0903,
           "max": 0.75
         },
         "f1": {
-          "n": 5,
-          "mean": 0.2733,
-          "std": 0.2277,
-          "ci_95": 0.2827,
-          "min": 0.1176,
+          "n": 10,
+          "mean": 0.2544,
+          "std": 0.1985,
+          "ci_95": 0.142,
+          "min": 0.0,
           "max": 0.6667
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0152,
-          "std": 0.0067,
-          "ci_95": 0.0083,
+          "n": 10,
+          "mean": 0.0145,
+          "std": 0.0052,
+          "ci_95": 0.0037,
           "min": 0.005,
           "max": 0.0227
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0119,
-          "std": 0.0057,
-          "ci_95": 0.0071,
+          "n": 10,
+          "mean": 0.0121,
+          "std": 0.0047,
+          "ci_95": 0.0033,
           "min": 0.0047,
           "max": 0.0188
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.512,
-          "std": 0.3804,
-          "ci_95": 0.4723,
+          "n": 10,
+          "mean": 0.5003,
+          "std": 0.3048,
+          "ci_95": 0.218,
           "min": 0.0053,
           "max": 1.072
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 7.12,
           "std": 0.0,
           "ci_95": 0.0,
@@ -394,75 +407,75 @@
           "max": 7.12
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0198,
-          "std": 0.0026,
-          "ci_95": 0.0033,
-          "min": 0.0163,
-          "max": 0.0237
+          "n": 10,
+          "mean": 0.0189,
+          "std": 0.0064,
+          "ci_95": 0.0046,
+          "min": 0.0162,
+          "max": 0.0369
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 483.922,
-          "std": 6.8217,
-          "ci_95": 8.4703,
-          "min": 471.9,
-          "max": 488.48
+          "n": 10,
+          "mean": 54.963,
+          "std": 0.0959,
+          "ci_95": 0.0686,
+          "min": 54.81,
+          "max": 55.13
         }
       },
       "B3": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.9284,
-          "std": 0.0643,
-          "ci_95": 0.0799,
+          "n": 10,
+          "mean": 0.9393,
+          "std": 0.0462,
+          "ci_95": 0.0331,
           "min": 0.8267,
           "max": 1.0
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.5511,
-          "std": 0.2533,
-          "ci_95": 0.3145,
-          "min": 0.3831,
+          "n": 10,
+          "mean": 0.5388,
+          "std": 0.2096,
+          "ci_95": 0.1499,
+          "min": 0.2891,
           "max": 1.0
         },
         "f1": {
-          "n": 5,
-          "mean": 0.296,
-          "std": 0.2309,
-          "ci_95": 0.2867,
+          "n": 10,
+          "mean": 0.3288,
+          "std": 0.2212,
+          "ci_95": 0.1582,
           "min": 0.0842,
           "max": 0.6667
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0128,
-          "std": 0.0062,
-          "ci_95": 0.0077,
+          "n": 10,
+          "mean": 0.0123,
+          "std": 0.0048,
+          "ci_95": 0.0035,
           "min": 0.0032,
           "max": 0.0198
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0099,
-          "std": 0.003,
-          "ci_95": 0.0037,
-          "min": 0.0051,
-          "max": 0.0128
+          "n": 10,
+          "mean": 0.0091,
+          "std": 0.0032,
+          "ci_95": 0.0023,
+          "min": 0.0034,
+          "max": 0.0129
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.2736,
-          "std": 0.2051,
-          "ci_95": 0.2547,
+          "n": 10,
+          "mean": 0.2989,
+          "std": 0.2034,
+          "ci_95": 0.1455,
           "min": 0.0053,
-          "max": 0.5573
+          "max": 0.672
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 4.56,
           "std": 0.0,
           "ci_95": 0.0,
@@ -470,75 +483,75 @@
           "max": 4.56
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0289,
-          "std": 0.0124,
-          "ci_95": 0.0153,
-          "min": 0.0167,
-          "max": 0.0498
+          "n": 10,
+          "mean": 0.0182,
+          "std": 0.0024,
+          "ci_95": 0.0017,
+          "min": 0.016,
+          "max": 0.0236
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 483.932,
-          "std": 6.4173,
-          "ci_95": 7.9681,
-          "min": 472.62,
-          "max": 487.73
+          "n": 10,
+          "mean": 54.982,
+          "std": 0.0721,
+          "ci_95": 0.0516,
+          "min": 54.84,
+          "max": 55.1
         }
       },
       "B4": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.9392,
-          "std": 0.0682,
-          "ci_95": 0.0847,
+          "n": 10,
+          "mean": 0.9489,
+          "std": 0.0493,
+          "ci_95": 0.0352,
           "min": 0.8257,
           "max": 0.9987
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.6108,
-          "std": 0.1682,
-          "ci_95": 0.2088,
-          "min": 0.4365,
+          "n": 10,
+          "mean": 0.6076,
+          "std": 0.1734,
+          "ci_95": 0.124,
+          "min": 0.3737,
           "max": 0.8333
         },
         "f1": {
-          "n": 5,
-          "mean": 0.3233,
-          "std": 0.2719,
-          "ci_95": 0.3376,
-          "min": 0.127,
+          "n": 10,
+          "mean": 0.3432,
+          "std": 0.2521,
+          "ci_95": 0.1804,
+          "min": 0.1096,
           "max": 0.8
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0115,
-          "std": 0.0058,
-          "ci_95": 0.0072,
+          "n": 10,
+          "mean": 0.0111,
+          "std": 0.0049,
+          "ci_95": 0.0035,
           "min": 0.0034,
           "max": 0.0192
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0098,
-          "std": 0.0041,
-          "ci_95": 0.0051,
-          "min": 0.0053,
+          "n": 10,
+          "mean": 0.0087,
+          "std": 0.0033,
+          "ci_95": 0.0023,
+          "min": 0.0052,
           "max": 0.0149
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.2309,
-          "std": 0.1477,
-          "ci_95": 0.1834,
+          "n": 10,
+          "mean": 0.2552,
+          "std": 0.1868,
+          "ci_95": 0.1336,
           "min": 0.0027,
-          "max": 0.4107
+          "max": 0.672
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 6.7,
           "std": 0.0,
           "ci_95": 0.0,
@@ -546,75 +559,75 @@
           "max": 6.7
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0287,
-          "std": 0.0068,
-          "ci_95": 0.0084,
+          "n": 10,
+          "mean": 0.0259,
+          "std": 0.0055,
+          "ci_95": 0.0039,
           "min": 0.0188,
-          "max": 0.0354
+          "max": 0.0375
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 484.368,
-          "std": 6.0016,
-          "ci_95": 7.452,
-          "min": 473.77,
-          "max": 487.87
+          "n": 10,
+          "mean": 55.348,
+          "std": 0.0861,
+          "ci_95": 0.0616,
+          "min": 55.21,
+          "max": 55.5
         }
       },
       "B5": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.8471,
-          "std": 0.1228,
-          "ci_95": 0.1525,
+          "n": 10,
+          "mean": 0.8875,
+          "std": 0.0933,
+          "ci_95": 0.0667,
           "min": 0.6749,
           "max": 1.0
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.4501,
-          "std": 0.3191,
-          "ci_95": 0.3962,
-          "min": 0.2282,
+          "n": 10,
+          "mean": 0.4187,
+          "std": 0.2403,
+          "ci_95": 0.1719,
+          "min": 0.183,
           "max": 1.0
         },
         "f1": {
-          "n": 5,
-          "mean": 0.246,
-          "std": 0.184,
-          "ci_95": 0.2285,
-          "min": 0.125,
+          "n": 10,
+          "mean": 0.2357,
+          "std": 0.1652,
+          "ci_95": 0.1182,
+          "min": 0.0,
           "max": 0.5714
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.015,
-          "std": 0.0069,
-          "ci_95": 0.0086,
+          "n": 10,
+          "mean": 0.0144,
+          "std": 0.0053,
+          "ci_95": 0.0038,
           "min": 0.0044,
           "max": 0.0227
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0122,
-          "std": 0.0059,
-          "ci_95": 0.0073,
+          "n": 10,
+          "mean": 0.0124,
+          "std": 0.0047,
+          "ci_95": 0.0034,
           "min": 0.0043,
           "max": 0.0193
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.4235,
-          "std": 0.2843,
-          "ci_95": 0.353,
+          "n": 10,
+          "mean": 0.4376,
+          "std": 0.2605,
+          "ci_95": 0.1864,
           "min": 0.008,
-          "max": 0.752
+          "max": 0.8
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 5.92,
           "std": 0.0,
           "ci_95": 0.0,
@@ -622,75 +635,75 @@
           "max": 5.92
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0343,
-          "std": 0.0054,
-          "ci_95": 0.0067,
-          "min": 0.025,
-          "max": 0.0392
+          "n": 10,
+          "mean": 0.025,
+          "std": 0.0061,
+          "ci_95": 0.0044,
+          "min": 0.0189,
+          "max": 0.0377
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 484.504,
-          "std": 6.0185,
-          "ci_95": 7.473,
-          "min": 473.88,
-          "max": 487.98
+          "n": 10,
+          "mean": 55.34,
+          "std": 0.1144,
+          "ci_95": 0.0818,
+          "min": 55.09,
+          "max": 55.48
         }
       },
       "B6": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.8674,
-          "std": 0.0983,
-          "ci_95": 0.1221,
+          "n": 10,
+          "mean": 0.906,
+          "std": 0.0783,
+          "ci_95": 0.056,
           "min": 0.762,
           "max": 0.9987
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.4201,
-          "std": 0.2466,
-          "ci_95": 0.3063,
-          "min": 0.2282,
+          "n": 10,
+          "mean": 0.4426,
+          "std": 0.2067,
+          "ci_95": 0.1479,
+          "min": 0.2098,
           "max": 0.8333
         },
         "f1": {
-          "n": 5,
-          "mean": 0.3306,
-          "std": 0.2678,
-          "ci_95": 0.3325,
+          "n": 10,
+          "mean": 0.355,
+          "std": 0.2025,
+          "ci_95": 0.1449,
           "min": 0.1558,
           "max": 0.8
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.015,
-          "std": 0.0068,
-          "ci_95": 0.0085,
+          "n": 10,
+          "mean": 0.0144,
+          "std": 0.0053,
+          "ci_95": 0.0038,
           "min": 0.0046,
           "max": 0.0226
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0118,
-          "std": 0.0057,
-          "ci_95": 0.0071,
+          "n": 10,
+          "mean": 0.0121,
+          "std": 0.0046,
+          "ci_95": 0.0033,
           "min": 0.0045,
           "max": 0.0185
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.3424,
-          "std": 0.2342,
-          "ci_95": 0.2908,
+          "n": 10,
+          "mean": 0.3651,
+          "std": 0.2362,
+          "ci_95": 0.169,
           "min": 0.0027,
-          "max": 0.6453
+          "max": 0.672
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 5.92,
           "std": 0.0,
           "ci_95": 0.0,
@@ -698,227 +711,227 @@
           "max": 5.92
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0347,
-          "std": 0.0097,
-          "ci_95": 0.012,
-          "min": 0.0187,
-          "max": 0.0439
+          "n": 10,
+          "mean": 0.0276,
+          "std": 0.006,
+          "ci_95": 0.0043,
+          "min": 0.0189,
+          "max": 0.0373
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 484.622,
-          "std": 5.8462,
-          "ci_95": 7.259,
-          "min": 474.23,
-          "max": 487.87
+          "n": 10,
+          "mean": 55.301,
+          "std": 0.087,
+          "ci_95": 0.0622,
+          "min": 55.15,
+          "max": 55.48
         }
       },
       "B7": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.9956,
-          "std": 0.0046,
-          "ci_95": 0.0057,
-          "min": 0.9897,
+          "n": 10,
+          "mean": 0.9822,
+          "std": 0.0408,
+          "ci_95": 0.0292,
+          "min": 0.867,
           "max": 1.0
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.8477,
-          "std": 0.1486,
-          "ci_95": 0.1846,
-          "min": 0.6482,
+          "n": 10,
+          "mean": 0.7991,
+          "std": 0.186,
+          "ci_95": 0.1331,
+          "min": 0.4824,
           "max": 1.0
         },
         "f1": {
-          "n": 5,
-          "mean": 0.4379,
-          "std": 0.176,
-          "ci_95": 0.2186,
+          "n": 10,
+          "mean": 0.4048,
+          "std": 0.1371,
+          "ci_95": 0.0981,
           "min": 0.2353,
           "max": 0.6667
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0109,
-          "std": 0.0051,
-          "ci_95": 0.0063,
+          "n": 10,
+          "mean": 0.0106,
+          "std": 0.0042,
+          "ci_95": 0.003,
           "min": 0.0031,
           "max": 0.0173
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0127,
-          "std": 0.0044,
-          "ci_95": 0.0055,
-          "min": 0.0085,
+          "n": 10,
+          "mean": 0.0125,
+          "std": 0.0054,
+          "ci_95": 0.0039,
+          "min": 0.0046,
           "max": 0.0195
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.0661,
-          "std": 0.0568,
-          "ci_95": 0.0705,
+          "n": 10,
+          "mean": 0.0955,
+          "std": 0.0914,
+          "ci_95": 0.0654,
           "min": 0.0187,
-          "max": 0.1627
+          "max": 0.296
         },
         "size_kb": {
-          "n": 5,
-          "mean": 11.45,
-          "std": 0.4352,
-          "ci_95": 0.5404,
-          "min": 10.88,
+          "n": 10,
+          "mean": 11.292,
+          "std": 0.4794,
+          "ci_95": 0.3429,
+          "min": 10.48,
           "max": 11.94
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.053,
-          "std": 0.006,
-          "ci_95": 0.0074,
-          "min": 0.0435,
-          "max": 0.0582
+          "n": 10,
+          "mean": 0.0335,
+          "std": 0.0061,
+          "ci_95": 0.0043,
+          "min": 0.0261,
+          "max": 0.0423
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 0.0,
-          "std": 0.0,
-          "ci_95": 0.0,
-          "min": 0.0,
-          "max": 0.0
+          "n": 10,
+          "mean": 141.63,
+          "std": 0.2774,
+          "ci_95": 0.1984,
+          "min": 141.27,
+          "max": 142.04
         }
       },
       "B7_ONNX": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.9509,
-          "std": 0.0451,
-          "ci_95": 0.056,
-          "min": 0.8932,
+          "n": 10,
+          "mean": 0.9446,
+          "std": 0.0661,
+          "ci_95": 0.0473,
+          "min": 0.7957,
           "max": 1.0
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.7936,
-          "std": 0.1359,
-          "ci_95": 0.1687,
-          "min": 0.667,
+          "n": 10,
+          "mean": 0.7244,
+          "std": 0.1865,
+          "ci_95": 0.1334,
+          "min": 0.312,
           "max": 1.0
         },
         "f1": {
-          "n": 5,
-          "mean": 0.7219,
-          "std": 0.1815,
-          "ci_95": 0.2254,
-          "min": 0.5714,
+          "n": 10,
+          "mean": 0.6136,
+          "std": 0.1873,
+          "ci_95": 0.134,
+          "min": 0.375,
           "max": 1.0
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0083,
-          "std": 0.0053,
-          "ci_95": 0.0066,
+          "n": 10,
+          "mean": 0.0098,
+          "std": 0.0054,
+          "ci_95": 0.0038,
           "min": 0.0003,
-          "max": 0.0151
+          "max": 0.0153
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0061,
-          "std": 0.0047,
-          "ci_95": 0.0059,
+          "n": 10,
+          "mean": 0.0079,
+          "std": 0.0045,
+          "ci_95": 0.0033,
           "min": 0.0017,
-          "max": 0.0132
+          "max": 0.0139
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1691,
-          "std": 0.1478,
-          "ci_95": 0.1835,
+          "n": 10,
+          "mean": 0.1744,
+          "std": 0.1482,
+          "ci_95": 0.106,
           "min": 0.0,
           "max": 0.408
         },
         "size_kb": {
-          "n": 5,
-          "mean": 3.278,
-          "std": 0.4514,
-          "ci_95": 0.5604,
+          "n": 10,
+          "mean": 3.356,
+          "std": 0.3955,
+          "ci_95": 0.2829,
           "min": 2.73,
-          "max": 3.81
+          "max": 3.91
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0208,
-          "std": 0.0037,
-          "ci_95": 0.0046,
-          "min": 0.0144,
-          "max": 0.0241
+          "n": 10,
+          "mean": 0.0156,
+          "std": 0.0034,
+          "ci_95": 0.0024,
+          "min": 0.0128,
+          "max": 0.0218
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 486.606,
-          "std": 2.4215,
-          "ci_95": 3.0067,
-          "min": 482.62,
-          "max": 488.82
+          "n": 10,
+          "mean": 54.882,
+          "std": 0.0855,
+          "ci_95": 0.0611,
+          "min": 54.75,
+          "max": 55.0
         }
       },
       "B8": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.9941,
-          "std": 0.0058,
-          "ci_95": 0.0072,
-          "min": 0.9869,
+          "n": 10,
+          "mean": 0.9922,
+          "std": 0.0111,
+          "ci_95": 0.0079,
+          "min": 0.9639,
           "max": 1.0
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.8853,
-          "std": 0.1146,
-          "ci_95": 0.1423,
+          "n": 10,
+          "mean": 0.88,
+          "std": 0.1124,
+          "ci_95": 0.0804,
           "min": 0.701,
           "max": 1.0
         },
         "f1": {
-          "n": 5,
-          "mean": 0.7697,
-          "std": 0.1545,
-          "ci_95": 0.1918,
-          "min": 0.5714,
+          "n": 10,
+          "mean": 0.6681,
+          "std": 0.2384,
+          "ci_95": 0.1705,
+          "min": 0.3125,
           "max": 1.0
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0119,
-          "std": 0.0106,
-          "ci_95": 0.0132,
-          "min": 0.0016,
+          "n": 10,
+          "mean": 0.0115,
+          "std": 0.0087,
+          "ci_95": 0.0062,
+          "min": 0.0014,
           "max": 0.0292
         },
         "ece": {
-          "n": 5,
-          "mean": 0.017,
-          "std": 0.015,
-          "ci_95": 0.0186,
+          "n": 10,
+          "mean": 0.0166,
+          "std": 0.0115,
+          "ci_95": 0.0082,
           "min": 0.0039,
           "max": 0.0419
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1147,
-          "std": 0.0642,
-          "ci_95": 0.0797,
+          "n": 10,
+          "mean": 0.1109,
+          "std": 0.0899,
+          "ci_95": 0.0643,
           "min": 0.0,
-          "max": 0.1467
+          "max": 0.272
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 0.79,
           "std": 0.0,
           "ci_95": 0.0,
@@ -926,179 +939,180 @@
           "max": 0.79
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0207,
-          "std": 0.0027,
-          "ci_95": 0.0034,
-          "min": 0.0167,
-          "max": 0.0231
+          "n": 10,
+          "mean": 0.0172,
+          "std": 0.0031,
+          "ci_95": 0.0022,
+          "min": 0.0129,
+          "max": 0.0204
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 486.874,
-          "std": 1.936,
-          "ci_95": 2.4038,
-          "min": 483.75,
-          "max": 488.8
+          "n": 10,
+          "mean": 54.859,
+          "std": 0.0894,
+          "ci_95": 0.0639,
+          "min": 54.73,
+          "max": 55.01
         }
       },
       "B9": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.8515,
-          "std": 0.1054,
-          "ci_95": 0.1309,
+          "n": 10,
+          "mean": 0.8872,
+          "std": 0.082,
+          "ci_95": 0.0587,
           "min": 0.7422,
           "max": 1.0
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.432,
-          "std": 0.3217,
-          "ci_95": 0.3994,
-          "min": 0.2227,
+          "n": 10,
+          "mean": 0.3931,
+          "std": 0.234,
+          "ci_95": 0.1674,
+          "min": 0.1767,
           "max": 1.0
         },
         "f1": {
-          "n": 5,
-          "mean": 0.211,
-          "std": 0.1199,
-          "ci_95": 0.1488,
-          "min": 0.087,
+          "n": 10,
+          "mean": 0.2245,
+          "std": 0.121,
+          "ci_95": 0.0866,
+          "min": 0.0,
           "max": 0.4
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0149,
-          "std": 0.007,
-          "ci_95": 0.0087,
+          "n": 10,
+          "mean": 0.0144,
+          "std": 0.0054,
+          "ci_95": 0.0039,
           "min": 0.0041,
           "max": 0.0224
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0118,
-          "std": 0.0059,
-          "ci_95": 0.0073,
+          "n": 10,
+          "mean": 0.012,
+          "std": 0.0047,
+          "ci_95": 0.0033,
           "min": 0.0039,
           "max": 0.018
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.4347,
-          "std": 0.2709,
-          "ci_95": 0.3363,
+          "n": 10,
+          "mean": 0.4539,
+          "std": 0.2515,
+          "ci_95": 0.1799,
           "min": 0.016,
-          "max": 0.688
+          "max": 0.8053
         },
         "size_kb": {
-          "n": 5,
-          "mean": 6.442,
-          "std": 0.2848,
-          "ci_95": 0.3536,
+          "n": 10,
+          "mean": 6.39,
+          "std": 0.2741,
+          "ci_95": 0.1961,
           "min": 6.13,
           "max": 6.65
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.028,
-          "std": 0.0085,
-          "ci_95": 0.0106,
-          "min": 0.0167,
-          "max": 0.0367
+          "n": 10,
+          "mean": 0.022,
+          "std": 0.0032,
+          "ci_95": 0.0023,
+          "min": 0.0169,
+          "max": 0.0257
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 486.72,
-          "std": 1.6315,
-          "ci_95": 2.0258,
-          "min": 484.17,
-          "max": 488.51
+          "n": 10,
+          "mean": 55.401,
+          "std": 0.1567,
+          "ci_95": 0.1121,
+          "min": 55.23,
+          "max": 55.68
         }
       },
       "P": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.8636,
-          "std": 0.1011,
-          "ci_95": 0.1256,
+          "n": 10,
+          "mean": 0.9043,
+          "std": 0.0809,
+          "ci_95": 0.0579,
           "min": 0.7422,
           "max": 0.9987
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3836,
-          "std": 0.2639,
-          "ci_95": 0.3277,
+          "n": 10,
+          "mean": 0.4016,
+          "std": 0.2151,
+          "ci_95": 0.1539,
           "min": 0.1464,
           "max": 0.8333
         },
         "f1": {
-          "n": 5,
-          "mean": 0.3006,
-          "std": 0.2857,
-          "ci_95": 0.3547,
-          "min": 0.087,
+          "n": 10,
+          "mean": 0.268,
+          "std": 0.2243,
+          "ci_95": 0.1604,
+          "min": 0.0,
           "max": 0.8
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0149,
-          "std": 0.0066,
-          "ci_95": 0.0081,
+          "n": 10,
+          "mean": 0.0143,
+          "std": 0.0052,
+          "ci_95": 0.0037,
           "min": 0.0049,
           "max": 0.0223
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0112,
-          "std": 0.0052,
-          "ci_95": 0.0064,
+          "n": 10,
+          "mean": 0.0115,
+          "std": 0.0043,
+          "ci_95": 0.0031,
           "min": 0.0047,
           "max": 0.0174
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.3776,
-          "std": 0.2394,
-          "ci_95": 0.2972,
+          "n": 10,
+          "mean": 0.3941,
+          "std": 0.2221,
+          "ci_95": 0.1589,
           "min": 0.0027,
-          "max": 0.624
+          "max": 0.8027
         },
         "size_kb": {
-          "n": 5,
-          "mean": 6.442,
-          "std": 0.2848,
-          "ci_95": 0.3536,
+          "n": 10,
+          "mean": 6.494,
+          "std": 0.2512,
+          "ci_95": 0.1797,
           "min": 6.13,
           "max": 6.65
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0292,
-          "std": 0.0068,
-          "ci_95": 0.0084,
-          "min": 0.0188,
-          "max": 0.0373
+          "n": 10,
+          "mean": 0.0262,
+          "std": 0.0091,
+          "ci_95": 0.0065,
+          "min": 0.0177,
+          "max": 0.049
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 486.72,
-          "std": 1.6315,
-          "ci_95": 2.0258,
-          "min": 484.17,
-          "max": 488.51
+          "n": 10,
+          "mean": 55.366,
+          "std": 0.068,
+          "ci_95": 0.0487,
+          "min": 55.28,
+          "max": 55.49
         }
       }
     }
   },
   "census_income": {
     "dataset_name": "Census Income (Adult)",
-    "description": "Leakage-free benchmark (synthetic_benchmark); evaluated over 5 seeds.",
+    "description": "Leakage-free benchmark (synthetic_benchmark); evaluated over 10 seeds.",
+    "is_synthetic": true,
     "profile": {
       "dataset_name": "Census Income (Adult)",
       "n_samples": 1750,
@@ -1129,8 +1143,8 @@
     "schedule": {
       "dataset_name": "Census Income (Adult)",
       "stage_order": [
-        "pruning",
         "quantization",
+        "pruning",
         "distillation"
       ],
       "pruning_type": "structured_neurons",
@@ -1159,9 +1173,9 @@
       "recall_at_95_precision": 0.1053,
       "expected_calibration_error": 0.0196,
       "model_size_kb": 111.55,
-      "latency_mean_ms": 0.4208,
-      "latency_p95_ms": 0.5812,
-      "throughput_qps": 2376.3,
+      "latency_mean_ms": 0.3976,
+      "latency_p95_ms": 0.4855,
+      "throughput_qps": 2515.2,
       "within_1_to_2_percent": true,
       "accuracy_gap_pct": 0.0,
       "badge_status": "PASS",
@@ -1177,53 +1191,65 @@
       "parameter_count": 456,
       "nonzero_count": 456,
       "sparsity": 0.0,
-      "latency_p50_ms": 0.3977,
-      "latency_p99_ms": 0.7505,
-      "peak_memory_mb": 0.0,
-      "ece_bins": 10
+      "latency_p50_ms": 0.3814,
+      "latency_p99_ms": 0.6417,
+      "cold_start_ms": 0.0,
+      "peak_memory_mb": 141.89,
+      "memory_tool": "psutil_fresh_subprocess_rss",
+      "ece_bins": 10,
+      "fn_count": 35,
+      "fp_count": 0,
+      "tn_count": 337,
+      "tp_count": 3
     },
     "student": {
-      "model_name": "P: TinyAI Scheduler (pruning->quantization->distillation)",
+      "model_name": "P: TinyAI Scheduler (quantization->pruning->distillation)",
       "accuracy": 0.904,
       "precision": 1.0,
       "recall": 0.0526,
       "f1": 0.1,
-      "roc_auc": 0.8058,
-      "pr_auc": 0.396,
-      "recall_at_95_precision": 0.0526,
-      "expected_calibration_error": 0.0242,
+      "roc_auc": 0.8053,
+      "pr_auc": 0.4024,
+      "recall_at_95_precision": 0.0789,
+      "expected_calibration_error": 0.0254,
       "model_size_kb": 5.67,
-      "latency_mean_ms": 0.0194,
-      "latency_p95_ms": 0.0199,
-      "throughput_qps": 51414.9,
+      "latency_mean_ms": 0.0196,
+      "latency_p95_ms": 0.0255,
+      "throughput_qps": 51018.8,
       "within_1_to_2_percent": true,
-      "accuracy_gap_pct": -2.51,
+      "accuracy_gap_pct": -2.45,
       "badge_status": "PASS",
       "prevalence": 0.1013,
-      "threshold_used": 0.475,
+      "threshold_used": 0.5,
       "specificity": 1.0,
       "balanced_accuracy": 0.5263,
       "mcc": 0.2181,
-      "brier_score": 0.0774,
-      "log_loss_val": 0.2698,
+      "brier_score": 0.0772,
+      "log_loss_val": 0.2693,
       "l_risk": 0.096,
       "model_size_bytes": 5802,
       "parameter_count": 577,
       "nonzero_count": 577,
       "sparsity": 0.0,
-      "latency_p50_ms": 0.0191,
-      "latency_p99_ms": 0.0287,
-      "peak_memory_mb": 488.42,
+      "latency_p50_ms": 0.0187,
+      "latency_p99_ms": 0.0308,
+      "cold_start_ms": 2.394,
+      "peak_memory_mb": 55.27,
+      "memory_tool": "psutil_fresh_subprocess_rss",
       "ece_bins": 10,
+      "fn_count": 36,
+      "fp_count": 0,
+      "tn_count": 337,
+      "tp_count": 2,
       "latency_stats": {
-        "mean_ms": 0.0194,
-        "p50_ms": 0.0191,
-        "p95_ms": 0.0199,
-        "p99_ms": 0.0287,
-        "cold_start_ms": 1.997,
-        "throughput_qps": 51414.9,
-        "peak_rss_mb": 488.42,
-        "memory_tool": "psutil_process_rss",
+        "mean_ms": 0.0196,
+        "p50_ms": 0.0187,
+        "p95_ms": 0.0255,
+        "p99_ms": 0.0308,
+        "cold_start_ms": 2.394,
+        "throughput_qps": 51018.8,
+        "peak_rss_mb": 55.27,
+        "memory_tool": "psutil_fresh_subprocess_rss",
         "runtime": "onnxruntime-1.31.0",
         "provider": "CPUExecutionProvider",
         "batch_size": 1,
@@ -1252,140 +1278,140 @@
       }
     },
     "size_reduction_x": 19.67,
-    "speedup_x": 21.69,
-    "accuracy_retained_pct": 102.51,
+    "speedup_x": 20.29,
+    "accuracy_retained_pct": 102.45,
     "is_demo_data": false,
-    "verified_timestamp": "2026-12-11T20:43:00Z",
+    "verified_timestamp": "2026-12-17T16:18:03Z",
     "multi_seed_summary": {
       "B0": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.7566,
-          "std": 0.0455,
-          "ci_95": 0.0565,
+          "n": 10,
+          "mean": 0.7572,
+          "std": 0.0366,
+          "ci_95": 0.0262,
           "min": 0.6995,
           "max": 0.7934
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3406,
-          "std": 0.0339,
-          "ci_95": 0.0421,
+          "n": 10,
+          "mean": 0.3455,
+          "std": 0.0328,
+          "ci_95": 0.0235,
           "min": 0.2964,
           "max": 0.3895
         },
         "f1": {
-          "n": 5,
-          "mean": 0.147,
-          "std": 0.1054,
-          "ci_95": 0.1309,
+          "n": 10,
+          "mean": 0.1722,
+          "std": 0.0878,
+          "ci_95": 0.0628,
           "min": 0.0588,
           "max": 0.3273
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0758,
-          "std": 0.0055,
-          "ci_95": 0.0068,
+          "n": 10,
+          "mean": 0.0762,
+          "std": 0.0043,
+          "ci_95": 0.0031,
           "min": 0.0663,
-          "max": 0.0801
+          "max": 0.0813
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0293,
-          "std": 0.01,
-          "ci_95": 0.0124,
-          "min": 0.0196,
+          "n": 10,
+          "mean": 0.0269,
+          "std": 0.0089,
+          "ci_95": 0.0064,
+          "min": 0.014,
           "max": 0.0431
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.0933,
-          "std": 0.005,
-          "ci_95": 0.0062,
+          "n": 10,
+          "mean": 0.0955,
+          "std": 0.0063,
+          "ci_95": 0.0045,
           "min": 0.0853,
-          "max": 0.0987
+          "max": 0.1093
         },
         "size_kb": {
-          "n": 5,
-          "mean": 125.102,
-          "std": 35.4578,
-          "ci_95": 44.0267,
-          "min": 83.68,
+          "n": 10,
+          "mean": 111.883,
+          "std": 29.4266,
+          "ci_95": 21.0505,
+          "min": 76.53,
           "max": 181.03
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.5307,
-          "std": 0.0378,
-          "ci_95": 0.047,
-          "min": 0.4867,
-          "max": 0.5812
+          "n": 10,
+          "mean": 0.5842,
+          "std": 0.0752,
+          "ci_95": 0.0538,
+          "min": 0.4855,
+          "max": 0.6804
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 0.0,
-          "std": 0.0,
-          "ci_95": 0.0,
-          "min": 0.0,
-          "max": 0.0
+          "n": 10,
+          "mean": 141.931,
+          "std": 0.1432,
+          "ci_95": 0.1024,
+          "min": 141.7,
+          "max": 142.15
         }
       },
       "B1": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.7442,
-          "std": 0.0563,
-          "ci_95": 0.0699,
+          "n": 10,
+          "mean": 0.7495,
+          "std": 0.0446,
+          "ci_95": 0.0319,
           "min": 0.671,
           "max": 0.8129
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3295,
-          "std": 0.0542,
-          "ci_95": 0.0673,
+          "n": 10,
+          "mean": 0.3506,
+          "std": 0.057,
+          "ci_95": 0.0408,
           "min": 0.2783,
-          "max": 0.3892
+          "max": 0.4197
         },
         "f1": {
-          "n": 5,
-          "mean": 0.1106,
-          "std": 0.0699,
-          "ci_95": 0.0868,
+          "n": 10,
+          "mean": 0.1547,
+          "std": 0.0911,
+          "ci_95": 0.0651,
           "min": 0.0,
-          "max": 0.186
+          "max": 0.3333
         },
         "brier_score": {
-          "n": 5,
+          "n": 10,
           "mean": 0.0774,
-          "std": 0.0059,
-          "ci_95": 0.0074,
+          "std": 0.0049,
+          "ci_95": 0.0035,
           "min": 0.0673,
           "max": 0.0825
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0285,
-          "std": 0.0065,
-          "ci_95": 0.0081,
-          "min": 0.0188,
-          "max": 0.0366
+          "n": 10,
+          "mean": 0.0276,
+          "std": 0.0071,
+          "ci_95": 0.0051,
+          "min": 0.0157,
+          "max": 0.0367
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.0923,
-          "std": 0.0067,
-          "ci_95": 0.0083,
+          "n": 10,
+          "mean": 0.0909,
+          "std": 0.0054,
+          "ci_95": 0.0039,
           "min": 0.0827,
           "max": 0.1013
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 4.62,
           "std": 0.0,
           "ci_95": 0.0,
@@ -1393,75 +1419,75 @@
           "max": 4.62
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0162,
-          "std": 0.0004,
-          "ci_95": 0.0005,
-          "min": 0.0159,
-          "max": 0.0167
+          "n": 10,
+          "mean": 0.0177,
+          "std": 0.0019,
+          "ci_95": 0.0013,
+          "min": 0.0161,
+          "max": 0.0215
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 488.938,
-          "std": 0.4607,
-          "ci_95": 0.572,
-          "min": 488.32,
-          "max": 489.49
+          "n": 10,
+          "mean": 55.023,
+          "std": 0.0943,
+          "ci_95": 0.0674,
+          "min": 54.88,
+          "max": 55.23
         }
       },
       "B2": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.7456,
-          "std": 0.044,
-          "ci_95": 0.0546,
-          "min": 0.7045,
+          "n": 10,
+          "mean": 0.7506,
+          "std": 0.0377,
+          "ci_95": 0.027,
+          "min": 0.7035,
           "max": 0.8022
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3192,
-          "std": 0.0371,
-          "ci_95": 0.0461,
+          "n": 10,
+          "mean": 0.3413,
+          "std": 0.0551,
+          "ci_95": 0.0394,
           "min": 0.2744,
-          "max": 0.373
+          "max": 0.4296
         },
         "f1": {
-          "n": 5,
-          "mean": 0.1505,
-          "std": 0.0896,
-          "ci_95": 0.1113,
+          "n": 10,
+          "mean": 0.1719,
+          "std": 0.1072,
+          "ci_95": 0.0767,
           "min": 0.0,
-          "max": 0.2222
+          "max": 0.3333
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0777,
-          "std": 0.0053,
-          "ci_95": 0.0066,
+          "n": 10,
+          "mean": 0.0779,
+          "std": 0.0047,
+          "ci_95": 0.0033,
           "min": 0.0683,
-          "max": 0.0808
+          "max": 0.0833
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0284,
-          "std": 0.0109,
-          "ci_95": 0.0135,
+          "n": 10,
+          "mean": 0.028,
+          "std": 0.0081,
+          "ci_95": 0.0058,
           "min": 0.0162,
           "max": 0.0388
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.0933,
-          "std": 0.01,
-          "ci_95": 0.0124,
+          "n": 10,
+          "mean": 0.0915,
+          "std": 0.0073,
+          "ci_95": 0.0052,
           "min": 0.0773,
           "max": 0.104
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 4.62,
           "std": 0.0,
           "ci_95": 0.0,
@@ -1469,75 +1495,75 @@
           "max": 4.62
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.017,
-          "std": 0.0005,
-          "ci_95": 0.0006,
-          "min": 0.0165,
-          "max": 0.0177
+          "n": 10,
+          "mean": 0.0184,
+          "std": 0.0017,
+          "ci_95": 0.0012,
+          "min": 0.0162,
+          "max": 0.0217
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 488.68,
-          "std": 0.4829,
-          "ci_95": 0.5995,
-          "min": 488.13,
-          "max": 489.28
+          "n": 10,
+          "mean": 55.075,
+          "std": 0.1129,
+          "ci_95": 0.0807,
+          "min": 54.92,
+          "max": 55.25
         }
       },
       "B3": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.7553,
-          "std": 0.0556,
-          "ci_95": 0.0691,
+          "n": 10,
+          "mean": 0.7617,
+          "std": 0.045,
+          "ci_95": 0.0322,
           "min": 0.6956,
           "max": 0.8297
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3342,
-          "std": 0.0674,
-          "ci_95": 0.0837,
+          "n": 10,
+          "mean": 0.3608,
+          "std": 0.0669,
+          "ci_95": 0.0479,
           "min": 0.2722,
           "max": 0.4387
         },
         "f1": {
-          "n": 5,
-          "mean": 0.1369,
-          "std": 0.0778,
-          "ci_95": 0.0966,
+          "n": 10,
+          "mean": 0.1656,
+          "std": 0.0948,
+          "ci_95": 0.0678,
           "min": 0.0,
-          "max": 0.1905
+          "max": 0.3636
         },
         "brier_score": {
-          "n": 5,
+          "n": 10,
           "mean": 0.0763,
-          "std": 0.0062,
-          "ci_95": 0.0077,
+          "std": 0.0052,
+          "ci_95": 0.0037,
           "min": 0.0661,
           "max": 0.0814
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0305,
-          "std": 0.0087,
-          "ci_95": 0.0108,
-          "min": 0.0158,
-          "max": 0.0371
+          "n": 10,
+          "mean": 0.0285,
+          "std": 0.0085,
+          "ci_95": 0.0061,
+          "min": 0.0155,
+          "max": 0.0373
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.0912,
-          "std": 0.0064,
-          "ci_95": 0.0079,
+          "n": 10,
+          "mean": 0.0917,
+          "std": 0.0054,
+          "ci_95": 0.0038,
           "min": 0.0827,
           "max": 0.0987
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 2.92,
           "std": 0.0,
           "ci_95": 0.0,
@@ -1545,75 +1571,75 @@
           "max": 2.92
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0156,
-          "std": 0.0019,
-          "ci_95": 0.0024,
-          "min": 0.0123,
-          "max": 0.0171
+          "n": 10,
+          "mean": 0.019,
+          "std": 0.007,
+          "ci_95": 0.005,
+          "min": 0.0131,
+          "max": 0.0385
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 488.734,
-          "std": 0.4396,
-          "ci_95": 0.5459,
-          "min": 488.36,
-          "max": 489.34
+          "n": 10,
+          "mean": 54.984,
+          "std": 0.0912,
+          "ci_95": 0.0652,
+          "min": 54.84,
+          "max": 55.16
         }
       },
       "B4": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.7586,
-          "std": 0.0512,
-          "ci_95": 0.0636,
+          "n": 10,
+          "mean": 0.7626,
+          "std": 0.043,
+          "ci_95": 0.0307,
           "min": 0.7062,
           "max": 0.8222
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3348,
-          "std": 0.0562,
-          "ci_95": 0.0697,
+          "n": 10,
+          "mean": 0.3601,
+          "std": 0.0637,
+          "ci_95": 0.0455,
           "min": 0.2912,
-          "max": 0.4156
+          "max": 0.4485
         },
         "f1": {
-          "n": 5,
-          "mean": 0.1171,
-          "std": 0.0701,
-          "ci_95": 0.087,
+          "n": 10,
+          "mean": 0.151,
+          "std": 0.0766,
+          "ci_95": 0.0548,
           "min": 0.0,
-          "max": 0.1818
+          "max": 0.2727
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0762,
-          "std": 0.0065,
-          "ci_95": 0.008,
+          "n": 10,
+          "mean": 0.0763,
+          "std": 0.0053,
+          "ci_95": 0.0038,
           "min": 0.0653,
           "max": 0.081
         },
         "ece": {
-          "n": 5,
-          "mean": 0.029,
-          "std": 0.0097,
-          "ci_95": 0.0121,
+          "n": 10,
+          "mean": 0.0297,
+          "std": 0.0095,
+          "ci_95": 0.0068,
           "min": 0.0131,
-          "max": 0.039
+          "max": 0.0435
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.0928,
-          "std": 0.0044,
-          "ci_95": 0.0054,
+          "n": 10,
+          "mean": 0.0936,
+          "std": 0.0087,
+          "ci_95": 0.0062,
           "min": 0.0853,
-          "max": 0.096
+          "max": 0.1147
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 6.08,
           "std": 0.0,
           "ci_95": 0.0,
@@ -1621,75 +1647,75 @@
           "max": 6.08
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0243,
-          "std": 0.0057,
-          "ci_95": 0.0071,
-          "min": 0.0186,
-          "max": 0.0323
+          "n": 10,
+          "mean": 0.0246,
+          "std": 0.0064,
+          "ci_95": 0.0046,
+          "min": 0.0191,
+          "max": 0.0392
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 488.738,
-          "std": 0.4091,
-          "ci_95": 0.508,
-          "min": 488.15,
-          "max": 489.29
+          "n": 10,
+          "mean": 55.255,
+          "std": 0.095,
+          "ci_95": 0.068,
+          "min": 55.1,
+          "max": 55.4
         }
       },
       "B5": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.7641,
-          "std": 0.0408,
-          "ci_95": 0.0507,
+          "n": 10,
+          "mean": 0.7649,
+          "std": 0.0334,
+          "ci_95": 0.0239,
           "min": 0.7122,
           "max": 0.8103
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3351,
-          "std": 0.0436,
-          "ci_95": 0.0542,
+          "n": 10,
+          "mean": 0.3621,
+          "std": 0.0623,
+          "ci_95": 0.0446,
           "min": 0.2776,
-          "max": 0.3804
+          "max": 0.4589
         },
         "f1": {
-          "n": 5,
-          "mean": 0.1446,
-          "std": 0.0596,
-          "ci_95": 0.074,
+          "n": 10,
+          "mean": 0.1908,
+          "std": 0.1019,
+          "ci_95": 0.0729,
           "min": 0.0513,
-          "max": 0.2174
+          "max": 0.3636
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0763,
-          "std": 0.0051,
-          "ci_95": 0.0063,
+          "n": 10,
+          "mean": 0.0766,
+          "std": 0.0047,
+          "ci_95": 0.0034,
           "min": 0.0674,
-          "max": 0.0802
+          "max": 0.0825
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0253,
-          "std": 0.004,
-          "ci_95": 0.005,
-          "min": 0.0194,
+          "n": 10,
+          "mean": 0.0243,
+          "std": 0.0042,
+          "ci_95": 0.003,
+          "min": 0.0159,
           "max": 0.0291
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.0928,
-          "std": 0.0051,
-          "ci_95": 0.0064,
-          "min": 0.0853,
+          "n": 10,
+          "mean": 0.0909,
+          "std": 0.0075,
+          "ci_95": 0.0054,
+          "min": 0.0747,
           "max": 0.0987
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 5.51,
           "std": 0.0,
           "ci_95": 0.0,
@@ -1697,75 +1723,75 @@
           "max": 5.51
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0212,
-          "std": 0.0048,
-          "ci_95": 0.0059,
+          "n": 10,
+          "mean": 0.0246,
+          "std": 0.0054,
+          "ci_95": 0.0039,
           "min": 0.0187,
-          "max": 0.0297
+          "max": 0.0341
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 488.634,
-          "std": 0.5953,
-          "ci_95": 0.7392,
-          "min": 487.97,
-          "max": 489.33
+          "n": 10,
+          "mean": 55.3,
+          "std": 0.0579,
+          "ci_95": 0.0414,
+          "min": 55.2,
+          "max": 55.36
         }
       },
       "B6": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.7647,
-          "std": 0.0428,
-          "ci_95": 0.0531,
+          "n": 10,
+          "mean": 0.768,
+          "std": 0.0336,
+          "ci_95": 0.024,
           "min": 0.7122,
           "max": 0.8159
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3395,
-          "std": 0.0501,
-          "ci_95": 0.0622,
+          "n": 10,
+          "mean": 0.3636,
+          "std": 0.0626,
+          "ci_95": 0.0448,
           "min": 0.2776,
-          "max": 0.3998
+          "max": 0.4577
         },
         "f1": {
-          "n": 5,
-          "mean": 0.1497,
-          "std": 0.0325,
-          "ci_95": 0.0404,
+          "n": 10,
+          "mean": 0.2024,
+          "std": 0.0894,
+          "ci_95": 0.0639,
           "min": 0.1,
-          "max": 0.1905
+          "max": 0.3721
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0756,
-          "std": 0.0049,
-          "ci_95": 0.0061,
+          "n": 10,
+          "mean": 0.0758,
+          "std": 0.0044,
+          "ci_95": 0.0032,
           "min": 0.0674,
-          "max": 0.0802
+          "max": 0.081
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0261,
-          "std": 0.0101,
-          "ci_95": 0.0126,
-          "min": 0.0177,
+          "n": 10,
+          "mean": 0.0257,
+          "std": 0.0077,
+          "ci_95": 0.0055,
+          "min": 0.017,
           "max": 0.0431
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.0907,
-          "std": 0.0042,
-          "ci_95": 0.0052,
-          "min": 0.0853,
+          "n": 10,
+          "mean": 0.0885,
+          "std": 0.0078,
+          "ci_95": 0.0056,
+          "min": 0.072,
           "max": 0.096
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 5.51,
           "std": 0.0,
           "ci_95": 0.0,
@@ -1773,227 +1799,227 @@
           "max": 5.51
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0214,
-          "std": 0.004,
-          "ci_95": 0.0049,
-          "min": 0.0186,
-          "max": 0.0274
+          "n": 10,
+          "mean": 0.0253,
+          "std": 0.0093,
+          "ci_95": 0.0067,
+          "min": 0.0188,
+          "max": 0.0498
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 488.78,
-          "std": 0.4784,
-          "ci_95": 0.594,
-          "min": 488.25,
-          "max": 489.52
+          "n": 10,
+          "mean": 55.329,
+          "std": 0.0743,
+          "ci_95": 0.0532,
+          "min": 55.25,
+          "max": 55.47
         }
       },
       "B7": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.7354,
-          "std": 0.0286,
-          "ci_95": 0.0355,
+          "n": 10,
+          "mean": 0.7445,
+          "std": 0.0347,
+          "ci_95": 0.0248,
           "min": 0.6942,
-          "max": 0.7715
+          "max": 0.7911
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.316,
-          "std": 0.0447,
-          "ci_95": 0.0555,
+          "n": 10,
+          "mean": 0.3128,
+          "std": 0.0326,
+          "ci_95": 0.0233,
           "min": 0.251,
           "max": 0.3637
         },
         "f1": {
-          "n": 5,
-          "mean": 0.0983,
-          "std": 0.1039,
-          "ci_95": 0.129,
+          "n": 10,
+          "mean": 0.1159,
+          "std": 0.0894,
+          "ci_95": 0.0639,
           "min": 0.0,
           "max": 0.2439
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0832,
-          "std": 0.0049,
-          "ci_95": 0.006,
+          "n": 10,
+          "mean": 0.0837,
+          "std": 0.0046,
+          "ci_95": 0.0033,
           "min": 0.0754,
-          "max": 0.0889
+          "max": 0.0911
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0452,
-          "std": 0.0135,
-          "ci_95": 0.0168,
-          "min": 0.0299,
-          "max": 0.0645
+          "n": 10,
+          "mean": 0.0466,
+          "std": 0.0136,
+          "ci_95": 0.0097,
+          "min": 0.0259,
+          "max": 0.0683
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.0917,
-          "std": 0.0081,
-          "ci_95": 0.0101,
+          "n": 10,
+          "mean": 0.0925,
+          "std": 0.0079,
+          "ci_95": 0.0056,
           "min": 0.0827,
-          "max": 0.1013
+          "max": 0.1067
         },
         "size_kb": {
-          "n": 5,
-          "mean": 10.354,
-          "std": 0.9243,
-          "ci_95": 1.1476,
+          "n": 10,
+          "mean": 10.632,
+          "std": 0.9059,
+          "ci_95": 0.648,
           "min": 9.19,
-          "max": 11.4
+          "max": 11.84
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0419,
-          "std": 0.0176,
-          "ci_95": 0.0219,
-          "min": 0.0258,
-          "max": 0.072
+          "n": 10,
+          "mean": 0.0356,
+          "std": 0.0048,
+          "ci_95": 0.0034,
+          "min": 0.0268,
+          "max": 0.0404
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 0.0,
-          "std": 0.0,
-          "ci_95": 0.0,
-          "min": 0.0,
-          "max": 0.0
+          "n": 10,
+          "mean": 141.727,
+          "std": 0.2686,
+          "ci_95": 0.1922,
+          "min": 141.18,
+          "max": 142.09
         }
       },
       "B7_ONNX": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.7383,
-          "std": 0.0638,
-          "ci_95": 0.0792,
+          "n": 10,
+          "mean": 0.7421,
+          "std": 0.0448,
+          "ci_95": 0.032,
           "min": 0.6701,
           "max": 0.8001
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.2861,
-          "std": 0.0523,
-          "ci_95": 0.0649,
+          "n": 10,
+          "mean": 0.2932,
+          "std": 0.0417,
+          "ci_95": 0.0298,
           "min": 0.2233,
           "max": 0.3474
         },
         "f1": {
-          "n": 5,
-          "mean": 0.129,
-          "std": 0.0848,
-          "ci_95": 0.1053,
+          "n": 10,
+          "mean": 0.1463,
+          "std": 0.0686,
+          "ci_95": 0.0491,
           "min": 0.0513,
           "max": 0.2745
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0812,
-          "std": 0.0043,
-          "ci_95": 0.0053,
+          "n": 10,
+          "mean": 0.0814,
+          "std": 0.0042,
+          "ci_95": 0.003,
           "min": 0.0741,
-          "max": 0.0858
+          "max": 0.0886
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0471,
-          "std": 0.021,
-          "ci_95": 0.026,
+          "n": 10,
+          "mean": 0.0478,
+          "std": 0.0155,
+          "ci_95": 0.0111,
           "min": 0.0201,
           "max": 0.0699
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.0933,
-          "std": 0.0057,
-          "ci_95": 0.007,
-          "min": 0.0853,
-          "max": 0.0987
+          "n": 10,
+          "mean": 0.0928,
+          "std": 0.0059,
+          "ci_95": 0.0042,
+          "min": 0.0827,
+          "max": 0.1013
         },
         "size_kb": {
-          "n": 5,
-          "mean": 2.094,
-          "std": 0.2487,
-          "ci_95": 0.3087,
+          "n": 10,
+          "mean": 2.227,
+          "std": 0.2864,
+          "ci_95": 0.2048,
           "min": 1.83,
-          "max": 2.37
+          "max": 2.84
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0141,
-          "std": 0.0025,
-          "ci_95": 0.0031,
-          "min": 0.0128,
-          "max": 0.0186
+          "n": 10,
+          "mean": 0.0175,
+          "std": 0.0023,
+          "ci_95": 0.0016,
+          "min": 0.0129,
+          "max": 0.0194
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 489.01,
-          "std": 0.3696,
-          "ci_95": 0.4589,
-          "min": 488.61,
-          "max": 489.37
+          "n": 10,
+          "mean": 54.919,
+          "std": 0.089,
+          "ci_95": 0.0637,
+          "min": 54.77,
+          "max": 55.02
         }
       },
       "B8": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.8001,
-          "std": 0.0432,
-          "ci_95": 0.0537,
-          "min": 0.7493,
+          "n": 10,
+          "mean": 0.7954,
+          "std": 0.0384,
+          "ci_95": 0.0275,
+          "min": 0.7405,
           "max": 0.8443
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.4173,
-          "std": 0.0746,
-          "ci_95": 0.0926,
+          "n": 10,
+          "mean": 0.4245,
+          "std": 0.0675,
+          "ci_95": 0.0483,
           "min": 0.3471,
           "max": 0.5235
         },
         "f1": {
-          "n": 5,
-          "mean": 0.2291,
-          "std": 0.0671,
-          "ci_95": 0.0833,
-          "min": 0.1463,
-          "max": 0.3256
+          "n": 10,
+          "mean": 0.2365,
+          "std": 0.0848,
+          "ci_95": 0.0607,
+          "min": 0.1395,
+          "max": 0.3922
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0712,
-          "std": 0.0075,
-          "ci_95": 0.0094,
+          "n": 10,
+          "mean": 0.0722,
+          "std": 0.0064,
+          "ci_95": 0.0046,
           "min": 0.0583,
-          "max": 0.0769
+          "max": 0.0775
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0268,
-          "std": 0.0115,
-          "ci_95": 0.0142,
-          "min": 0.0181,
+          "n": 10,
+          "mean": 0.0285,
+          "std": 0.0101,
+          "ci_95": 0.0072,
+          "min": 0.0177,
           "max": 0.0461
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.0891,
-          "std": 0.0081,
-          "ci_95": 0.0101,
+          "n": 10,
+          "mean": 0.0893,
+          "std": 0.0084,
+          "ci_95": 0.006,
           "min": 0.0773,
           "max": 0.0987
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 0.59,
           "std": 0.0,
           "ci_95": 0.0,
@@ -2001,151 +2027,151 @@
           "max": 0.59
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0133,
-          "std": 0.0003,
-          "ci_95": 0.0004,
-          "min": 0.0129,
-          "max": 0.0136
+          "n": 10,
+          "mean": 0.0162,
+          "std": 0.0031,
+          "ci_95": 0.0022,
+          "min": 0.0126,
+          "max": 0.0203
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 489.05,
-          "std": 0.3976,
-          "ci_95": 0.4936,
-          "min": 488.61,
-          "max": 489.36
+          "n": 10,
+          "mean": 54.819,
+          "std": 0.1027,
+          "ci_95": 0.0735,
+          "min": 54.7,
+          "max": 55.02
         }
       },
       "B9": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.7601,
-          "std": 0.0394,
-          "ci_95": 0.049,
-          "min": 0.7204,
+          "n": 10,
+          "mean": 0.7646,
+          "std": 0.0353,
+          "ci_95": 0.0252,
+          "min": 0.7198,
           "max": 0.8107
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3328,
-          "std": 0.0389,
-          "ci_95": 0.0483,
-          "min": 0.2964,
-          "max": 0.3818
+          "n": 10,
+          "mean": 0.3583,
+          "std": 0.0658,
+          "ci_95": 0.0471,
+          "min": 0.2939,
+          "max": 0.4633
         },
         "f1": {
-          "n": 5,
-          "mean": 0.1499,
-          "std": 0.0583,
-          "ci_95": 0.0724,
+          "n": 10,
+          "mean": 0.1638,
+          "std": 0.0835,
+          "ci_95": 0.0597,
           "min": 0.0513,
-          "max": 0.1961
+          "max": 0.3404
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0763,
-          "std": 0.005,
-          "ci_95": 0.0062,
+          "n": 10,
+          "mean": 0.0765,
+          "std": 0.0048,
+          "ci_95": 0.0035,
           "min": 0.0675,
-          "max": 0.0798
+          "max": 0.0821
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0278,
-          "std": 0.0096,
-          "ci_95": 0.0119,
+          "n": 10,
+          "mean": 0.0267,
+          "std": 0.0082,
+          "ci_95": 0.0059,
           "min": 0.0144,
           "max": 0.0408
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.0944,
-          "std": 0.0097,
-          "ci_95": 0.0121,
-          "min": 0.0853,
+          "n": 10,
+          "mean": 0.0933,
+          "std": 0.0083,
+          "ci_95": 0.006,
+          "min": 0.0827,
           "max": 0.1093
         },
         "size_kb": {
-          "n": 5,
-          "mean": 6.048,
-          "std": 0.3451,
-          "ci_95": 0.4285,
+          "n": 10,
+          "mean": 5.985,
+          "std": 0.332,
+          "ci_95": 0.2375,
           "min": 5.67,
           "max": 6.3
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.02,
-          "std": 0.004,
-          "ci_95": 0.005,
-          "min": 0.0168,
-          "max": 0.0264
+          "n": 10,
+          "mean": 0.0221,
+          "std": 0.0037,
+          "ci_95": 0.0027,
+          "min": 0.0169,
+          "max": 0.0267
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 489.028,
-          "std": 0.7424,
-          "ci_95": 0.9218,
-          "min": 488.12,
-          "max": 489.93
+          "n": 10,
+          "mean": 55.372,
+          "std": 0.1312,
+          "ci_95": 0.0939,
+          "min": 55.18,
+          "max": 55.63
         }
       },
       "P": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.7677,
-          "std": 0.0379,
-          "ci_95": 0.0471,
+          "n": 10,
+          "mean": 0.7699,
+          "std": 0.0315,
+          "ci_95": 0.0225,
           "min": 0.7204,
-          "max": 0.8058
+          "max": 0.8053
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3451,
-          "std": 0.0425,
-          "ci_95": 0.0527,
-          "min": 0.2964,
-          "max": 0.396
+          "n": 10,
+          "mean": 0.367,
+          "std": 0.0618,
+          "ci_95": 0.0442,
+          "min": 0.2939,
+          "max": 0.4618
         },
         "f1": {
-          "n": 5,
-          "mean": 0.1681,
-          "std": 0.0423,
-          "ci_95": 0.0525,
+          "n": 10,
+          "mean": 0.194,
+          "std": 0.0839,
+          "ci_95": 0.06,
           "min": 0.1,
-          "max": 0.2
+          "max": 0.4074
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0754,
-          "std": 0.0051,
-          "ci_95": 0.0063,
+          "n": 10,
+          "mean": 0.0758,
+          "std": 0.0044,
+          "ci_95": 0.0032,
           "min": 0.0664,
-          "max": 0.0784
+          "max": 0.0804
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0239,
-          "std": 0.0057,
-          "ci_95": 0.0071,
-          "min": 0.0161,
-          "max": 0.0321
+          "n": 10,
+          "mean": 0.0261,
+          "std": 0.0084,
+          "ci_95": 0.006,
+          "min": 0.0124,
+          "max": 0.0408
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.0939,
-          "std": 0.0095,
-          "ci_95": 0.0118,
+          "n": 10,
+          "mean": 0.0928,
+          "std": 0.0082,
+          "ci_95": 0.0059,
           "min": 0.0853,
           "max": 0.1093
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 5.67,
           "std": 0.0,
           "ci_95": 0.0,
@@ -2153,27 +2179,28 @@
           "max": 5.67
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0235,
-          "std": 0.0048,
-          "ci_95": 0.0059,
-          "min": 0.019,
-          "max": 0.0298
+          "n": 10,
+          "mean": 0.0251,
+          "std": 0.0055,
+          "ci_95": 0.0039,
+          "min": 0.0189,
+          "max": 0.0345
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 489.024,
-          "std": 0.7381,
-          "ci_95": 0.9165,
-          "min": 488.12,
-          "max": 489.92
+          "n": 10,
+          "mean": 55.323,
+          "std": 0.1061,
+          "ci_95": 0.0759,
+          "min": 55.21,
+          "max": 55.5
         }
       }
     }
   },
   "home_credit": {
     "dataset_name": "Home Credit Default Risk",
-    "description": "Leakage-free benchmark (synthetic_benchmark); evaluated over 5 seeds.",
+    "description": "Leakage-free benchmark (synthetic_benchmark); evaluated over 10 seeds.",
+    "is_synthetic": true,
     "profile": {
       "dataset_name": "Home Credit Default Risk",
       "n_samples": 1750,
@@ -2244,9 +2271,9 @@
       "recall_at_95_precision": 0.2667,
       "expected_calibration_error": 0.0208,
       "model_size_kb": 315.13,
-      "latency_mean_ms": 0.4104,
-      "latency_p95_ms": 0.5168,
-      "throughput_qps": 2436.9,
+      "latency_mean_ms": 0.4379,
+      "latency_p95_ms": 0.6581,
+      "throughput_qps": 2283.9,
       "within_1_to_2_percent": true,
       "accuracy_gap_pct": 0.0,
       "badge_status": "PASS",
@@ -2262,10 +2289,16 @@
       "parameter_count": 1512,
       "nonzero_count": 1512,
       "sparsity": 0.0,
-      "latency_p50_ms": 0.396,
-      "latency_p99_ms": 0.6466,
-      "peak_memory_mb": 0.0,
-      "ece_bins": 10
+      "latency_p50_ms": 0.4018,
+      "latency_p99_ms": 0.7808,
+      "cold_start_ms": 0.0,
+      "peak_memory_mb": 142.11,
+      "memory_tool": "psutil_fresh_subprocess_rss",
+      "ece_bins": 10,
+      "fn_count": 4,
+      "fp_count": 19,
+      "tn_count": 326,
+      "tp_count": 26
     },
     "student": {
       "model_name": "P: TinyAI Scheduler (quantization->distillation->pruning)",
@@ -2278,9 +2311,9 @@
       "recall_at_95_precision": 0.4,
       "expected_calibration_error": 0.0311,
       "model_size_kb": 5.9,
-      "latency_mean_ms": 0.0186,
-      "latency_p95_ms": 0.0188,
-      "throughput_qps": 53744.4,
+      "latency_mean_ms": 0.0208,
+      "latency_p95_ms": 0.0311,
+      "throughput_qps": 48178.8,
       "within_1_to_2_percent": true,
       "accuracy_gap_pct": 0.19,
       "badge_status": "PASS",
@@ -2297,18 +2330,24 @@
       "nonzero_count": 817,
       "sparsity": 0.0,
       "latency_p50_ms": 0.0185,
-      "latency_p99_ms": 0.0202,
-      "peak_memory_mb": 492.3,
+      "latency_p99_ms": 0.0394,
+      "cold_start_ms": 2.278,
+      "peak_memory_mb": 55.44,
+      "memory_tool": "psutil_fresh_subprocess_rss",
       "ece_bins": 10,
+      "fn_count": 9,
+      "fp_count": 7,
+      "tn_count": 338,
+      "tp_count": 21,
       "latency_stats": {
-        "mean_ms": 0.0186,
+        "mean_ms": 0.0208,
         "p50_ms": 0.0185,
-        "p95_ms": 0.0188,
-        "p99_ms": 0.0202,
-        "cold_start_ms": 1.982,
-        "throughput_qps": 53744.4,
-        "peak_rss_mb": 492.3,
-        "memory_tool": "psutil_process_rss",
+        "p95_ms": 0.0311,
+        "p99_ms": 0.0394,
+        "cold_start_ms": 2.278,
+        "throughput_qps": 48178.8,
+        "peak_rss_mb": 55.44,
+        "memory_tool": "psutil_fresh_subprocess_rss",
         "runtime": "onnxruntime-1.31.0",
         "provider": "CPUExecutionProvider",
         "batch_size": 1,
@@ -2337,140 +2376,140 @@
       }
     },
     "size_reduction_x": 53.41,
-    "speedup_x": 22.06,
+    "speedup_x": 21.05,
     "accuracy_retained_pct": 99.81,
     "is_demo_data": false,
-    "verified_timestamp": "2026-12-11T20:43:00Z",
+    "verified_timestamp": "2026-12-17T16:18:04Z",
     "multi_seed_summary": {
       "B0": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.9803,
-          "std": 0.0049,
+          "n": 10,
+          "mean": 0.9848,
+          "std": 0.0086,
           "ci_95": 0.0061,
-          "min": 0.9752,
-          "max": 0.9874
+          "min": 0.9726,
+          "max": 0.9959
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.8425,
-          "std": 0.0361,
-          "ci_95": 0.0448,
-          "min": 0.8113,
-          "max": 0.8928
+          "n": 10,
+          "mean": 0.873,
+          "std": 0.0628,
+          "ci_95": 0.0449,
+          "min": 0.7775,
+          "max": 0.9547
         },
         "f1": {
-          "n": 5,
-          "mean": 0.7116,
-          "std": 0.0185,
-          "ci_95": 0.0229,
-          "min": 0.6914,
-          "max": 0.7333
+          "n": 10,
+          "mean": 0.7419,
+          "std": 0.074,
+          "ci_95": 0.0529,
+          "min": 0.6316,
+          "max": 0.8525
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0288,
-          "std": 0.0037,
-          "ci_95": 0.0046,
-          "min": 0.0238,
-          "max": 0.0337
+          "n": 10,
+          "mean": 0.0253,
+          "std": 0.0079,
+          "ci_95": 0.0056,
+          "min": 0.014,
+          "max": 0.0386
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0225,
-          "std": 0.0043,
-          "ci_95": 0.0053,
-          "min": 0.0187,
-          "max": 0.0298
+          "n": 10,
+          "mean": 0.0221,
+          "std": 0.0049,
+          "ci_95": 0.0035,
+          "min": 0.015,
+          "max": 0.031
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.0992,
-          "std": 0.0184,
-          "ci_95": 0.0229,
-          "min": 0.08,
-          "max": 0.128
+          "n": 10,
+          "mean": 0.0869,
+          "std": 0.0307,
+          "ci_95": 0.0219,
+          "min": 0.04,
+          "max": 0.1387
         },
         "size_kb": {
-          "n": 5,
-          "mean": 282.756,
-          "std": 65.0568,
-          "ci_95": 80.7787,
-          "min": 211.64,
-          "max": 377.07
+          "n": 10,
+          "mean": 283.211,
+          "std": 65.0552,
+          "ci_95": 46.5377,
+          "min": 191.28,
+          "max": 381.06
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.5647,
-          "std": 0.0718,
-          "ci_95": 0.0891,
-          "min": 0.4798,
-          "max": 0.6657
+          "n": 10,
+          "mean": 0.5735,
+          "std": 0.0542,
+          "ci_95": 0.0388,
+          "min": 0.4938,
+          "max": 0.6581
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 0.0,
-          "std": 0.0,
-          "ci_95": 0.0,
-          "min": 0.0,
-          "max": 0.0
+          "n": 10,
+          "mean": 142.319,
+          "std": 0.1851,
+          "ci_95": 0.1324,
+          "min": 142.11,
+          "max": 142.66
         }
       },
       "B1": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.9729,
-          "std": 0.009,
-          "ci_95": 0.0111,
+          "n": 10,
+          "mean": 0.9763,
+          "std": 0.0111,
+          "ci_95": 0.0079,
           "min": 0.9614,
-          "max": 0.9859
+          "max": 0.9946
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.8393,
-          "std": 0.0532,
-          "ci_95": 0.0661,
-          "min": 0.761,
-          "max": 0.9074
+          "n": 10,
+          "mean": 0.8502,
+          "std": 0.0619,
+          "ci_95": 0.0443,
+          "min": 0.7422,
+          "max": 0.9451
         },
         "f1": {
-          "n": 5,
-          "mean": 0.674,
-          "std": 0.1006,
-          "ci_95": 0.125,
+          "n": 10,
+          "mean": 0.7005,
+          "std": 0.0939,
+          "ci_95": 0.0672,
           "min": 0.5532,
-          "max": 0.807
+          "max": 0.8235
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0333,
-          "std": 0.0063,
-          "ci_95": 0.0078,
-          "min": 0.0268,
-          "max": 0.0408
+          "n": 10,
+          "mean": 0.0319,
+          "std": 0.0068,
+          "ci_95": 0.0049,
+          "min": 0.024,
+          "max": 0.0435
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0361,
-          "std": 0.0048,
-          "ci_95": 0.0059,
-          "min": 0.0295,
-          "max": 0.0414
+          "n": 10,
+          "mean": 0.0377,
+          "std": 0.0075,
+          "ci_95": 0.0054,
+          "min": 0.0279,
+          "max": 0.0519
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1189,
-          "std": 0.0275,
-          "ci_95": 0.0341,
-          "min": 0.0907,
-          "max": 0.1547
+          "n": 10,
+          "mean": 0.1093,
+          "std": 0.0407,
+          "ci_95": 0.0291,
+          "min": 0.0533,
+          "max": 0.184
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 5.88,
           "std": 0.0,
           "ci_95": 0.0,
@@ -2478,75 +2517,75 @@
           "max": 5.88
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0155,
-          "std": 0.0016,
-          "ci_95": 0.002,
-          "min": 0.0126,
-          "max": 0.0164
+          "n": 10,
+          "mean": 0.0177,
+          "std": 0.0015,
+          "ci_95": 0.0011,
+          "min": 0.0162,
+          "max": 0.0204
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 494.034,
-          "std": 1.6299,
-          "ci_95": 2.0238,
-          "min": 492.04,
-          "max": 495.51
+          "n": 10,
+          "mean": 55.024,
+          "std": 0.0659,
+          "ci_95": 0.0471,
+          "min": 54.93,
+          "max": 55.14
         }
       },
       "B2": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.9592,
-          "std": 0.0146,
-          "ci_95": 0.0181,
-          "min": 0.9469,
-          "max": 0.9824
+          "n": 10,
+          "mean": 0.9604,
+          "std": 0.0141,
+          "ci_95": 0.0101,
+          "min": 0.9449,
+          "max": 0.9833
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.7553,
-          "std": 0.0805,
-          "ci_95": 0.0999,
-          "min": 0.6761,
+          "n": 10,
+          "mean": 0.7615,
+          "std": 0.0756,
+          "ci_95": 0.0541,
+          "min": 0.6575,
           "max": 0.8795
         },
         "f1": {
-          "n": 5,
-          "mean": 0.6275,
-          "std": 0.0658,
-          "ci_95": 0.0817,
+          "n": 10,
+          "mean": 0.6402,
+          "std": 0.0577,
+          "ci_95": 0.0413,
           "min": 0.5542,
           "max": 0.7222
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0453,
-          "std": 0.0101,
-          "ci_95": 0.0126,
+          "n": 10,
+          "mean": 0.046,
+          "std": 0.008,
+          "ci_95": 0.0057,
           "min": 0.0296,
           "max": 0.0571
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0371,
-          "std": 0.0114,
-          "ci_95": 0.0142,
+          "n": 10,
+          "mean": 0.0388,
+          "std": 0.0084,
+          "ci_95": 0.006,
           "min": 0.0241,
           "max": 0.0533
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1488,
-          "std": 0.0327,
-          "ci_95": 0.0406,
-          "min": 0.096,
-          "max": 0.1787
+          "n": 10,
+          "mean": 0.1419,
+          "std": 0.0344,
+          "ci_95": 0.0246,
+          "min": 0.0933,
+          "max": 0.1947
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 5.88,
           "std": 0.0,
           "ci_95": 0.0,
@@ -2554,75 +2593,75 @@
           "max": 5.88
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0168,
-          "std": 0.001,
-          "ci_95": 0.0012,
-          "min": 0.0162,
-          "max": 0.0186
+          "n": 10,
+          "mean": 0.0179,
+          "std": 0.0032,
+          "ci_95": 0.0023,
+          "min": 0.0144,
+          "max": 0.0239
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 494.044,
-          "std": 1.6147,
-          "ci_95": 2.0049,
-          "min": 492.09,
-          "max": 495.51
+          "n": 10,
+          "mean": 54.989,
+          "std": 0.0619,
+          "ci_95": 0.0443,
+          "min": 54.89,
+          "max": 55.07
         }
       },
       "B3": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.9711,
-          "std": 0.0127,
-          "ci_95": 0.0158,
+          "n": 10,
+          "mean": 0.9749,
+          "std": 0.0121,
+          "ci_95": 0.0086,
           "min": 0.9531,
-          "max": 0.9866
+          "max": 0.9932
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.8308,
-          "std": 0.066,
-          "ci_95": 0.082,
+          "n": 10,
+          "mean": 0.8442,
+          "std": 0.0647,
+          "ci_95": 0.0463,
           "min": 0.7275,
-          "max": 0.9062
+          "max": 0.9354
         },
         "f1": {
-          "n": 5,
-          "mean": 0.6898,
-          "std": 0.09,
-          "ci_95": 0.1118,
+          "n": 10,
+          "mean": 0.7007,
+          "std": 0.0739,
+          "ci_95": 0.0528,
           "min": 0.5823,
           "max": 0.7925
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0348,
-          "std": 0.0063,
-          "ci_95": 0.0079,
-          "min": 0.0281,
+          "n": 10,
+          "mean": 0.0329,
+          "std": 0.0065,
+          "ci_95": 0.0047,
+          "min": 0.0232,
           "max": 0.0432
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0381,
-          "std": 0.015,
-          "ci_95": 0.0186,
+          "n": 10,
+          "mean": 0.0386,
+          "std": 0.0119,
+          "ci_95": 0.0085,
           "min": 0.0273,
           "max": 0.0642
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1248,
-          "std": 0.0255,
-          "ci_95": 0.0317,
-          "min": 0.1013,
-          "max": 0.1627
+          "n": 10,
+          "mean": 0.1157,
+          "std": 0.0365,
+          "ci_95": 0.0261,
+          "min": 0.0667,
+          "max": 0.184
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 3.74,
           "std": 0.0,
           "ci_95": 0.0,
@@ -2630,75 +2669,75 @@
           "max": 3.74
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0279,
-          "std": 0.0259,
-          "ci_95": 0.0322,
-          "min": 0.0162,
-          "max": 0.0743
+          "n": 10,
+          "mean": 0.0186,
+          "std": 0.0069,
+          "ci_95": 0.0049,
+          "min": 0.0128,
+          "max": 0.0377
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 494.218,
-          "std": 1.7446,
-          "ci_95": 2.1662,
-          "min": 492.2,
-          "max": 495.64
+          "n": 10,
+          "mean": 55.004,
+          "std": 0.1292,
+          "ci_95": 0.0924,
+          "min": 54.75,
+          "max": 55.21
         }
       },
       "B4": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.9739,
-          "std": 0.0094,
-          "ci_95": 0.0117,
+          "n": 10,
+          "mean": 0.9775,
+          "std": 0.0106,
+          "ci_95": 0.0076,
           "min": 0.9612,
-          "max": 0.9868
+          "max": 0.9942
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.8427,
-          "std": 0.0556,
-          "ci_95": 0.069,
-          "min": 0.7594,
-          "max": 0.911
+          "n": 10,
+          "mean": 0.8528,
+          "std": 0.0601,
+          "ci_95": 0.043,
+          "min": 0.7548,
+          "max": 0.9424
         },
         "f1": {
-          "n": 5,
-          "mean": 0.6756,
-          "std": 0.0902,
-          "ci_95": 0.112,
+          "n": 10,
+          "mean": 0.7062,
+          "std": 0.0887,
+          "ci_95": 0.0634,
           "min": 0.5618,
-          "max": 0.8
+          "max": 0.8235
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0319,
-          "std": 0.006,
-          "ci_95": 0.0075,
-          "min": 0.0264,
-          "max": 0.039
+          "n": 10,
+          "mean": 0.0304,
+          "std": 0.0068,
+          "ci_95": 0.0048,
+          "min": 0.022,
+          "max": 0.0418
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0303,
-          "std": 0.0055,
-          "ci_95": 0.0069,
-          "min": 0.0217,
+          "n": 10,
+          "mean": 0.0294,
+          "std": 0.0063,
+          "ci_95": 0.0045,
+          "min": 0.0203,
           "max": 0.0354
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.128,
-          "std": 0.0216,
-          "ci_95": 0.0268,
-          "min": 0.1013,
-          "max": 0.1573
+          "n": 10,
+          "mean": 0.1133,
+          "std": 0.0415,
+          "ci_95": 0.0297,
+          "min": 0.0453,
+          "max": 0.1787
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 6.39,
           "std": 0.0,
           "ci_95": 0.0,
@@ -2706,75 +2745,75 @@
           "max": 6.39
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0247,
-          "std": 0.0054,
-          "ci_95": 0.0068,
-          "min": 0.019,
-          "max": 0.0313
+          "n": 10,
+          "mean": 0.0231,
+          "std": 0.0036,
+          "ci_95": 0.0026,
+          "min": 0.0189,
+          "max": 0.0285
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 494.324,
-          "std": 1.9131,
-          "ci_95": 2.3754,
-          "min": 492.16,
-          "max": 496.05
+          "n": 10,
+          "mean": 55.373,
+          "std": 0.079,
+          "ci_95": 0.0565,
+          "min": 55.25,
+          "max": 55.46
         }
       },
       "B5": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.9642,
-          "std": 0.009,
-          "ci_95": 0.0111,
+          "n": 10,
+          "mean": 0.966,
+          "std": 0.0088,
+          "ci_95": 0.0063,
           "min": 0.9517,
-          "max": 0.9765
+          "max": 0.9804
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.7761,
-          "std": 0.0557,
-          "ci_95": 0.0691,
+          "n": 10,
+          "mean": 0.7844,
+          "std": 0.0562,
+          "ci_95": 0.0402,
           "min": 0.6891,
-          "max": 0.8426
+          "max": 0.8648
         },
         "f1": {
-          "n": 5,
-          "mean": 0.6324,
-          "std": 0.058,
-          "ci_95": 0.072,
+          "n": 10,
+          "mean": 0.6499,
+          "std": 0.0566,
+          "ci_95": 0.0405,
           "min": 0.5833,
-          "max": 0.7119
+          "max": 0.7536
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0457,
-          "std": 0.0048,
-          "ci_95": 0.006,
-          "min": 0.0388,
-          "max": 0.0506
+          "n": 10,
+          "mean": 0.0448,
+          "std": 0.0061,
+          "ci_95": 0.0043,
+          "min": 0.0314,
+          "max": 0.0511
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0385,
-          "std": 0.0084,
-          "ci_95": 0.0105,
+          "n": 10,
+          "mean": 0.04,
+          "std": 0.007,
+          "ci_95": 0.005,
           "min": 0.0265,
-          "max": 0.0478
+          "max": 0.0507
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1381,
-          "std": 0.0091,
-          "ci_95": 0.0113,
-          "min": 0.128,
-          "max": 0.152
+          "n": 10,
+          "mean": 0.1325,
+          "std": 0.0207,
+          "ci_95": 0.0148,
+          "min": 0.088,
+          "max": 0.1547
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 5.72,
           "std": 0.0,
           "ci_95": 0.0,
@@ -2782,75 +2821,75 @@
           "max": 5.72
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0217,
-          "std": 0.0036,
-          "ci_95": 0.0045,
+          "n": 10,
+          "mean": 0.0212,
+          "std": 0.0038,
+          "ci_95": 0.0027,
           "min": 0.0188,
-          "max": 0.0266
+          "max": 0.0283
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 494.086,
-          "std": 1.542,
-          "ci_95": 1.9147,
-          "min": 492.42,
-          "max": 495.59
+          "n": 10,
+          "mean": 55.322,
+          "std": 0.1211,
+          "ci_95": 0.0866,
+          "min": 55.09,
+          "max": 55.57
         }
       },
       "B6": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.9671,
-          "std": 0.012,
-          "ci_95": 0.0149,
+          "n": 10,
+          "mean": 0.9682,
+          "std": 0.0127,
+          "ci_95": 0.0091,
           "min": 0.9513,
-          "max": 0.9834
+          "max": 0.9911
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.7963,
-          "std": 0.0766,
-          "ci_95": 0.0951,
+          "n": 10,
+          "mean": 0.7959,
+          "std": 0.0762,
+          "ci_95": 0.0545,
           "min": 0.6857,
-          "max": 0.8925
+          "max": 0.9136
         },
         "f1": {
-          "n": 5,
-          "mean": 0.6749,
-          "std": 0.0799,
-          "ci_95": 0.0993,
+          "n": 10,
+          "mean": 0.6908,
+          "std": 0.0722,
+          "ci_95": 0.0517,
           "min": 0.5909,
-          "max": 0.7692
+          "max": 0.8
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0392,
-          "std": 0.01,
-          "ci_95": 0.0125,
-          "min": 0.0246,
-          "max": 0.049
+          "n": 10,
+          "mean": 0.0394,
+          "std": 0.0111,
+          "ci_95": 0.008,
+          "min": 0.0223,
+          "max": 0.0517
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0341,
-          "std": 0.0078,
-          "ci_95": 0.0097,
+          "n": 10,
+          "mean": 0.0361,
+          "std": 0.0097,
+          "ci_95": 0.0069,
           "min": 0.0274,
-          "max": 0.0466
+          "max": 0.0566
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1104,
-          "std": 0.0235,
-          "ci_95": 0.0292,
-          "min": 0.0907,
-          "max": 0.1387
+          "n": 10,
+          "mean": 0.1069,
+          "std": 0.0323,
+          "ci_95": 0.0231,
+          "min": 0.0587,
+          "max": 0.1547
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 5.72,
           "std": 0.0,
           "ci_95": 0.0,
@@ -2858,227 +2897,227 @@
           "max": 5.72
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0204,
-          "std": 0.0036,
-          "ci_95": 0.0045,
-          "min": 0.0186,
-          "max": 0.0268
+          "n": 10,
+          "mean": 0.0228,
+          "std": 0.0042,
+          "ci_95": 0.003,
+          "min": 0.0187,
+          "max": 0.0286
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 494.54,
-          "std": 1.5925,
-          "ci_95": 1.9773,
-          "min": 492.34,
-          "max": 495.72
+          "n": 10,
+          "mean": 55.298,
+          "std": 0.0977,
+          "ci_95": 0.0699,
+          "min": 55.16,
+          "max": 55.45
         }
       },
       "B7": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.9416,
-          "std": 0.0248,
-          "ci_95": 0.0307,
+          "n": 10,
+          "mean": 0.9526,
+          "std": 0.0222,
+          "ci_95": 0.0159,
           "min": 0.9051,
-          "max": 0.9697
+          "max": 0.98
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.6412,
-          "std": 0.068,
-          "ci_95": 0.0845,
+          "n": 10,
+          "mean": 0.6766,
+          "std": 0.0828,
+          "ci_95": 0.0592,
           "min": 0.5909,
-          "max": 0.7353
+          "max": 0.8068
         },
         "f1": {
-          "n": 5,
-          "mean": 0.5948,
-          "std": 0.0478,
-          "ci_95": 0.0594,
+          "n": 10,
+          "mean": 0.6091,
+          "std": 0.0481,
+          "ci_95": 0.0344,
           "min": 0.5484,
-          "max": 0.6747
+          "max": 0.6914
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0623,
-          "std": 0.0008,
-          "ci_95": 0.001,
-          "min": 0.0613,
-          "max": 0.0633
+          "n": 10,
+          "mean": 0.062,
+          "std": 0.0011,
+          "ci_95": 0.0008,
+          "min": 0.0606,
+          "max": 0.0641
         },
         "ece": {
-          "n": 5,
-          "mean": 0.081,
-          "std": 0.0106,
-          "ci_95": 0.0131,
+          "n": 10,
+          "mean": 0.0883,
+          "std": 0.0136,
+          "ci_95": 0.0098,
           "min": 0.069,
-          "max": 0.0966
+          "max": 0.1078
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.16,
-          "std": 0.0442,
-          "ci_95": 0.0549,
-          "min": 0.0933,
+          "n": 10,
+          "mean": 0.1536,
+          "std": 0.0397,
+          "ci_95": 0.0284,
+          "min": 0.088,
           "max": 0.2133
         },
         "size_kb": {
-          "n": 5,
-          "mean": 11.192,
-          "std": 0.7306,
-          "ci_95": 0.9072,
-          "min": 10.3,
+          "n": 10,
+          "mean": 11.021,
+          "std": 0.8543,
+          "ci_95": 0.6111,
+          "min": 9.73,
           "max": 11.96
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0262,
-          "std": 0.0016,
-          "ci_95": 0.002,
-          "min": 0.0251,
-          "max": 0.029
+          "n": 10,
+          "mean": 0.0337,
+          "std": 0.0089,
+          "ci_95": 0.0063,
+          "min": 0.0261,
+          "max": 0.0468
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 0.0,
-          "std": 0.0,
-          "ci_95": 0.0,
-          "min": 0.0,
-          "max": 0.0
+          "n": 10,
+          "mean": 141.796,
+          "std": 0.2307,
+          "ci_95": 0.165,
+          "min": 141.52,
+          "max": 142.2
         }
       },
       "B7_ONNX": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.8961,
-          "std": 0.0835,
-          "ci_95": 0.1037,
+          "n": 10,
+          "mean": 0.9193,
+          "std": 0.0632,
+          "ci_95": 0.0452,
           "min": 0.7478,
-          "max": 0.9435
+          "max": 0.9701
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.5906,
-          "std": 0.1167,
-          "ci_95": 0.1449,
+          "n": 10,
+          "mean": 0.6184,
+          "std": 0.1074,
+          "ci_95": 0.0768,
           "min": 0.424,
-          "max": 0.7346
+          "max": 0.7843
         },
         "f1": {
-          "n": 5,
-          "mean": 0.5487,
-          "std": 0.0718,
-          "ci_95": 0.0892,
+          "n": 10,
+          "mean": 0.5893,
+          "std": 0.088,
+          "ci_95": 0.0629,
           "min": 0.4643,
-          "max": 0.6265
+          "max": 0.7812
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.057,
-          "std": 0.0051,
-          "ci_95": 0.0063,
+          "n": 10,
+          "mean": 0.0569,
+          "std": 0.004,
+          "ci_95": 0.0029,
           "min": 0.0495,
           "max": 0.0619
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0672,
-          "std": 0.0213,
-          "ci_95": 0.0265,
+          "n": 10,
+          "mean": 0.0704,
+          "std": 0.0197,
+          "ci_95": 0.0141,
           "min": 0.0299,
-          "max": 0.081
+          "max": 0.0954
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1909,
-          "std": 0.0491,
-          "ci_95": 0.061,
-          "min": 0.1253,
+          "n": 10,
+          "mean": 0.1661,
+          "std": 0.0483,
+          "ci_95": 0.0346,
+          "min": 0.0907,
           "max": 0.2613
         },
         "size_kb": {
-          "n": 5,
-          "mean": 2.494,
-          "std": 0.3019,
-          "ci_95": 0.3748,
-          "min": 2.08,
+          "n": 10,
+          "mean": 2.414,
+          "std": 0.358,
+          "ci_95": 0.2561,
+          "min": 1.72,
           "max": 2.77
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0143,
-          "std": 0.0031,
-          "ci_95": 0.0038,
-          "min": 0.0127,
-          "max": 0.0198
+          "n": 10,
+          "mean": 0.0159,
+          "std": 0.0027,
+          "ci_95": 0.0019,
+          "min": 0.0129,
+          "max": 0.0195
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 494.362,
-          "std": 1.5293,
-          "ci_95": 1.8989,
-          "min": 492.22,
-          "max": 495.47
+          "n": 10,
+          "mean": 54.885,
+          "std": 0.0896,
+          "ci_95": 0.0641,
+          "min": 54.73,
+          "max": 55.02
         }
       },
       "B8": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.9857,
-          "std": 0.0076,
-          "ci_95": 0.0095,
+          "n": 10,
+          "mean": 0.9894,
+          "std": 0.0071,
+          "ci_95": 0.005,
           "min": 0.9743,
-          "max": 0.9933
+          "max": 0.9957
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.902,
-          "std": 0.0399,
-          "ci_95": 0.0495,
+          "n": 10,
+          "mean": 0.9165,
+          "std": 0.0388,
+          "ci_95": 0.0278,
           "min": 0.8463,
-          "max": 0.9555
+          "max": 0.9649
         },
         "f1": {
-          "n": 5,
-          "mean": 0.7588,
-          "std": 0.0573,
-          "ci_95": 0.0712,
+          "n": 10,
+          "mean": 0.7783,
+          "std": 0.0671,
+          "ci_95": 0.048,
           "min": 0.6757,
-          "max": 0.8197
+          "max": 0.8889
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.042,
-          "std": 0.0088,
-          "ci_95": 0.0109,
-          "min": 0.0308,
+          "n": 10,
+          "mean": 0.0394,
+          "std": 0.0094,
+          "ci_95": 0.0067,
+          "min": 0.0206,
           "max": 0.0519
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0648,
-          "std": 0.0105,
-          "ci_95": 0.0131,
-          "min": 0.0474,
-          "max": 0.0759
+          "n": 10,
+          "mean": 0.0655,
+          "std": 0.0137,
+          "ci_95": 0.0098,
+          "min": 0.0383,
+          "max": 0.0841
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.0837,
-          "std": 0.0248,
-          "ci_95": 0.0308,
-          "min": 0.048,
+          "n": 10,
+          "mean": 0.0693,
+          "std": 0.0281,
+          "ci_95": 0.0201,
+          "min": 0.0293,
           "max": 0.1173
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 0.69,
           "std": 0.0,
           "ci_95": 0.0,
@@ -3086,179 +3125,180 @@
           "max": 0.69
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0151,
-          "std": 0.0029,
-          "ci_95": 0.0036,
-          "min": 0.0129,
-          "max": 0.0194
+          "n": 10,
+          "mean": 0.0164,
+          "std": 0.0034,
+          "ci_95": 0.0025,
+          "min": 0.013,
+          "max": 0.0222
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 494.34,
-          "std": 1.5329,
-          "ci_95": 1.9033,
-          "min": 492.19,
-          "max": 495.46
+          "n": 10,
+          "mean": 54.837,
+          "std": 0.1082,
+          "ci_95": 0.0774,
+          "min": 54.68,
+          "max": 55.01
         }
       },
       "B9": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.9613,
-          "std": 0.0191,
-          "ci_95": 0.0237,
+          "n": 10,
+          "mean": 0.9641,
+          "std": 0.0155,
+          "ci_95": 0.0111,
           "min": 0.9395,
           "max": 0.9872
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.7471,
-          "std": 0.1241,
-          "ci_95": 0.1542,
+          "n": 10,
+          "mean": 0.7611,
+          "std": 0.0994,
+          "ci_95": 0.0711,
           "min": 0.5874,
           "max": 0.9055
         },
         "f1": {
-          "n": 5,
-          "mean": 0.6194,
-          "std": 0.1187,
-          "ci_95": 0.1474,
+          "n": 10,
+          "mean": 0.6482,
+          "std": 0.093,
+          "ci_95": 0.0666,
           "min": 0.4948,
           "max": 0.7761
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0415,
-          "std": 0.0122,
-          "ci_95": 0.0152,
+          "n": 10,
+          "mean": 0.0425,
+          "std": 0.0105,
+          "ci_95": 0.0075,
           "min": 0.024,
           "max": 0.0544
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0309,
-          "std": 0.0082,
-          "ci_95": 0.0102,
+          "n": 10,
+          "mean": 0.0357,
+          "std": 0.0105,
+          "ci_95": 0.0075,
           "min": 0.0212,
-          "max": 0.0426
+          "max": 0.0555
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1408,
-          "std": 0.0477,
-          "ci_95": 0.0592,
+          "n": 10,
+          "mean": 0.1307,
+          "std": 0.0402,
+          "ci_95": 0.0287,
           "min": 0.0827,
           "max": 0.1947
         },
         "size_kb": {
-          "n": 5,
-          "mean": 6.248,
-          "std": 0.3177,
-          "ci_95": 0.3945,
+          "n": 10,
+          "mean": 6.19,
+          "std": 0.3057,
+          "ci_95": 0.2187,
           "min": 5.9,
           "max": 6.48
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0216,
-          "std": 0.0052,
-          "ci_95": 0.0065,
-          "min": 0.0168,
-          "max": 0.0304
+          "n": 10,
+          "mean": 0.0232,
+          "std": 0.0035,
+          "ci_95": 0.0025,
+          "min": 0.0175,
+          "max": 0.0279
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 494.198,
-          "std": 1.5778,
-          "ci_95": 1.959,
-          "min": 492.3,
-          "max": 495.52
+          "n": 10,
+          "mean": 55.398,
+          "std": 0.1135,
+          "ci_95": 0.0812,
+          "min": 55.16,
+          "max": 55.52
         }
       },
       "P": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.9649,
-          "std": 0.016,
-          "ci_95": 0.0198,
-          "min": 0.9475,
-          "max": 0.9862
+          "n": 10,
+          "mean": 0.9696,
+          "std": 0.0136,
+          "ci_95": 0.0097,
+          "min": 0.9516,
+          "max": 0.9925
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.7925,
-          "std": 0.0809,
-          "ci_95": 0.1004,
-          "min": 0.6872,
-          "max": 0.8981
+          "n": 10,
+          "mean": 0.8104,
+          "std": 0.0729,
+          "ci_95": 0.0521,
+          "min": 0.7068,
+          "max": 0.9263
         },
         "f1": {
-          "n": 5,
-          "mean": 0.6479,
-          "std": 0.0973,
-          "ci_95": 0.1209,
-          "min": 0.5102,
+          "n": 10,
+          "mean": 0.6566,
+          "std": 0.0667,
+          "ci_95": 0.0477,
+          "min": 0.5567,
           "max": 0.7246
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0365,
-          "std": 0.0067,
-          "ci_95": 0.0083,
-          "min": 0.0272,
-          "max": 0.0453
+          "n": 10,
+          "mean": 0.0348,
+          "std": 0.0079,
+          "ci_95": 0.0056,
+          "min": 0.0217,
+          "max": 0.0467
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0277,
-          "std": 0.0033,
-          "ci_95": 0.0041,
-          "min": 0.0238,
-          "max": 0.0311
+          "n": 10,
+          "mean": 0.0279,
+          "std": 0.005,
+          "ci_95": 0.0036,
+          "min": 0.0199,
+          "max": 0.0348
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1408,
-          "std": 0.0275,
-          "ci_95": 0.0342,
-          "min": 0.104,
-          "max": 0.1813
+          "n": 10,
+          "mean": 0.1291,
+          "std": 0.0353,
+          "ci_95": 0.0253,
+          "min": 0.0667,
+          "max": 0.2
         },
         "size_kb": {
-          "n": 5,
-          "mean": 6.016,
-          "std": 0.2594,
-          "ci_95": 0.3221,
+          "n": 10,
+          "mean": 6.306,
+          "std": 0.2802,
+          "ci_95": 0.2004,
           "min": 5.9,
           "max": 6.48
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0219,
+          "n": 10,
+          "mean": 0.0229,
           "std": 0.0047,
-          "ci_95": 0.0059,
-          "min": 0.0187,
-          "max": 0.03
+          "ci_95": 0.0033,
+          "min": 0.0172,
+          "max": 0.0311
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 494.198,
-          "std": 1.5778,
-          "ci_95": 1.959,
-          "min": 492.3,
-          "max": 495.52
+          "n": 10,
+          "mean": 55.396,
+          "std": 0.1064,
+          "ci_95": 0.0761,
+          "min": 55.25,
+          "max": 55.59
         }
       }
     }
   },
   "bank_marketing": {
     "dataset_name": "Bank Marketing (OpenML)",
-    "description": "Leakage-free benchmark (synthetic_benchmark); evaluated over 5 seeds.",
+    "description": "Leakage-free benchmark (synthetic_benchmark); evaluated over 10 seeds.",
+    "is_synthetic": true,
     "profile": {
       "dataset_name": "Bank Marketing (OpenML)",
       "n_samples": 1750,
@@ -3296,8 +3336,8 @@
       "dataset_name": "Bank Marketing (OpenML)",
       "stage_order": [
         "pruning",
-        "distillation",
-        "quantization"
+        "quantization",
+        "distillation"
       ],
       "pruning_type": "structured_neurons",
       "pruning_ratio": 0.25,
@@ -3325,9 +3365,9 @@
       "recall_at_95_precision": 0.0,
       "expected_calibration_error": 0.0265,
       "model_size_kb": 136.79,
-      "latency_mean_ms": 0.4313,
-      "latency_p95_ms": 0.5811,
-      "throughput_qps": 2318.6,
+      "latency_mean_ms": 0.4595,
+      "latency_p95_ms": 0.7144,
+      "throughput_qps": 2176.1,
       "within_1_to_2_percent": true,
       "accuracy_gap_pct": 0.0,
       "badge_status": "PASS",
@@ -3343,53 +3383,65 @@
       "parameter_count": 552,
       "nonzero_count": 552,
       "sparsity": 0.0,
-      "latency_p50_ms": 0.402,
-      "latency_p99_ms": 0.6967,
-      "peak_memory_mb": 0.0,
-      "ece_bins": 10
+      "latency_p50_ms": 0.3974,
+      "latency_p99_ms": 0.8035,
+      "cold_start_ms": 0.0,
+      "peak_memory_mb": 142.16,
+      "memory_tool": "psutil_fresh_subprocess_rss",
+      "ece_bins": 10,
+      "fn_count": 19,
+      "fp_count": 31,
+      "tn_count": 303,
+      "tp_count": 22
     },
     "student": {
-      "model_name": "P: TinyAI Scheduler (pruning->distillation->quantization)",
-      "accuracy": 0.8613,
-      "precision": 0.359,
-      "recall": 0.3415,
-      "f1": 0.35,
-      "roc_auc": 0.7984,
-      "pr_auc": 0.3198,
+      "model_name": "P: TinyAI Scheduler (pruning->quantization->distillation)",
+      "accuracy": 0.856,
+      "precision": 0.3333,
+      "recall": 0.3171,
+      "f1": 0.325,
+      "roc_auc": 0.7977,
+      "pr_auc": 0.315,
       "recall_at_95_precision": 0.0,
-      "expected_calibration_error": 0.0277,
+      "expected_calibration_error": 0.0331,
       "model_size_kb": 5.81,
-      "latency_mean_ms": 0.0216,
-      "latency_p95_ms": 0.0252,
-      "throughput_qps": 46217.1,
+      "latency_mean_ms": 0.02,
+      "latency_p95_ms": 0.0278,
+      "throughput_qps": 49910.2,
       "within_1_to_2_percent": false,
-      "accuracy_gap_pct": 2.05,
+      "accuracy_gap_pct": 2.13,
       "badge_status": "FAIL",
       "prevalence": 0.1093,
-      "threshold_used": 0.2202,
-      "specificity": 0.9251,
-      "balanced_accuracy": 0.6333,
-      "mcc": 0.2725,
-      "brier_score": 0.0859,
+      "threshold_used": 0.225,
+      "specificity": 0.9222,
+      "balanced_accuracy": 0.6196,
+      "mcc": 0.2446,
+      "brier_score": 0.0861,
       "log_loss_val": 0.2906,
-      "l_risk": 0.210667,
+      "l_risk": 0.218667,
       "model_size_bytes": 5946,
       "parameter_count": 721,
       "nonzero_count": 721,
       "sparsity": 0.0,
-      "latency_p50_ms": 0.0212,
-      "latency_p99_ms": 0.0316,
-      "peak_memory_mb": 496.26,
+      "latency_p50_ms": 0.0188,
+      "latency_p99_ms": 0.0322,
+      "cold_start_ms": 2.278,
+      "peak_memory_mb": 55.3,
+      "memory_tool": "psutil_fresh_subprocess_rss",
       "ece_bins": 10,
+      "fn_count": 28,
+      "fp_count": 26,
+      "tn_count": 308,
+      "tp_count": 13,
       "latency_stats": {
-        "mean_ms": 0.0216,
-        "p50_ms": 0.0212,
-        "p95_ms": 0.0252,
-        "p99_ms": 0.0316,
-        "cold_start_ms": 2.181,
-        "throughput_qps": 46217.1,
-        "peak_rss_mb": 496.26,
-        "memory_tool": "psutil_process_rss",
+        "mean_ms": 0.02,
+        "p50_ms": 0.0188,
+        "p95_ms": 0.0278,
+        "p99_ms": 0.0322,
+        "cold_start_ms": 2.278,
+        "throughput_qps": 49910.2,
+        "peak_rss_mb": 55.3,
+        "memory_tool": "psutil_fresh_subprocess_rss",
         "runtime": "onnxruntime-1.31.0",
         "provider": "CPUExecutionProvider",
         "batch_size": 1,
@@ -3418,140 +3470,140 @@
       }
     },
     "size_reduction_x": 23.54,
-    "speedup_x": 19.97,
-    "accuracy_retained_pct": 97.95,
+    "speedup_x": 22.98,
+    "accuracy_retained_pct": 97.87,
     "is_demo_data": false,
-    "verified_timestamp": "2026-12-11T20:43:00Z",
+    "verified_timestamp": "2026-12-17T16:18:04Z",
     "multi_seed_summary": {
       "B0": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.8029,
-          "std": 0.0262,
-          "ci_95": 0.0326,
-          "min": 0.7717,
+          "n": 10,
+          "mean": 0.7892,
+          "std": 0.0353,
+          "ci_95": 0.0252,
+          "min": 0.7297,
           "max": 0.8354
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3404,
-          "std": 0.0461,
-          "ci_95": 0.0572,
-          "min": 0.2967,
-          "max": 0.3977
+          "n": 10,
+          "mean": 0.3557,
+          "std": 0.0581,
+          "ci_95": 0.0416,
+          "min": 0.2915,
+          "max": 0.4538
         },
         "f1": {
-          "n": 5,
-          "mean": 0.2556,
-          "std": 0.1388,
-          "ci_95": 0.1724,
-          "min": 0.1176,
+          "n": 10,
+          "mean": 0.2456,
+          "std": 0.1308,
+          "ci_95": 0.0936,
+          "min": 0.0364,
           "max": 0.4681
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0792,
-          "std": 0.0098,
-          "ci_95": 0.0122,
+          "n": 10,
+          "mean": 0.0881,
+          "std": 0.0148,
+          "ci_95": 0.0106,
           "min": 0.0664,
-          "max": 0.091
+          "max": 0.1088
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0272,
-          "std": 0.0061,
-          "ci_95": 0.0076,
+          "n": 10,
+          "mean": 0.0311,
+          "std": 0.0064,
+          "ci_95": 0.0046,
           "min": 0.0208,
-          "max": 0.0362
+          "max": 0.0406
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1893,
-          "std": 0.0261,
-          "ci_95": 0.0324,
+          "n": 10,
+          "mean": 0.2133,
+          "std": 0.0405,
+          "ci_95": 0.029,
           "min": 0.1547,
-          "max": 0.2267
+          "max": 0.2747
         },
         "size_kb": {
-          "n": 5,
-          "mean": 106.542,
-          "std": 28.1219,
-          "ci_95": 34.9179,
-          "min": 65.39,
-          "max": 136.79
+          "n": 10,
+          "mean": 113.147,
+          "std": 43.6523,
+          "ci_95": 31.227,
+          "min": 51.83,
+          "max": 177.12
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.571,
-          "std": 0.0893,
-          "ci_95": 0.1109,
-          "min": 0.4775,
-          "max": 0.6964
+          "n": 10,
+          "mean": 0.9151,
+          "std": 0.3869,
+          "ci_95": 0.2767,
+          "min": 0.4943,
+          "max": 1.6944
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 0.0,
-          "std": 0.0,
-          "ci_95": 0.0,
-          "min": 0.0,
-          "max": 0.0
+          "n": 10,
+          "mean": 141.9,
+          "std": 0.4033,
+          "ci_95": 0.2885,
+          "min": 141.21,
+          "max": 142.55
         }
       },
       "B1": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.8078,
-          "std": 0.0276,
-          "ci_95": 0.0343,
-          "min": 0.774,
+          "n": 10,
+          "mean": 0.7959,
+          "std": 0.0297,
+          "ci_95": 0.0213,
+          "min": 0.7464,
           "max": 0.8408
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3278,
-          "std": 0.038,
-          "ci_95": 0.0472,
+          "n": 10,
+          "mean": 0.3409,
+          "std": 0.0486,
+          "ci_95": 0.0348,
           "min": 0.283,
-          "max": 0.3777
+          "max": 0.4533
         },
         "f1": {
-          "n": 5,
-          "mean": 0.242,
-          "std": 0.1585,
-          "ci_95": 0.1968,
-          "min": 0.0488,
-          "max": 0.381
+          "n": 10,
+          "mean": 0.2405,
+          "std": 0.1679,
+          "ci_95": 0.1201,
+          "min": 0.0,
+          "max": 0.459
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0847,
-          "std": 0.0075,
-          "ci_95": 0.0094,
+          "n": 10,
+          "mean": 0.0917,
+          "std": 0.0116,
+          "ci_95": 0.0083,
           "min": 0.0739,
-          "max": 0.0932
+          "max": 0.1088
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0673,
-          "std": 0.0164,
-          "ci_95": 0.0204,
-          "min": 0.047,
+          "n": 10,
+          "mean": 0.0583,
+          "std": 0.0167,
+          "ci_95": 0.0119,
+          "min": 0.0355,
           "max": 0.0906
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1915,
-          "std": 0.0304,
-          "ci_95": 0.0377,
+          "n": 10,
+          "mean": 0.2173,
+          "std": 0.0399,
+          "ci_95": 0.0286,
           "min": 0.1387,
-          "max": 0.216
+          "max": 0.2747
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 5.38,
           "std": 0.0,
           "ci_95": 0.0,
@@ -3559,75 +3611,75 @@
           "max": 5.38
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0164,
-          "std": 0.0015,
-          "ci_95": 0.0019,
-          "min": 0.0137,
-          "max": 0.0174
+          "n": 10,
+          "mean": 0.0342,
+          "std": 0.0263,
+          "ci_95": 0.0188,
+          "min": 0.0168,
+          "max": 0.0934
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 495.286,
-          "std": 0.5385,
-          "ci_95": 0.6687,
-          "min": 494.88,
-          "max": 496.2
+          "n": 10,
+          "mean": 54.965,
+          "std": 0.0818,
+          "ci_95": 0.0585,
+          "min": 54.88,
+          "max": 55.1
         }
       },
       "B2": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.8071,
-          "std": 0.0287,
-          "ci_95": 0.0356,
-          "min": 0.7779,
+          "n": 10,
+          "mean": 0.7935,
+          "std": 0.0315,
+          "ci_95": 0.0225,
+          "min": 0.7372,
           "max": 0.8386
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3321,
-          "std": 0.0494,
-          "ci_95": 0.0613,
+          "n": 10,
+          "mean": 0.3388,
+          "std": 0.0467,
+          "ci_95": 0.0334,
           "min": 0.2831,
-          "max": 0.4065
+          "max": 0.427
         },
         "f1": {
-          "n": 5,
-          "mean": 0.3314,
-          "std": 0.0389,
-          "ci_95": 0.0483,
-          "min": 0.2727,
-          "max": 0.3614
+          "n": 10,
+          "mean": 0.2814,
+          "std": 0.1246,
+          "ci_95": 0.0892,
+          "min": 0.0377,
+          "max": 0.4516
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0808,
-          "std": 0.0093,
-          "ci_95": 0.0115,
+          "n": 10,
+          "mean": 0.0896,
+          "std": 0.0139,
+          "ci_95": 0.01,
           "min": 0.0664,
-          "max": 0.0896
+          "max": 0.1086
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0324,
-          "std": 0.0133,
-          "ci_95": 0.0165,
+          "n": 10,
+          "mean": 0.0307,
+          "std": 0.0103,
+          "ci_95": 0.0073,
           "min": 0.0192,
           "max": 0.0468
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1909,
-          "std": 0.0275,
-          "ci_95": 0.0341,
+          "n": 10,
+          "mean": 0.2163,
+          "std": 0.039,
+          "ci_95": 0.0279,
           "min": 0.152,
-          "max": 0.2187
+          "max": 0.2693
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 5.38,
           "std": 0.0,
           "ci_95": 0.0,
@@ -3635,75 +3687,75 @@
           "max": 5.38
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0196,
-          "std": 0.0053,
-          "ci_95": 0.0066,
-          "min": 0.0167,
-          "max": 0.029
+          "n": 10,
+          "mean": 0.026,
+          "std": 0.0096,
+          "ci_95": 0.0069,
+          "min": 0.0168,
+          "max": 0.0437
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 495.208,
-          "std": 0.3937,
-          "ci_95": 0.4889,
-          "min": 494.88,
-          "max": 495.89
+          "n": 10,
+          "mean": 55.026,
+          "std": 0.0991,
+          "ci_95": 0.0709,
+          "min": 54.85,
+          "max": 55.16
         }
       },
       "B3": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.8097,
-          "std": 0.0297,
-          "ci_95": 0.0369,
-          "min": 0.7751,
+          "n": 10,
+          "mean": 0.7945,
+          "std": 0.0327,
+          "ci_95": 0.0234,
+          "min": 0.7378,
           "max": 0.8431
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3294,
-          "std": 0.0368,
-          "ci_95": 0.0458,
+          "n": 10,
+          "mean": 0.3341,
+          "std": 0.0385,
+          "ci_95": 0.0276,
           "min": 0.275,
-          "max": 0.3669
+          "max": 0.4128
         },
         "f1": {
-          "n": 5,
-          "mean": 0.1974,
-          "std": 0.1861,
-          "ci_95": 0.2311,
+          "n": 10,
+          "mean": 0.2207,
+          "std": 0.1783,
+          "ci_95": 0.1276,
           "min": 0.0,
-          "max": 0.3883
+          "max": 0.4603
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0844,
-          "std": 0.0073,
-          "ci_95": 0.0091,
+          "n": 10,
+          "mean": 0.092,
+          "std": 0.0121,
+          "ci_95": 0.0087,
           "min": 0.0743,
-          "max": 0.0926
+          "max": 0.1097
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0647,
-          "std": 0.0183,
-          "ci_95": 0.0227,
-          "min": 0.0415,
+          "n": 10,
+          "mean": 0.0561,
+          "std": 0.0167,
+          "ci_95": 0.012,
+          "min": 0.036,
           "max": 0.0913
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1984,
-          "std": 0.0317,
-          "ci_95": 0.0394,
+          "n": 10,
+          "mean": 0.2245,
+          "std": 0.0389,
+          "ci_95": 0.0278,
           "min": 0.144,
-          "max": 0.224
+          "max": 0.2747
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 3.42,
           "std": 0.0,
           "ci_95": 0.0,
@@ -3711,75 +3763,75 @@
           "max": 3.42
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.018,
-          "std": 0.0016,
-          "ci_95": 0.002,
-          "min": 0.0166,
-          "max": 0.0203
+          "n": 10,
+          "mean": 0.03,
+          "std": 0.0171,
+          "ci_95": 0.0122,
+          "min": 0.0184,
+          "max": 0.0748
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 495.328,
-          "std": 0.3581,
-          "ci_95": 0.4447,
-          "min": 495.06,
-          "max": 495.95
+          "n": 10,
+          "mean": 55.005,
+          "std": 0.0873,
+          "ci_95": 0.0625,
+          "min": 54.86,
+          "max": 55.16
         }
       },
       "B4": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.813,
-          "std": 0.0292,
-          "ci_95": 0.0363,
-          "min": 0.7764,
+          "n": 10,
+          "mean": 0.7993,
+          "std": 0.0316,
+          "ci_95": 0.0226,
+          "min": 0.7446,
           "max": 0.8511
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3347,
-          "std": 0.0389,
-          "ci_95": 0.0482,
+          "n": 10,
+          "mean": 0.3484,
+          "std": 0.0496,
+          "ci_95": 0.0355,
           "min": 0.2792,
-          "max": 0.3835
+          "max": 0.4592
         },
         "f1": {
-          "n": 5,
-          "mean": 0.1908,
-          "std": 0.1501,
-          "ci_95": 0.1863,
-          "min": 0.0476,
-          "max": 0.3721
+          "n": 10,
+          "mean": 0.2178,
+          "std": 0.165,
+          "ci_95": 0.118,
+          "min": 0.0,
+          "max": 0.4786
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0846,
-          "std": 0.0067,
-          "ci_95": 0.0084,
+          "n": 10,
+          "mean": 0.0915,
+          "std": 0.0113,
+          "ci_95": 0.0081,
           "min": 0.0765,
-          "max": 0.0916
+          "max": 0.1086
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0655,
-          "std": 0.0179,
-          "ci_95": 0.0222,
-          "min": 0.0444,
+          "n": 10,
+          "mean": 0.0571,
+          "std": 0.0169,
+          "ci_95": 0.0121,
+          "min": 0.0346,
           "max": 0.093
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1963,
-          "std": 0.0177,
-          "ci_95": 0.022,
+          "n": 10,
+          "mean": 0.2184,
+          "std": 0.0341,
+          "ci_95": 0.0244,
           "min": 0.1653,
-          "max": 0.2107
+          "max": 0.272
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 6.26,
           "std": 0.0,
           "ci_95": 0.0,
@@ -3787,75 +3839,75 @@
           "max": 6.26
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0236,
-          "std": 0.01,
-          "ci_95": 0.0124,
-          "min": 0.0188,
-          "max": 0.0415
+          "n": 10,
+          "mean": 0.0389,
+          "std": 0.0191,
+          "ci_95": 0.0137,
+          "min": 0.0196,
+          "max": 0.0754
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 495.374,
-          "std": 0.4665,
-          "ci_95": 0.5792,
-          "min": 494.98,
-          "max": 496.17
+          "n": 10,
+          "mean": 55.284,
+          "std": 0.1062,
+          "ci_95": 0.0759,
+          "min": 55.08,
+          "max": 55.43
         }
       },
       "B5": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.8093,
-          "std": 0.0259,
-          "ci_95": 0.0322,
-          "min": 0.7835,
+          "n": 10,
+          "mean": 0.7953,
+          "std": 0.0309,
+          "ci_95": 0.0221,
+          "min": 0.7353,
           "max": 0.8432
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3378,
-          "std": 0.057,
-          "ci_95": 0.0708,
+          "n": 10,
+          "mean": 0.3443,
+          "std": 0.0538,
+          "ci_95": 0.0385,
           "min": 0.2908,
-          "max": 0.4142
+          "max": 0.4383
         },
         "f1": {
-          "n": 5,
-          "mean": 0.2588,
-          "std": 0.134,
-          "ci_95": 0.1663,
+          "n": 10,
+          "mean": 0.2595,
+          "std": 0.1398,
+          "ci_95": 0.1,
           "min": 0.0488,
-          "max": 0.3556
+          "max": 0.48
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0804,
-          "std": 0.009,
-          "ci_95": 0.0111,
+          "n": 10,
+          "mean": 0.0891,
+          "std": 0.0139,
+          "ci_95": 0.0099,
           "min": 0.0668,
-          "max": 0.0884
+          "max": 0.108
         },
         "ece": {
-          "n": 5,
-          "mean": 0.034,
-          "std": 0.0113,
-          "ci_95": 0.014,
-          "min": 0.0227,
+          "n": 10,
+          "mean": 0.03,
+          "std": 0.0109,
+          "ci_95": 0.0078,
+          "min": 0.011,
           "max": 0.0479
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1968,
-          "std": 0.0279,
-          "ci_95": 0.0346,
+          "n": 10,
+          "mean": 0.2216,
+          "std": 0.0368,
+          "ci_95": 0.0263,
           "min": 0.152,
-          "max": 0.2213
+          "max": 0.2853
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 5.64,
           "std": 0.0,
           "ci_95": 0.0,
@@ -3863,75 +3915,75 @@
           "max": 5.64
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0227,
-          "std": 0.0056,
-          "ci_95": 0.007,
-          "min": 0.0183,
-          "max": 0.0301
+          "n": 10,
+          "mean": 0.039,
+          "std": 0.0164,
+          "ci_95": 0.0118,
+          "min": 0.0188,
+          "max": 0.0646
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 495.24,
-          "std": 0.1881,
-          "ci_95": 0.2336,
-          "min": 494.96,
-          "max": 495.42
+          "n": 10,
+          "mean": 55.329,
+          "std": 0.1154,
+          "ci_95": 0.0826,
+          "min": 55.11,
+          "max": 55.49
         }
       },
       "B6": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.8067,
-          "std": 0.0227,
-          "ci_95": 0.0282,
-          "min": 0.7835,
+          "n": 10,
+          "mean": 0.7953,
+          "std": 0.027,
+          "ci_95": 0.0193,
+          "min": 0.7447,
           "max": 0.8397
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3379,
-          "std": 0.0431,
-          "ci_95": 0.0535,
+          "n": 10,
+          "mean": 0.3523,
+          "std": 0.0433,
+          "ci_95": 0.031,
           "min": 0.2953,
-          "max": 0.3883
+          "max": 0.4383
         },
         "f1": {
-          "n": 5,
-          "mean": 0.2559,
-          "std": 0.1262,
-          "ci_95": 0.1567,
+          "n": 10,
+          "mean": 0.2732,
+          "std": 0.1266,
+          "ci_95": 0.0906,
           "min": 0.0488,
-          "max": 0.3571
+          "max": 0.48
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0803,
-          "std": 0.0085,
-          "ci_95": 0.0106,
+          "n": 10,
+          "mean": 0.0887,
+          "std": 0.0135,
+          "ci_95": 0.0097,
           "min": 0.0673,
-          "max": 0.0889
+          "max": 0.1073
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0341,
-          "std": 0.0132,
-          "ci_95": 0.0164,
+          "n": 10,
+          "mean": 0.0336,
+          "std": 0.01,
+          "ci_95": 0.0072,
           "min": 0.0237,
           "max": 0.0498
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1904,
-          "std": 0.0291,
-          "ci_95": 0.0362,
+          "n": 10,
+          "mean": 0.2085,
+          "std": 0.0358,
+          "ci_95": 0.0256,
           "min": 0.1413,
-          "max": 0.2133
+          "max": 0.256
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 5.64,
           "std": 0.0,
           "ci_95": 0.0,
@@ -3939,151 +3991,151 @@
           "max": 5.64
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.021,
-          "std": 0.0029,
-          "ci_95": 0.0035,
-          "min": 0.0186,
-          "max": 0.0244
+          "n": 10,
+          "mean": 0.0356,
+          "std": 0.0162,
+          "ci_95": 0.0116,
+          "min": 0.0234,
+          "max": 0.0632
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 495.602,
-          "std": 0.585,
-          "ci_95": 0.7264,
-          "min": 494.96,
-          "max": 496.27
+          "n": 10,
+          "mean": 55.346,
+          "std": 0.0785,
+          "ci_95": 0.0561,
+          "min": 55.23,
+          "max": 55.5
         }
       },
       "B7": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.7541,
-          "std": 0.0406,
-          "ci_95": 0.0504,
-          "min": 0.6898,
+          "n": 10,
+          "mean": 0.7347,
+          "std": 0.0402,
+          "ci_95": 0.0287,
+          "min": 0.6871,
           "max": 0.7964
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3037,
-          "std": 0.0891,
-          "ci_95": 0.1106,
+          "n": 10,
+          "mean": 0.312,
+          "std": 0.0671,
+          "ci_95": 0.048,
           "min": 0.2036,
           "max": 0.4133
         },
         "f1": {
-          "n": 5,
-          "mean": 0.2058,
-          "std": 0.1747,
-          "ci_95": 0.2169,
+          "n": 10,
+          "mean": 0.2107,
+          "std": 0.1523,
+          "ci_95": 0.109,
           "min": 0.0,
           "max": 0.4048
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0886,
-          "std": 0.0096,
-          "ci_95": 0.0119,
+          "n": 10,
+          "mean": 0.0979,
+          "std": 0.0149,
+          "ci_95": 0.0106,
           "min": 0.0745,
-          "max": 0.0991
+          "max": 0.1177
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0297,
-          "std": 0.0184,
-          "ci_95": 0.0229,
-          "min": 0.002,
+          "n": 10,
+          "mean": 0.0266,
+          "std": 0.0168,
+          "ci_95": 0.0121,
+          "min": 0.0005,
           "max": 0.0492
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1909,
-          "std": 0.0275,
-          "ci_95": 0.0341,
+          "n": 10,
+          "mean": 0.2173,
+          "std": 0.0409,
+          "ci_95": 0.0293,
           "min": 0.1627,
-          "max": 0.224
+          "max": 0.272
         },
         "size_kb": {
-          "n": 5,
-          "mean": 9.69,
-          "std": 0.4205,
-          "ci_95": 0.5221,
+          "n": 10,
+          "mean": 9.814,
+          "std": 0.3997,
+          "ci_95": 0.2859,
           "min": 9.2,
           "max": 10.24
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.034,
-          "std": 0.0062,
-          "ci_95": 0.0078,
-          "min": 0.0268,
-          "max": 0.0406
+          "n": 10,
+          "mean": 0.0533,
+          "std": 0.0311,
+          "ci_95": 0.0223,
+          "min": 0.0261,
+          "max": 0.1036
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 0.0,
-          "std": 0.0,
-          "ci_95": 0.0,
-          "min": 0.0,
-          "max": 0.0
+          "n": 10,
+          "mean": 141.82,
+          "std": 0.1962,
+          "ci_95": 0.1403,
+          "min": 141.51,
+          "max": 142.13
         }
       },
       "B7_ONNX": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.7609,
-          "std": 0.0305,
-          "ci_95": 0.0378,
-          "min": 0.7325,
-          "max": 0.8004
+          "n": 10,
+          "mean": 0.7582,
+          "std": 0.033,
+          "ci_95": 0.0236,
+          "min": 0.7103,
+          "max": 0.811
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.2938,
-          "std": 0.0808,
-          "ci_95": 0.1003,
+          "n": 10,
+          "mean": 0.298,
+          "std": 0.0579,
+          "ci_95": 0.0414,
           "min": 0.1993,
           "max": 0.3648
         },
         "f1": {
-          "n": 5,
-          "mean": 0.2792,
-          "std": 0.1641,
-          "ci_95": 0.2037,
+          "n": 10,
+          "mean": 0.2424,
+          "std": 0.1681,
+          "ci_95": 0.1202,
           "min": 0.0,
-          "max": 0.4086
+          "max": 0.4176
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0867,
-          "std": 0.0094,
-          "ci_95": 0.0116,
+          "n": 10,
+          "mean": 0.0961,
+          "std": 0.0149,
+          "ci_95": 0.0106,
           "min": 0.0729,
-          "max": 0.0958
+          "max": 0.1156
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0533,
-          "std": 0.0137,
-          "ci_95": 0.017,
-          "min": 0.0405,
-          "max": 0.0748
+          "n": 10,
+          "mean": 0.0522,
+          "std": 0.0197,
+          "ci_95": 0.0141,
+          "min": 0.0163,
+          "max": 0.079
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1888,
-          "std": 0.0184,
-          "ci_95": 0.0229,
+          "n": 10,
+          "mean": 0.2136,
+          "std": 0.0374,
+          "ci_95": 0.0267,
           "min": 0.1653,
-          "max": 0.208
+          "max": 0.272
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 1.83,
           "std": 0.0,
           "ci_95": 0.0,
@@ -4091,75 +4143,75 @@
           "max": 1.83
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0151,
-          "std": 0.0025,
-          "ci_95": 0.0031,
-          "min": 0.0129,
-          "max": 0.019
+          "n": 10,
+          "mean": 0.036,
+          "std": 0.0292,
+          "ci_95": 0.0209,
+          "min": 0.0135,
+          "max": 0.0978
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 495.786,
-          "std": 0.2761,
-          "ci_95": 0.3428,
-          "min": 495.49,
-          "max": 496.2
+          "n": 10,
+          "mean": 54.886,
+          "std": 0.0756,
+          "ci_95": 0.0541,
+          "min": 54.8,
+          "max": 55.05
         }
       },
       "B8": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.8228,
-          "std": 0.0312,
-          "ci_95": 0.0388,
-          "min": 0.7799,
+          "n": 10,
+          "mean": 0.81,
+          "std": 0.038,
+          "ci_95": 0.0272,
+          "min": 0.7293,
           "max": 0.8478
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3712,
-          "std": 0.0711,
-          "ci_95": 0.0883,
+          "n": 10,
+          "mean": 0.3925,
+          "std": 0.0794,
+          "ci_95": 0.0568,
           "min": 0.2636,
-          "max": 0.4569
+          "max": 0.5483
         },
         "f1": {
-          "n": 5,
-          "mean": 0.2285,
-          "std": 0.1542,
-          "ci_95": 0.1915,
+          "n": 10,
+          "mean": 0.278,
+          "std": 0.1526,
+          "ci_95": 0.1091,
           "min": 0.0444,
-          "max": 0.4186
+          "max": 0.5192
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0774,
-          "std": 0.01,
-          "ci_95": 0.0124,
+          "n": 10,
+          "mean": 0.0849,
+          "std": 0.0142,
+          "ci_95": 0.0101,
           "min": 0.063,
-          "max": 0.0875
+          "max": 0.1064
         },
         "ece": {
-          "n": 5,
-          "mean": 0.033,
-          "std": 0.0106,
-          "ci_95": 0.0131,
-          "min": 0.0247,
+          "n": 10,
+          "mean": 0.0322,
+          "std": 0.01,
+          "ci_95": 0.0071,
+          "min": 0.0218,
           "max": 0.0512
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.192,
-          "std": 0.0328,
-          "ci_95": 0.0407,
+          "n": 10,
+          "mean": 0.212,
+          "std": 0.0387,
+          "ci_95": 0.0277,
           "min": 0.1387,
-          "max": 0.2213
+          "max": 0.28
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 0.65,
           "std": 0.0,
           "ci_95": 0.0,
@@ -4167,151 +4219,151 @@
           "max": 0.65
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0179,
-          "std": 0.0037,
-          "ci_95": 0.0046,
-          "min": 0.0128,
-          "max": 0.0221
+          "n": 10,
+          "mean": 0.0275,
+          "std": 0.0185,
+          "ci_95": 0.0133,
+          "min": 0.013,
+          "max": 0.0708
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 495.766,
-          "std": 0.2724,
-          "ci_95": 0.3382,
-          "min": 495.48,
-          "max": 496.18
+          "n": 10,
+          "mean": 54.804,
+          "std": 0.0753,
+          "ci_95": 0.0539,
+          "min": 54.68,
+          "max": 54.87
         }
       },
       "B9": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.8066,
-          "std": 0.0285,
-          "ci_95": 0.0354,
-          "min": 0.7732,
+          "n": 10,
+          "mean": 0.7914,
+          "std": 0.032,
+          "ci_95": 0.0229,
+          "min": 0.7353,
           "max": 0.8428
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3301,
-          "std": 0.0477,
-          "ci_95": 0.0593,
-          "min": 0.2858,
-          "max": 0.3935
+          "n": 10,
+          "mean": 0.3398,
+          "std": 0.0605,
+          "ci_95": 0.0433,
+          "min": 0.2845,
+          "max": 0.4756
         },
         "f1": {
-          "n": 5,
-          "mean": 0.2422,
-          "std": 0.1044,
-          "ci_95": 0.1297,
-          "min": 0.0833,
-          "max": 0.3721
+          "n": 10,
+          "mean": 0.2271,
+          "std": 0.1361,
+          "ci_95": 0.0973,
+          "min": 0.0645,
+          "max": 0.4706
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0803,
-          "std": 0.0089,
-          "ci_95": 0.0111,
+          "n": 10,
+          "mean": 0.0893,
+          "std": 0.0139,
+          "ci_95": 0.01,
           "min": 0.0664,
-          "max": 0.0887
+          "max": 0.1087
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0319,
-          "std": 0.0084,
-          "ci_95": 0.0105,
-          "min": 0.0217,
-          "max": 0.0435
+          "n": 10,
+          "mean": 0.0315,
+          "std": 0.0113,
+          "ci_95": 0.0081,
+          "min": 0.0141,
+          "max": 0.0496
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.1947,
-          "std": 0.0278,
-          "ci_95": 0.0345,
+          "n": 10,
+          "mean": 0.2176,
+          "std": 0.0401,
+          "ci_95": 0.0287,
           "min": 0.1493,
-          "max": 0.216
+          "max": 0.288
         },
         "size_kb": {
-          "n": 5,
-          "mean": 6.17,
-          "std": 0.3286,
-          "ci_95": 0.4081,
+          "n": 10,
+          "mean": 6.11,
+          "std": 0.3162,
+          "ci_95": 0.2262,
           "min": 5.81,
           "max": 6.41
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0248,
-          "std": 0.0046,
-          "ci_95": 0.0057,
-          "min": 0.0204,
-          "max": 0.0326
+          "n": 10,
+          "mean": 0.0395,
+          "std": 0.0261,
+          "ci_95": 0.0187,
+          "min": 0.0182,
+          "max": 0.0968
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 495.364,
-          "std": 0.5651,
-          "ci_95": 0.7017,
-          "min": 494.96,
-          "max": 496.26
+          "n": 10,
+          "mean": 55.387,
+          "std": 0.1309,
+          "ci_95": 0.0936,
+          "min": 55.24,
+          "max": 55.56
         }
       },
       "P": {
-        "n_runs": 5,
-        "n_feasible": 5,
+        "n_runs": 10,
+        "n_feasible": 10,
         "roc_auc": {
-          "n": 5,
-          "mean": 0.8091,
-          "std": 0.0254,
-          "ci_95": 0.0315,
-          "min": 0.7732,
+          "n": 10,
+          "mean": 0.7949,
+          "std": 0.0313,
+          "ci_95": 0.0224,
+          "min": 0.7328,
           "max": 0.8391
         },
         "pr_auc": {
-          "n": 5,
-          "mean": 0.3365,
-          "std": 0.0506,
-          "ci_95": 0.0629,
-          "min": 0.2858,
-          "max": 0.4003
+          "n": 10,
+          "mean": 0.3461,
+          "std": 0.0457,
+          "ci_95": 0.0327,
+          "min": 0.2812,
+          "max": 0.4277
         },
         "f1": {
-          "n": 5,
-          "mean": 0.2572,
-          "std": 0.1395,
-          "ci_95": 0.1732,
-          "min": 0.0833,
-          "max": 0.3636
+          "n": 10,
+          "mean": 0.2475,
+          "std": 0.1354,
+          "ci_95": 0.0969,
+          "min": 0.0476,
+          "max": 0.3881
         },
         "brier_score": {
-          "n": 5,
-          "mean": 0.0805,
-          "std": 0.0089,
-          "ci_95": 0.011,
+          "n": 10,
+          "mean": 0.0893,
+          "std": 0.014,
+          "ci_95": 0.01,
           "min": 0.0668,
-          "max": 0.0882
+          "max": 0.1089
         },
         "ece": {
-          "n": 5,
-          "mean": 0.0349,
-          "std": 0.009,
-          "ci_95": 0.0112,
-          "min": 0.0277,
+          "n": 10,
+          "mean": 0.0342,
+          "std": 0.0088,
+          "ci_95": 0.0063,
+          "min": 0.0209,
           "max": 0.0483
         },
         "l_risk": {
-          "n": 5,
-          "mean": 0.2005,
-          "std": 0.0225,
-          "ci_95": 0.0279,
+          "n": 10,
+          "mean": 0.2171,
+          "std": 0.033,
+          "ci_95": 0.0236,
           "min": 0.1627,
-          "max": 0.216
+          "max": 0.2613
         },
         "size_kb": {
-          "n": 5,
+          "n": 10,
           "mean": 5.81,
           "std": 0.0,
           "ci_95": 0.0,
@@ -4319,20 +4371,20 @@
           "max": 5.81
         },
         "p95_latency_ms": {
-          "n": 5,
-          "mean": 0.0244,
-          "std": 0.0038,
-          "ci_95": 0.0047,
-          "min": 0.0212,
-          "max": 0.0306
+          "n": 10,
+          "mean": 0.047,
+          "std": 0.0263,
+          "ci_95": 0.0188,
+          "min": 0.024,
+          "max": 0.1116
         },
         "peak_memory_mb": {
-          "n": 5,
-          "mean": 495.364,
-          "std": 0.5651,
-          "ci_95": 0.7017,
-          "min": 494.96,
-          "max": 496.26
+          "n": 10,
+          "mean": 55.295,
+          "std": 0.119,
+          "ci_95": 0.0851,
+          "min": 55.12,
+          "max": 55.55
         }
       }
     }

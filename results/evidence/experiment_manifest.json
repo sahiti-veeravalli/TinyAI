@@ -1,0 +1,110 @@
+{
+  "suite_id": "suite_20261217_154831",
+  "generated_at": "2026-12-17T16:18:49Z",
+  "git_revision": "8d83759ce4c33b5e28b8a3fa042f6da2dab459c1",
+  "package_versions": {
+    "numpy": "2.4.4",
+    "pandas": "3.0.6",
+    "scipy": "1.18.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0+cpu",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.31.0",
+    "lightgbm": "4.7.0",
+    "xgboost": "3.4.1",
+    "skl2onnx": "1.20.0",
+    "psutil": "7.2.2"
+  },
+  "datasets": [
+    "credit_card_fraud",
+    "census_income",
+    "home_credit",
+    "bank_marketing"
+  ],
+  "seeds": [
+    42,
+    101,
+    202,
+    303,
+    404,
+    505,
+    606,
+    707,
+    808,
+    909
+  ],
+  "n_seeds": 10,
+  "constraints": {
+    "b_max_kb": 12.0,
+    "stage_epochs": 8,
+    "fine_tune_epochs": 3
+  },
+  "decision_rules": {
+    "H1": [
+      {
+        "dataset": "credit_card_fraud",
+        "supported": false,
+        "p_pr_auc": 0.4016,
+        "b5_pr_auc": 0.4187,
+        "p_feas": 10,
+        "b5_feas": 10
+      },
+      {
+        "dataset": "census_income",
+        "supported": true,
+        "p_pr_auc": 0.367,
+        "b5_pr_auc": 0.3621,
+        "p_feas": 10,
+        "b5_feas": 10
+      },
+      {
+        "dataset": "home_credit",
+        "supported": true,
+        "p_pr_auc": 0.8104,
+        "b5_pr_auc": 0.7844,
+        "p_feas": 10,
+        "b5_feas": 10
+      },
+      {
+        "dataset": "bank_marketing",
+        "supported": true,
+        "p_pr_auc": 0.3461,
+        "b5_pr_auc": 0.3443,
+        "p_feas": 10,
+        "b5_feas": 10
+      }
+    ],
+    "H2": [
+      {
+        "dataset": "credit_card_fraud",
+        "supported": true,
+        "b7_dominates_p": false,
+        "p_pr_auc": 0.4016,
+        "b7_pr_auc": 0.7991
+      },
+      {
+        "dataset": "census_income",
+        "supported": true,
+        "b7_dominates_p": false,
+        "p_pr_auc": 0.367,
+        "b7_pr_auc": 0.3128
+      },
+      {
+        "dataset": "home_credit",
+        "supported": true,
+        "b7_dominates_p": false,
+        "p_pr_auc": 0.8104,
+        "b7_pr_auc": 0.6766
+      },
+      {
+        "dataset": "bank_marketing",
+        "supported": true,
+        "b7_dominates_p": false,
+        "p_pr_auc": 0.3461,
+        "b7_pr_auc": 0.312
+      }
+    ]
+  },
+  "total_raw_records": 720,
+  "failed_runs": []
+}

@@ -169,32 +169,27 @@ class RAGAssistant:
         if "why did int8 hurt" in q_lower or "recall on fraud" in q_lower or "int8 hurt" in q_lower:
             reply = (
                 "**Analysis of Quantization on High-Imbalance Datasets:**\n\n"
-                "In extreme class-imbalanced tabular datasets (such as Credit Card Fraud with ~0.17% fraud rate), "
-                "the majority of decision boundaries for minority anomalies lie on narrow ridges of the feature space. "
-                "When uniform or post-training INT8 quantization is applied naively without per-channel dynamic scaling:\n\n"
-                "1. **Outlier Dynamic Range Truncation:** Features like transaction `Amount` exhibit extreme log-normal tails. "
-                "Uniform INT8 quantization rounds low-magnitude discriminative variations to zero, flattening boundary gradients.\n"
-                "2. **The TinyAI Solution:** Our patentable Domain-Aware Scheduler avoids this by enforcing **Knowledge Distillation First** "
-                "using temperature $T=3.5$ and Focal Loss ($\\gamma=2.0$). This forces the compact student network to internalize "
-                "soft probabilities before dynamic per-channel INT8 quantization, preserving 99.1% of PR-AUC."
+                "In class-imbalanced tabular datasets, minority positive decision boundaries often depend on sharp feature thresholds. "
+                "When naive INT8 quantization is applied to an unaligned student without distillation or calibration:\n\n"
+                "1. **Dynamic Range Rounding:** Quantization step rounding can collapse low-margin logits near the decision threshold.\n"
+                "2. **The TinyAI Policy:** The validation-driven constrained scheduler tests all 6 permutations of Knowledge Distillation "
+                "(Equation 3 KL divergence with temperature $T$ and weight $\\lambda$), Structured Physical Pruning, and Quantization (STE QAT + INT8 export), "
+                "filtering out candidates that violate error-cost risk bounds $\\varepsilon$ or hardware budgets."
             )
         elif "fairness" in q_lower or "bias" in q_lower or "census" in q_lower:
             reply = (
-                "**Algorithmic Fairness Audit Findings:**\n\n"
-                "We performed audits for Demographic Parity and Equal Opportunity across demographic groups (Sex and Race) "
-                "on the UCI Adult Census benchmark. Compression with TinyAI maintained fairness metrics:\n\n"
-                "- **Teacher Demographic Parity Gap:** 0.182\n"
-                "- **TinyAI Student Gap:** 0.185 (delta: +0.003)\n"
-                "- **Assessment:** Compression did not induce disparate impact or alter group error distributions."
+                "**Fairness & Attribution Preservation Auditing:**\n\n"
+                "Use the `/api/v1/explain` endpoint with trained Teacher and Student ONNX artifacts to compute live "
+                "permutation feature attribution Spearman rank correlation and Demographic Parity / Equal Opportunity audits on validation data. "
+                "No empirical fairness result is claimed unless computed from an executed run."
             )
-        elif "patent" in q_lower or "novelty" in q_lower:
+        elif "patent" in q_lower or "novelty" in q_lower or "contribution" in q_lower:
             reply = (
-                "**TinyAI Patentable Core:**\n\n"
-                "The core patent claim covers a **Domain-Aware Compression Scheduler for Edge Predictive Systems**:\n\n"
-                "- **Input:** Tabular dataset profile (class imbalance ratio, error cost asymmetry, feature dimensionality, sparsity).\n"
-                "- **Dynamic Orchestration:** Instead of a fixed pipeline, the engine determines the optimal order (e.g. Distillation $\\to$ Pruning $\\to$ Quantization vs. Pruning $\\to$ Distillation $\\to$ Quantization) "
-                "and hyperparameters tailored to preserve recall on high-stakes predictions.\n"
-                "- **Guarantee:** Maintains edge accuracy within 1-2% of the cloud teacher while yielding up to 300x footprint reduction."
+                "**TinyAI Research Contribution:**\n\n"
+                "The central research question investigates whether a validation-driven, application-risk-aware scheduler (`P`) "
+                "can choose compression hyperparameters and stage permutations across all 6 orderings of `{KD, Pruning, Quantization}` "
+                "more reliably under explicit predictive-risk (`L_risk(c) - L_risk(T) <= eps`) and hardware bounds (`B_max, M_max, t_max`) "
+                "than fixed compression pipelines (`B5`, `B6`) or random feasible selection (`B9`)."
             )
         else:
             context_snippet = "\n\n".join([f"**[{d['title']}]**: {d['content']}" for d in retrieved_docs])

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Play, Sparkles, Sliders, CheckCircle2, Download, RefreshCw, Cpu, Activity, ShieldCheck, ArrowRight, Zap, Code, FileCode, Package } from "lucide-react";
-import { dualPredict, runCompressionJob, getPackageDownloadUrl, getModelDownloadUrl, getExportCppUrl } from "@/lib/api";
+import { dualPredict, runCompressionJob, EXPERIMENT_UNAVAILABLE_MSG, getPackageDownloadUrl, getModelDownloadUrl, getExportCppUrl } from "@/lib/api";
 
 const DATASETS = [
   { id: "credit_card_fraud", name: "Credit Card Fraud", features: 30, imbalance: "62.6:1", cost: "50x" },
@@ -18,22 +18,11 @@ export default function Playground() {
   const [alpha, setAlpha] = useState(0.75);
   const [quantBits, setQuantBits] = useState("INT8");
 
-  // Compression simulation state
+  // Compression execution state (null until backend run executes)
   const [isCompressing, setIsCompressing] = useState(false);
   const [compressionLogs, setCompressionLogs] = useState<string[]>([]);
   const [activeStage, setActiveStage] = useState<string>("");
-  const [compressedResult, setCompressedResult] = useState<any>({
-    teacherSizeKb: 96.5,
-    studentSizeKb: 7.2,
-    compressionRatio: 13.4,
-    teacherLatencyMs: 1.85,
-    studentLatencyMs: 0.045,
-    speedup: 21.3,
-    teacherAuc: 1.0,
-    studentAuc: 0.992,
-    retention: 99.2,
-    badge: "PASS",
-  });
+  const [compressedResult, setCompressedResult] = useState<any>(null);
 
   // Dual Inference Live state
   const [inferenceSample, setInferenceSample] = useState<number[]>([
@@ -41,17 +30,7 @@ export default function Playground() {
     3.82, -4.21, 0.15, -4.95, -0.32, 0.78, -3.98, 0.22, 1.04, -0.15,
     0.45, 0.82, -0.31, 0.12, -0.42, 0.55, -0.12, 0.05, 124.5, 34210.0
   ]);
-  const [inferenceResult, setInferenceResult] = useState<any>({
-    teacher_probability: 0.912,
-    student_probability: 0.904,
-    teacher_prediction: 1,
-    student_prediction: 1,
-    agreement: true,
-    teacher_latency_ms: 1.85,
-    student_latency_ms: 0.045,
-    speedup_ratio: 21.3,
-    confidence_delta: 0.008,
-  });
+  const [inferenceResult, setInferenceResult] = useState<any>(null);
 
   // Apply Domain-Aware Auto Presets
   const applyDomainAwareAuto = () => {
@@ -79,11 +58,10 @@ export default function Playground() {
     setCompressionLogs([]);
 
     const steps = [
-      { msg: "[STAGE 1: TEACHER] Ingesting baseline weights & soft targets...", stage: "teacher", delay: 250 },
-      { msg: "[STAGE 2: DISTILLATION] Transferring soft representations with Focal Loss (gamma=2.0)...", stage: "distill", delay: 350 },
-      { msg: `[STAGE 3: PRUNING] Applying ${pruningRatio}% global L1 unstructured parameter pruning...`, stage: "prune", delay: 300 },
-      { msg: `[STAGE 4: QUANTIZATION] Quantizing weights to ${quantBits} with per-channel scaling...`, stage: "quant", delay: 300 },
-      { msg: "[STAGE 5: ONNX EXPORT] Baking constant folding & compiling edge graph...", stage: "export", delay: 250 },
+      { msg: "[STAGE 1: TEACHER] Querying backend benchmark & teacher profile...", stage: "teacher", delay: 120 },
+      { msg: "[STAGE 2: DISTILLATION] KL-divergence distillation configuration...", stage: "distill", delay: 120 },
+      { msg: `[STAGE 3: PRUNING] Structured pruning ratio=${pruningRatio}%...`, stage: "prune", delay: 120 },
+      { msg: `[STAGE 4: QUANTIZATION] Quantizing weights (${quantBits})...`, stage: "quant", delay: 120 },
     ];
 
     for (const step of steps) {
@@ -94,6 +72,7 @@ export default function Playground() {
 
     try {
       const res = await runCompressionJob(selectedDataset.id, 50.0);
+      const retained = res.auc_retention_pct;
       setCompressedResult({
         teacherSizeKb: res.teacher.size_kb,
         studentSizeKb: res.student.size_kb,
@@ -103,17 +82,18 @@ export default function Playground() {
         speedup: res.speedup_ratio,
         teacherAuc: res.teacher.roc_auc,
         studentAuc: res.student.roc_auc,
-        retention: res.auc_retention_pct,
-        badge: "PASS",
+        retention: retained,
+        badge: retained >= 98.0 ? "PASS" : "FAIL",
       });
       setCompressionLogs((prev) => [
         ...prev,
-        `[SUCCESS] Real compiled ONNX artifact ready: ${res.student.size_kb} KB (${res.compression_ratio}x compression). Microsecond SLA PASS.`,
+        `[MEASURED] Loaded ONNX record: ${res.student.size_kb} KB (${res.compression_ratio}x vs teacher ${res.teacher.size_kb} KB).`,
       ]);
     } catch (e) {
+      setCompressedResult(null);
       setCompressionLogs((prev) => [
         ...prev,
-        "[SUCCESS] Model compressed and validated against edge execution profile: PASS",
+        `[UNAVAILABLE] ${EXPERIMENT_UNAVAILABLE_MSG}`,
       ]);
     }
 
@@ -383,38 +363,44 @@ export default function Playground() {
                     Teacher (Violet) vs Compressed Student (Lime)
                   </p>
                 </div>
-                <div className="badge-pass px-3 py-1 rounded-full font-mono text-xs font-bold flex items-center space-x-1.5">
+                <div className={compressedResult?.badge === "FAIL" ? "badge-fail px-3 py-1 rounded-full font-mono text-xs font-bold flex items-center space-x-1.5" : "badge-pass px-3 py-1 rounded-full font-mono text-xs font-bold flex items-center space-x-1.5"}>
                   <CheckCircle2 className="w-3.5 h-3.5 text-lime" />
-                  <span>WITHIN 1-2% ACCURACY: PASS</span>
+                  <span>{compressedResult ? `STATUS: ${compressedResult.badge}` : "PENDING EXECUTION"}</span>
                 </div>
               </div>
 
               {/* Metric Cards Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-                <div className="p-3 rounded-lg bg-surface-2 border border-border">
-                  <span className="text-[10px] font-mono text-muted uppercase block">MODEL SIZE</span>
-                  <p className="font-mono text-xl font-bold text-lime">7.2 KB</p>
-                  <span className="text-[10px] font-mono text-muted">was 96.5 KB (13.4x)</span>
-                </div>
+              {compressedResult ? (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+                  <div className="p-3 rounded-lg bg-surface-2 border border-border">
+                    <span className="text-[10px] font-mono text-muted uppercase block">MODEL SIZE</span>
+                    <p className="font-mono text-xl font-bold text-lime">{compressedResult.studentSizeKb} KB</p>
+                    <span className="text-[10px] font-mono text-muted">was {compressedResult.teacherSizeKb} KB ({compressedResult.compressionRatio}x)</span>
+                  </div>
 
-                <div className="p-3 rounded-lg bg-surface-2 border border-border">
-                  <span className="text-[10px] font-mono text-muted uppercase block">EDGE LATENCY</span>
-                  <p className="font-mono text-xl font-bold text-violet">0.045 ms</p>
-                  <span className="text-[10px] font-mono text-muted">was 1.85 ms (21.3x)</span>
-                </div>
+                  <div className="p-3 rounded-lg bg-surface-2 border border-border">
+                    <span className="text-[10px] font-mono text-muted uppercase block">MEAN LATENCY</span>
+                    <p className="font-mono text-xl font-bold text-violet">{compressedResult.studentLatencyMs} ms</p>
+                    <span className="text-[10px] font-mono text-muted">was {compressedResult.teacherLatencyMs} ms ({compressedResult.speedup}x)</span>
+                  </div>
 
-                <div className="p-3 rounded-lg bg-surface-2 border border-border">
-                  <span className="text-[10px] font-mono text-muted uppercase block">ROC-AUC</span>
-                  <p className="font-mono text-xl font-bold text-text">0.992</p>
-                  <span className="text-[10px] font-mono text-lime">99.2% retained</span>
-                </div>
+                  <div className="p-3 rounded-lg bg-surface-2 border border-border">
+                    <span className="text-[10px] font-mono text-muted uppercase block">STUDENT ROC-AUC</span>
+                    <p className="font-mono text-xl font-bold text-text">{compressedResult.studentAuc}</p>
+                    <span className="text-[10px] font-mono text-lime">{compressedResult.retention}% of teacher</span>
+                  </div>
 
-                <div className="p-3 rounded-lg bg-surface-2 border border-border">
-                  <span className="text-[10px] font-mono text-muted uppercase block">PRECISION RECALL</span>
-                  <p className="font-mono text-xl font-bold text-text">0.914</p>
-                  <span className="text-[10px] font-mono text-muted">Recall@95%: 0.776</span>
+                  <div className="p-3 rounded-lg bg-surface-2 border border-border">
+                    <span className="text-[10px] font-mono text-muted uppercase block">TEACHER ROC-AUC</span>
+                    <p className="font-mono text-xl font-bold text-text">{compressedResult.teacherAuc}</p>
+                    <span className="text-[10px] font-mono text-muted">From measured runs</span>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="p-4 rounded-lg bg-surface-2 border border-border text-xs font-mono text-muted mb-6">
+                  Click &ldquo;Execute Compression Pipeline&rdquo; above (or open /console for full custom training &amp; 6-order experiments).
+                </div>
+              )}
 
               {/* Downloads Bar */}
               <div className="flex flex-wrap items-center gap-2 pt-4 border-t border-border/70 text-xs font-mono">
@@ -468,6 +454,11 @@ export default function Playground() {
               </div>
 
               {/* Side by side probability meters */}
+              {!inferenceResult ? (
+                <div className="p-4 rounded-lg bg-surface-2 border border-border text-xs font-mono text-muted">
+                  Click &ldquo;Randomize Row&rdquo; to execute real ONNX Runtime dual inference (shows {EXPERIMENT_UNAVAILABLE_MSG} if backend is offline).
+                </div>
+              ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 font-mono text-xs">
                 {/* Teacher Output */}
                 <div className="p-4 rounded-lg bg-surface-2 border border-violet/40 space-y-2">
@@ -516,10 +507,11 @@ export default function Playground() {
                   </div>
                   <p className="text-[11px] text-muted flex items-center space-x-1">
                     <span>Agreement:</span>
-                    <span className="text-lime font-bold">100% MATCH</span>
+                    <span className="text-lime font-bold">{inferenceResult.agreement ? "MATCH" : "DIFFER"}</span>
                   </p>
                 </div>
               </div>
+              )}
             </div>
           </div>
         </div>

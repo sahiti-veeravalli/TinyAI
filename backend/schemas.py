@@ -252,7 +252,7 @@ class RunOptimizationRequest(BaseModel):
     model_type: Optional[str] = "mlp_resnet"
     pipeline_order: Optional[List[str]] = Field(default=["distillation", "pruning", "quantization"])
     pruning_ratio: float = 0.35
-    pruning_type: str = "unstructured_magnitude"
+    pruning_type: str = "structured_neurons"
     distillation_temperature: float = 3.5
     distillation_alpha: float = 0.75
     quantization_bits: int = 8

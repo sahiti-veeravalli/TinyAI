@@ -2,28 +2,24 @@
 
 import React, { useState } from "react";
 import { Activity, AlertTriangle, CheckCircle2, RefreshCw, Zap } from "lucide-react";
-import { simulateDrift } from "@/lib/api";
+import { simulateDrift, EXPERIMENT_UNAVAILABLE_MSG } from "@/lib/api";
 
 export default function DriftMonitor() {
   const [driftSeverity, setDriftSeverity] = useState(0.25);
   const [isSimulating, setIsSimulating] = useState(false);
-  const [driftReport, setDriftReport] = useState<any>({
-    max_psi: 0.18,
-    overall_status: "MODERATE DRIFT",
-    recompression_required: false,
-    recommendation: "Edge pipeline within acceptable operating tolerances.",
-    features: [
-      { feature: "Time_Interval", psi: 0.18, ks_statistic: 0.14, p_value: 0.021, status: "MODERATE" },
-      { feature: "Transaction_Amount", psi: 0.12, ks_statistic: 0.09, p_value: 0.084, status: "MODERATE" },
-      { feature: "V14_Component", psi: 0.04, ks_statistic: 0.03, p_value: 0.52, status: "STABLE" },
-      { feature: "V4_Component", psi: 0.03, ks_statistic: 0.02, p_value: 0.74, status: "STABLE" },
-    ],
-  });
+  const [driftReport, setDriftReport] = useState<any>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSimulate = async () => {
     setIsSimulating(true);
+    setErrorMsg(null);
     const report = await simulateDrift("credit_card_fraud", driftSeverity);
-    setDriftReport(report);
+    if (report) {
+      setDriftReport(report);
+    } else {
+      setDriftReport(null);
+      setErrorMsg(EXPERIMENT_UNAVAILABLE_MSG);
+    }
     setIsSimulating(false);
   };
 
@@ -95,6 +91,12 @@ export default function DriftMonitor() {
 
           {/* Right: Drift Test Results Table */}
           <div className="lg:col-span-7 glass-card p-6 space-y-5">
+            {!driftReport ? (
+              <div className="p-6 text-center text-xs font-mono text-muted">
+                {errorMsg || 'Click "Inject Shift & Run PSI / KS-Test" to compute live PSI and Kolmogorov-Smirnov statistics.'}
+              </div>
+            ) : (
+            <>
             <div className="flex items-center justify-between pb-3 border-b border-border/80">
               <div>
                 <h4 className="font-display font-bold text-base text-text">
@@ -165,6 +167,8 @@ export default function DriftMonitor() {
                   Trigger Recompression
                 </a>
               </div>
+            )}
+            </>
             )}
           </div>
         </div>

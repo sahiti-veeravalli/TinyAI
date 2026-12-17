@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import {
   getRpiScriptDownloadUrl,
+  researchFetchEvidenceManifest,
   researchFetchHistory,
   researchFetchMultiseedResults,
   researchFetchSession,
@@ -51,6 +52,8 @@ type SectionId =
   | "adaptive_scheduler"
   | "model_comparison"
   | "deployment_benchmarking"
+  | "ablation_statistics"
+  | "evidence_centre"
   | "experiment_history";
 
 const SECTIONS: { id: SectionId; num: string; label: string; icon: any }[] = [
@@ -61,7 +64,9 @@ const SECTIONS: { id: SectionId; num: string; label: string; icon: any }[] = [
   { id: "adaptive_scheduler", num: "05", label: "Adaptive Scheduler", icon: Sliders },
   { id: "model_comparison", num: "06", label: "Model Comparison", icon: BarChart3 },
   { id: "deployment_benchmarking", num: "07", label: "Deployment & Benchmarking", icon: Cpu },
-  { id: "experiment_history", num: "08", label: "Experiment History", icon: History },
+  { id: "ablation_statistics", num: "08", label: "Ablations & Statistics", icon: ShieldCheck },
+  { id: "evidence_centre", num: "09", label: "Research Evidence Centre", icon: Package },
+  { id: "experiment_history", num: "10", label: "Experiment History", icon: History },
 ];
 
 const BENCHMARK_DATASETS = [
@@ -90,6 +95,7 @@ export default function ConsolePage() {
   const [session, setSession] = useState<any>(null);
   const [historyList, setHistoryList] = useState<any[]>([]);
   const [multiseedData, setMultiseedData] = useState<any>(null);
+  const [evidenceManifest, setEvidenceManifest] = useState<any>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -149,6 +155,9 @@ export default function ConsolePage() {
     refreshHistory();
     researchFetchMultiseedResults().then((res) => {
       if (res?.available) setMultiseedData(res.data);
+    });
+    researchFetchEvidenceManifest().then((res) => {
+      if (res?.available) setEvidenceManifest(res);
     });
   }, []);
 
@@ -772,14 +781,31 @@ export default function ConsolePage() {
                 </div>
 
                 {session?.dataset && (
-                  <div className="p-4 rounded-lg bg-surface-2 border border-border text-xs font-mono grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div>Train Rows: <strong className="text-lime">{session.dataset.n_train}</strong></div>
-                    <div>Val Rows: <strong className="text-lime">{session.dataset.n_val}</strong></div>
-                    <div>Test Rows: <strong className="text-lime">{session.dataset.n_test}</strong></div>
-                    <div>Imbalance: <strong className="text-text">{session.dataset.profile.imbalance_ratio}:1</strong></div>
-                    <div className="col-span-2 sm:col-span-4 text-muted">
+                  <div className="p-4 rounded-lg bg-surface-2 border border-border text-xs font-mono space-y-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div>Train Rows: <strong className="text-lime">{session.dataset.n_train}</strong></div>
+                      <div>Val Rows: <strong className="text-lime">{session.dataset.n_val}</strong></div>
+                      <div>Test Rows: <strong className="text-lime">{session.dataset.n_test}</strong></div>
+                      <div>Imbalance: <strong className="text-text">{session.dataset.profile.imbalance_ratio}:1</strong></div>
+                    </div>
+                    <div className="text-muted">
                       Source: {session.dataset.metadata?.data_source} · Split: {session.dataset.metadata?.split_strategy} · Leakage-Free: {String(session.dataset.metadata?.leakage_free)}
                     </div>
+                    {session.dataset.provenance && (
+                      <div className="p-3 rounded bg-surface border border-border/80 space-y-1 text-[11px]">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={`px-2 py-0.5 rounded font-bold ${session.dataset.provenance.is_synthetic ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "bg-lime/20 text-lime border border-lime/40"}`}>
+                            {session.dataset.provenance.is_synthetic ? "SYNTHETIC / PROCEDURAL DATA (UNVERIFIED PUBLIC CSV)" : "REAL DATASET VERIFIED"}
+                          </span>
+                          <span className="text-muted">License: {session.dataset.provenance.license}</span>
+                          <span className="text-muted">Duplicates Dropped: {session.dataset.provenance.duplicate_rows_dropped ?? 0}</span>
+                          <span className="text-muted">Missing Cells: {session.dataset.provenance.missing_cells_total ?? 0}</span>
+                        </div>
+                        <div className="text-muted break-all">
+                          Citation: {session.dataset.provenance.source_citation} · Checksum: {String(session.dataset.provenance.dataset_checksum_sha256 || "").slice(0, 16)}... · Split SHA: {String(session.dataset.provenance.split_indices_sha256 || "").slice(0, 16)}...
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -1476,11 +1502,211 @@ export default function ConsolePage() {
             </div>
           )}
 
-          {/* 8. EXPERIMENT HISTORY */}
+          {/* 8. ABLATIONS & STATISTICAL ANALYSIS */}
+          {activeSection === "ablation_statistics" && (
+            <div className="space-y-5">
+              <div className="glass-card p-6 space-y-4">
+                <h2 className="font-display text-xl font-bold">
+                  08. Ablation Studies &amp; Statistical Analysis
+                </h2>
+                {!multiseedData ? (
+                  <p className="text-xs font-mono text-muted">
+                    EXPERIMENT UNAVAILABLE — NO VERIFIED RESULT. Run `python scripts/generate_benchmarks.py` to generate multi-seed ablation and statistical tables.
+                  </p>
+                ) : (
+                  <div className="space-y-6">
+                    <div>
+                      <h3 className="text-xs font-mono uppercase text-lime mb-2">
+                        Paired Wilcoxon Signed-Rank Tests with Holm-Bonferroni Correction ({multiseedData.seeds?.length} paired seeds)
+                      </h3>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-[11px] font-mono border border-border">
+                          <thead className="bg-surface-2 text-muted">
+                            <tr>
+                              <th className="p-2">Comparison</th>
+                              <th className="p-2">Dataset</th>
+                              <th className="p-2">Pairs</th>
+                              <th className="p-2">Mean Diff</th>
+                              <th className="p-2">W/T/L</th>
+                              <th className="p-2">Effect d</th>
+                              <th className="p-2">p-value</th>
+                              <th className="p-2">Holm p-value</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-border">
+                            {Object.entries(multiseedData.statistical_tests || {}).map(([compName, dsMap]: [string, any]) =>
+                              Object.entries(dsMap || {}).map(([ds, st]: [string, any]) => (
+                                <tr key={`${compName}_${ds}`}>
+                                  <td className="p-2 text-lime">{compName}</td>
+                                  <td className="p-2">{ds}</td>
+                                  <td className="p-2">{st.n_pairs}</td>
+                                  <td className="p-2">{st.mean_diff}</td>
+                                  <td className="p-2">{st.wins}/{st.ties}/{st.losses}</td>
+                                  <td className="p-2">{st.effect_size_paired_d}</td>
+                                  <td className="p-2">{st.p_value}</td>
+                                  <td className="p-2">{st.p_value_holm}</td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    {multiseedData.extra_ablations?.scheduler_ablation && (
+                      <div>
+                        <h3 className="text-xs font-mono uppercase text-lime mb-2">
+                          Ablation F — Scheduler Term &amp; Descriptor Ablation
+                        </h3>
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left text-[11px] font-mono border border-border">
+                            <thead className="bg-surface-2 text-muted">
+                              <tr>
+                                <th className="p-2">Dataset</th>
+                                <th className="p-2">Variant</th>
+                                <th className="p-2">Feasible</th>
+                                <th className="p-2">Test ROC-AUC</th>
+                                <th className="p-2">Test PR-AUC</th>
+                                <th className="p-2">Test L_risk</th>
+                                <th className="p-2">Size (KB)</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-border">
+                              {multiseedData.extra_ablations.scheduler_ablation.map((row: any, idx: number) => (
+                                <tr key={idx}>
+                                  <td className="p-2">{row.dataset_id}</td>
+                                  <td className="p-2 text-text">{row.variant}</td>
+                                  <td className="p-2">{row.n_feasible}</td>
+                                  <td className="p-2">{row.test_roc_auc ?? "—"}</td>
+                                  <td className="p-2 text-lime">{row.test_pr_auc ?? "—"}</td>
+                                  <td className="p-2">{row.test_l_risk ?? "—"}</td>
+                                  <td className="p-2">{row.size_kb ?? "—"}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+
+                    {multiseedData.extra_ablations?.runtime_sensitivity && (
+                      <div>
+                        <h3 className="text-xs font-mono uppercase text-lime mb-2">
+                          Ablation E — Runtime Sensitivity (FP32 vs Dynamic/Static INT8 + Operator Coverage)
+                        </h3>
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left text-[11px] font-mono border border-border">
+                            <thead className="bg-surface-2 text-muted">
+                              <tr>
+                                <th className="p-2">Dataset</th>
+                                <th className="p-2">Runtime Artifact</th>
+                                <th className="p-2">PR-AUC</th>
+                                <th className="p-2">Size (KB)</th>
+                                <th className="p-2">p95 (ms)</th>
+                                <th className="p-2">INT8 Ops</th>
+                                <th className="p-2">FP Fallback Ops</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-border">
+                              {multiseedData.extra_ablations.runtime_sensitivity.map((row: any, idx: number) => (
+                                <tr key={idx}>
+                                  <td className="p-2">{row.dataset_id}</td>
+                                  <td className="p-2 text-text">{row.variant}</td>
+                                  <td className="p-2 text-lime">{row.pr_auc}</td>
+                                  <td className="p-2">{row.size_kb}</td>
+                                  <td className="p-2">{row.p95_latency_ms}</td>
+                                  <td className="p-2">{row.int8_ops}</td>
+                                  <td className="p-2">{JSON.stringify(row.fp_fallback_ops)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 9. RESEARCH EVIDENCE CENTRE */}
+          {activeSection === "evidence_centre" && (
+            <div className="space-y-5">
+              <div className="glass-card p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-xl font-bold">
+                      09. Research Evidence Centre
+                    </h2>
+                    <p className="text-xs text-muted mt-1">
+                      Auditable tables, raw JSONL logs, checksums, provenance manifests, and PNG figures generated strictly from measured runs.
+                    </p>
+                  </div>
+                  {evidenceManifest?.bundle_available && (
+                    <a
+                      href={resolveApiUrl(evidenceManifest.bundle_url)}
+                      download
+                      className="px-4 py-2 rounded-lg bg-lime text-black font-mono text-xs font-bold flex items-center space-x-1.5"
+                    >
+                      <Package className="w-4 h-4" />
+                      <span>Download Complete research_evidence_bundle.zip</span>
+                    </a>
+                  )}
+                </div>
+
+                {!evidenceManifest?.available ? (
+                  <p className="text-xs font-mono text-muted">
+                    EXPERIMENT UNAVAILABLE — NO VERIFIED RESULT. Run `python scripts/generate_benchmarks.py` to generate the Research Evidence Centre artifacts.
+                  </p>
+                ) : (
+                  <div className="space-y-5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs font-mono">
+                      {(evidenceManifest.files || []).map((f: any) => (
+                        <a
+                          key={f.name}
+                          href={resolveApiUrl(f.download_url)}
+                          download
+                          className="p-3 rounded bg-surface-2 border border-border hover:border-lime flex items-center justify-between"
+                        >
+                          <div>
+                            <div className="text-text font-bold">{f.name}</div>
+                            <div className="text-[10px] text-muted">SHA-256: {f.sha256.slice(0, 16)}… · {(f.size_bytes / 1024).toFixed(1)} KB</div>
+                          </div>
+                          <Download className="w-4 h-4 text-lime shrink-0" />
+                        </a>
+                      ))}
+                    </div>
+
+                    {evidenceManifest.figures?.length > 0 && (
+                      <div className="space-y-3">
+                        <h3 className="text-xs font-mono uppercase text-lime">
+                          Auto-Generated Paper Figures ({evidenceManifest.figures.length})
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {evidenceManifest.figures.map((fig: any) => (
+                            <div key={fig.name} className="p-3 rounded bg-surface-2 border border-border space-y-2">
+                              <div className="text-[11px] font-mono text-text flex items-center justify-between">
+                                <span className="truncate">{fig.name}</span>
+                                <a href={resolveApiUrl(fig.url)} download className="text-lime underline ml-2">PNG</a>
+                              </div>
+                              <img src={resolveApiUrl(fig.url)} alt={fig.name} className="w-full rounded border border-border" />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 10. EXPERIMENT HISTORY */}
           {activeSection === "experiment_history" && (
             <div className="glass-card p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="font-display text-xl font-bold">08. Persisted Experiment History</h2>
+                <h2 className="font-display text-xl font-bold">10. Persisted Experiment History</h2>
                 <button
                   onClick={refreshHistory}
                   className="px-3 py-1.5 rounded bg-surface-2 border border-border text-xs font-mono hover:border-lime"

@@ -159,7 +159,9 @@ def test_scheduler_explicit_infeasibility_and_feasible_selection(tmp_path):
         y_val=bundle.y_val,
         teacher_train_logits=t_logits,
         teacher_val_l_risk=t_risk,
-        constraints=SchedulerConstraints(b_max_kb=20.0, t_max_ms=10.0, cost_fn=5.0, cost_fp=1.0, epsilon=2.0),
+        constraints=SchedulerConstraints(
+            b_max_kb=20.0, m_max_mb=2048.0, t_max_ms=10.0, cost_fn=5.0, cost_fp=1.0, epsilon=2.0
+        ),
         output_dir=str(tmp_path / "feas"),
         candidate_grid=grid,
         stage_epochs=2,

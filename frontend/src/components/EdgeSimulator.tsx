@@ -37,13 +37,13 @@ export default function EdgeSimulator() {
         {/* Header */}
         <div className="max-w-3xl mb-12">
           <p className="text-xs font-mono uppercase text-violet tracking-wider mb-2">
-            // 05 EDGE HARDWARE SIMULATOR_
+            // 05 ILLUSTRATIVE BUDGET CALCULATOR (NOT PHYSICAL MEASUREMENT)_
           </p>
           <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-text tracking-tight">
-            Will It Run On Your Edge Target?
+            Illustrative Hardware Budget Check
           </h2>
           <p className="text-muted mt-3 text-base sm:text-lg">
-            Verify whether model variants fit tight SRAM ceilings and strict latency budgets across embedded processors, microcontrollers, and point-of-sale systems.
+            Illustrative footprint and scaling calculator against reference device ceilings. For actual measured CPU/ARM profiling, use Section 07 in the Research Workbench (`/console`).
           </p>
         </div>
 

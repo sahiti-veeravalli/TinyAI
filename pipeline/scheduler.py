@@ -276,7 +276,11 @@ class ValidationDrivenScheduler:
             val_pr = float(average_precision_score(y_val, val_probs_clip)) if len(np.unique(y_val)) > 1 else 0.0
 
             lat_stats = QuantizationEngine.measure_onnx_latency(
-                eff_path, dummy_sample, n_warmup=n_latency_warmup, n_iterations=n_latency_iters
+                eff_path,
+                dummy_sample,
+                n_warmup=n_latency_warmup,
+                n_iterations=n_latency_iters,
+                measure_fresh_rss=True,
             )
             t50_ms = float(lat_stats["p50_ms"])
             t95_ms = float(lat_stats["p95_ms"])

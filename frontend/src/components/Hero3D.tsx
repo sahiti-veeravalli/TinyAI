@@ -232,26 +232,31 @@ export default function Hero3D() {
               <span className="text-lime font-mono font-bold">1–2%</span> of the uncompressed cloud model.
             </p>
 
-            {/* Real Measured Metric Counters */}
-            <div className="grid grid-cols-3 gap-4 pt-4 border-y border-border/80 py-4 max-w-xl">
-              <div>
-                <p className="text-[11px] font-mono uppercase text-muted">// FOOTPRINT REDUCTION</p>
-                <p className="text-3xl font-mono font-bold text-lime">13.4x</p>
-                <p className="text-xs text-muted">96.5 KB → 7.2 KB</p>
-              </div>
-              <div>
-                <p className="text-[11px] font-mono uppercase text-muted">// EDGE SPEEDUP</p>
-                <p className="text-3xl font-mono font-bold text-violet">21.3x</p>
-                <p className="text-xs text-muted">24.5 ms → 1.15 ms</p>
-              </div>
-              <div>
-                <p className="text-[11px] font-mono uppercase text-muted">// ACCURACY RETAINED</p>
-                <p className="text-3xl font-mono font-bold text-text">99.2%</p>
-                <div className="inline-flex items-center space-x-1 text-[11px] text-lime font-mono">
-                  <CheckCircle2 className="w-3 h-3 text-lime" />
-                  <span>PASS GATE</span>
+            {/* Illustrative Pipeline Target Visual (See Benchmarks & Console for actual measured runs) */}
+            <div className="space-y-1.5 max-w-xl">
+              <div className="grid grid-cols-3 gap-4 pt-4 border-y border-border/80 py-4">
+                <div>
+                  <p className="text-[11px] font-mono uppercase text-muted">// PIPELINE STAGES</p>
+                  <p className="text-2xl sm:text-3xl font-mono font-bold text-lime">6 Orders</p>
+                  <p className="text-xs text-muted">KD × Pruning × INT8</p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-mono uppercase text-muted">// BASELINES</p>
+                  <p className="text-2xl sm:text-3xl font-mono font-bold text-violet">B0–B9 + P</p>
+                  <p className="text-xs text-muted">Paired Multi-Seed</p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-mono uppercase text-muted">// CONSTRAINTS</p>
+                  <p className="text-2xl sm:text-3xl font-mono font-bold text-text">Risk + HW</p>
+                  <div className="inline-flex items-center space-x-1 text-[11px] text-lime font-mono">
+                    <CheckCircle2 className="w-3 h-3 text-lime" />
+                    <span>VALIDATION GATE</span>
+                  </div>
                 </div>
               </div>
+              <p className="text-[10px] font-mono text-muted">
+                Illustrative canvas animation only. Inspect the Research Benchmarks &amp; Evidence Centre for measured artifacts.
+              </p>
             </div>
 
             {/* CTAs */}

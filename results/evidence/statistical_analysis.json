@@ -1,0 +1,424 @@
+{
+  "suite_id": "suite_20261217_154831",
+  "n_seeds": 10,
+  "seeds": [
+    42,
+    101,
+    202,
+    303,
+    404,
+    505,
+    606,
+    707,
+    808,
+    909
+  ],
+  "wilcoxon_holm": {
+    "P_vs_B5_pr_auc": {
+      "credit_card_fraud": {
+        "n_pairs": 10,
+        "statistic": 22.0,
+        "p_value": 0.625,
+        "effect_size_paired_d": -0.165,
+        "mean_diff": -0.0171,
+        "wins": 4,
+        "ties": 0,
+        "losses": 6,
+        "note": "standard",
+        "p_value_holm": 1.0,
+        "significant_holm_0_05": false
+      },
+      "census_income": {
+        "n_pairs": 10,
+        "statistic": 13.0,
+        "p_value": 0.160156,
+        "effect_size_paired_d": 0.4352,
+        "mean_diff": 0.0049,
+        "wins": 8,
+        "ties": 0,
+        "losses": 2,
+        "note": "standard",
+        "p_value_holm": 0.480469,
+        "significant_holm_0_05": false
+      },
+      "home_credit": {
+        "n_pairs": 10,
+        "statistic": 11.0,
+        "p_value": 0.105469,
+        "effect_size_paired_d": 0.7464,
+        "mean_diff": 0.026,
+        "wins": 6,
+        "ties": 0,
+        "losses": 4,
+        "note": "standard",
+        "p_value_holm": 0.421875,
+        "significant_holm_0_05": false
+      },
+      "bank_marketing": {
+        "n_pairs": 10,
+        "statistic": 26.0,
+        "p_value": 0.921875,
+        "effect_size_paired_d": 0.0795,
+        "mean_diff": 0.0018,
+        "wins": 3,
+        "ties": 0,
+        "losses": 7,
+        "note": "standard",
+        "p_value_holm": 1.0,
+        "significant_holm_0_05": false
+      }
+    },
+    "P_vs_B7_pr_auc": {
+      "credit_card_fraud": {
+        "n_pairs": 10,
+        "statistic": 2.0,
+        "p_value": 0.005859,
+        "effect_size_paired_d": -1.3239,
+        "mean_diff": -0.3975,
+        "wins": 1,
+        "ties": 0,
+        "losses": 9,
+        "note": "standard",
+        "p_value_holm": 0.017578,
+        "significant_holm_0_05": true
+      },
+      "census_income": {
+        "n_pairs": 10,
+        "statistic": 2.0,
+        "p_value": 0.005859,
+        "effect_size_paired_d": 0.9916,
+        "mean_diff": 0.0542,
+        "wins": 9,
+        "ties": 0,
+        "losses": 1,
+        "note": "standard",
+        "p_value_holm": 0.017578,
+        "significant_holm_0_05": true
+      },
+      "home_credit": {
+        "n_pairs": 10,
+        "statistic": 1.0,
+        "p_value": 0.003906,
+        "effect_size_paired_d": 1.3151,
+        "mean_diff": 0.1338,
+        "wins": 9,
+        "ties": 0,
+        "losses": 1,
+        "note": "standard",
+        "p_value_holm": 0.015625,
+        "significant_holm_0_05": true
+      },
+      "bank_marketing": {
+        "n_pairs": 10,
+        "statistic": 15.0,
+        "p_value": 0.220703,
+        "effect_size_paired_d": 0.4046,
+        "mean_diff": 0.034,
+        "wins": 7,
+        "ties": 0,
+        "losses": 3,
+        "note": "standard",
+        "p_value_holm": 0.220703,
+        "significant_holm_0_05": false
+      }
+    },
+    "P_vs_B9_pr_auc": {
+      "credit_card_fraud": {
+        "n_pairs": 10,
+        "statistic": 16.0,
+        "p_value": 0.84375,
+        "effect_size_paired_d": 0.0887,
+        "mean_diff": 0.0085,
+        "wins": 4,
+        "ties": 2,
+        "losses": 4,
+        "note": "standard",
+        "p_value_holm": 0.84375,
+        "significant_holm_0_05": false
+      },
+      "census_income": {
+        "n_pairs": 10,
+        "statistic": 6.0,
+        "p_value": 0.109375,
+        "effect_size_paired_d": 0.7375,
+        "mean_diff": 0.0087,
+        "wins": 5,
+        "ties": 2,
+        "losses": 3,
+        "note": "standard",
+        "p_value_holm": 0.328125,
+        "significant_holm_0_05": false
+      },
+      "home_credit": {
+        "n_pairs": 10,
+        "statistic": 1.0,
+        "p_value": 0.003906,
+        "effect_size_paired_d": 0.8788,
+        "mean_diff": 0.0494,
+        "wins": 9,
+        "ties": 0,
+        "losses": 1,
+        "note": "standard",
+        "p_value_holm": 0.015625,
+        "significant_holm_0_05": true
+      },
+      "bank_marketing": {
+        "n_pairs": 10,
+        "statistic": 18.0,
+        "p_value": 0.375,
+        "effect_size_paired_d": 0.229,
+        "mean_diff": 0.0063,
+        "wins": 6,
+        "ties": 0,
+        "losses": 4,
+        "note": "standard",
+        "p_value_holm": 0.75,
+        "significant_holm_0_05": false
+      }
+    }
+  },
+  "decision_rules": {
+    "H1": [
+      {
+        "dataset": "credit_card_fraud",
+        "supported": false,
+        "p_pr_auc": 0.4016,
+        "b5_pr_auc": 0.4187,
+        "p_feas": 10,
+        "b5_feas": 10
+      },
+      {
+        "dataset": "census_income",
+        "supported": true,
+        "p_pr_auc": 0.367,
+        "b5_pr_auc": 0.3621,
+        "p_feas": 10,
+        "b5_feas": 10
+      },
+      {
+        "dataset": "home_credit",
+        "supported": true,
+        "p_pr_auc": 0.8104,
+        "b5_pr_auc": 0.7844,
+        "p_feas": 10,
+        "b5_feas": 10
+      },
+      {
+        "dataset": "bank_marketing",
+        "supported": true,
+        "p_pr_auc": 0.3461,
+        "b5_pr_auc": 0.3443,
+        "p_feas": 10,
+        "b5_feas": 10
+      }
+    ],
+    "H2": [
+      {
+        "dataset": "credit_card_fraud",
+        "supported": true,
+        "b7_dominates_p": false,
+        "p_pr_auc": 0.4016,
+        "b7_pr_auc": 0.7991
+      },
+      {
+        "dataset": "census_income",
+        "supported": true,
+        "b7_dominates_p": false,
+        "p_pr_auc": 0.367,
+        "b7_pr_auc": 0.3128
+      },
+      {
+        "dataset": "home_credit",
+        "supported": true,
+        "b7_dominates_p": false,
+        "p_pr_auc": 0.8104,
+        "b7_pr_auc": 0.6766
+      },
+      {
+        "dataset": "bank_marketing",
+        "supported": true,
+        "b7_dominates_p": false,
+        "p_pr_auc": 0.3461,
+        "b7_pr_auc": 0.312
+      }
+    ]
+  },
+  "scheduler_ablation": [
+    {
+      "dataset_id": "credit_card_fraud",
+      "variant": "full_P",
+      "n_feasible": 12,
+      "selected_candidate": "cand_05_p_d_q_r25_dyn",
+      "test_roc_auc": 0.9987,
+      "test_pr_auc": 0.8333,
+      "test_l_risk": 0.002667,
+      "size_kb": 6.13,
+      "p95_latency_ms": 0.1034
+    },
+    {
+      "dataset_id": "credit_card_fraud",
+      "variant": "no_risk_term_beta0",
+      "n_feasible": 12,
+      "selected_candidate": "cand_03_d_q_p_r25_dyn",
+      "test_roc_auc": 0.9973,
+      "test_pr_auc": 0.75,
+      "test_l_risk": 0.138667,
+      "size_kb": 6.13,
+      "p95_latency_ms": 0.0635
+    },
+    {
+      "dataset_id": "credit_card_fraud",
+      "variant": "no_footprint_latency_penalty",
+      "n_feasible": 12,
+      "selected_candidate": "cand_08_p_q_d_r45_sta",
+      "test_roc_auc": 1.0,
+      "test_pr_auc": 1.0,
+      "test_l_risk": 0.002667,
+      "size_kb": 6.65,
+      "p95_latency_ms": 0.0544
+    },
+    {
+      "dataset_id": "credit_card_fraud",
+      "variant": "unconstrained_no_risk_gate",
+      "n_feasible": 12,
+      "selected_candidate": "cand_05_p_d_q_r25_dyn",
+      "test_roc_auc": 0.9987,
+      "test_pr_auc": 0.8333,
+      "test_l_risk": 0.002667,
+      "size_kb": 6.13,
+      "p95_latency_ms": 0.0595
+    },
+    {
+      "dataset_id": "census_income",
+      "variant": "full_P",
+      "n_feasible": 12,
+      "selected_candidate": "cand_11_q_p_d_r25_dyn",
+      "test_roc_auc": 0.8053,
+      "test_pr_auc": 0.4024,
+      "test_l_risk": 0.096,
+      "size_kb": 5.67,
+      "p95_latency_ms": 0.0509
+    },
+    {
+      "dataset_id": "census_income",
+      "variant": "no_risk_term_beta0",
+      "n_feasible": 12,
+      "selected_candidate": "cand_11_q_p_d_r25_dyn",
+      "test_roc_auc": 0.8053,
+      "test_pr_auc": 0.4024,
+      "test_l_risk": 0.096,
+      "size_kb": 5.67,
+      "p95_latency_ms": 0.0661
+    },
+    {
+      "dataset_id": "census_income",
+      "variant": "no_footprint_latency_penalty",
+      "n_feasible": 12,
+      "selected_candidate": "cand_11_q_p_d_r25_dyn",
+      "test_roc_auc": 0.8053,
+      "test_pr_auc": 0.4024,
+      "test_l_risk": 0.096,
+      "size_kb": 5.67,
+      "p95_latency_ms": 0.0439
+    },
+    {
+      "dataset_id": "census_income",
+      "variant": "unconstrained_no_risk_gate",
+      "n_feasible": 12,
+      "selected_candidate": "cand_11_q_p_d_r25_dyn",
+      "test_roc_auc": 0.8053,
+      "test_pr_auc": 0.4024,
+      "test_l_risk": 0.096,
+      "size_kb": 5.67,
+      "p95_latency_ms": 0.0587
+    },
+    {
+      "dataset_id": "home_credit",
+      "variant": "full_P",
+      "n_feasible": 12,
+      "selected_candidate": "cand_09_q_d_p_r25_dyn",
+      "test_roc_auc": 0.9742,
+      "test_pr_auc": 0.8436,
+      "test_l_risk": 0.138667,
+      "size_kb": 5.9,
+      "p95_latency_ms": 0.0232
+    },
+    {
+      "dataset_id": "home_credit",
+      "variant": "no_risk_term_beta0",
+      "n_feasible": 12,
+      "selected_candidate": "cand_09_q_d_p_r25_dyn",
+      "test_roc_auc": 0.9742,
+      "test_pr_auc": 0.8436,
+      "test_l_risk": 0.138667,
+      "size_kb": 5.9,
+      "p95_latency_ms": 0.0327
+    },
+    {
+      "dataset_id": "home_credit",
+      "variant": "no_footprint_latency_penalty",
+      "n_feasible": 12,
+      "selected_candidate": "cand_09_q_d_p_r25_dyn",
+      "test_roc_auc": 0.9742,
+      "test_pr_auc": 0.8436,
+      "test_l_risk": 0.138667,
+      "size_kb": 5.9,
+      "p95_latency_ms": 0.0324
+    },
+    {
+      "dataset_id": "home_credit",
+      "variant": "unconstrained_no_risk_gate",
+      "n_feasible": 12,
+      "selected_candidate": "cand_09_q_d_p_r25_dyn",
+      "test_roc_auc": 0.9742,
+      "test_pr_auc": 0.8436,
+      "test_l_risk": 0.138667,
+      "size_kb": 5.9,
+      "p95_latency_ms": 0.0261
+    },
+    {
+      "dataset_id": "bank_marketing",
+      "variant": "full_P",
+      "n_feasible": 12,
+      "selected_candidate": "cand_07_p_q_d_r25_dyn",
+      "test_roc_auc": 0.7977,
+      "test_pr_auc": 0.315,
+      "test_l_risk": 0.218667,
+      "size_kb": 5.81,
+      "p95_latency_ms": 0.0244
+    },
+    {
+      "dataset_id": "bank_marketing",
+      "variant": "no_risk_term_beta0",
+      "n_feasible": 12,
+      "selected_candidate": "cand_09_q_d_p_r25_dyn",
+      "test_roc_auc": 0.8013,
+      "test_pr_auc": 0.3146,
+      "test_l_risk": 0.221333,
+      "size_kb": 5.81,
+      "p95_latency_ms": 0.0409
+    },
+    {
+      "dataset_id": "bank_marketing",
+      "variant": "no_footprint_latency_penalty",
+      "n_feasible": 12,
+      "selected_candidate": "cand_06_p_d_q_r45_sta",
+      "test_roc_auc": 0.7956,
+      "test_pr_auc": 0.3375,
+      "test_l_risk": 0.197333,
+      "size_kb": 6.41,
+      "p95_latency_ms": 0.0305
+    },
+    {
+      "dataset_id": "bank_marketing",
+      "variant": "unconstrained_no_risk_gate",
+      "n_feasible": 12,
+      "selected_candidate": "cand_07_p_q_d_r25_dyn",
+      "test_roc_auc": 0.7977,
+      "test_pr_auc": 0.315,
+      "test_l_risk": 0.218667,
+      "size_kb": 5.81,
+      "p95_latency_ms": 0.0245
+    }
+  ]
+}

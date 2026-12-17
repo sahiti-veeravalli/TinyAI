@@ -1,5 +1,25 @@
 [
   {
+    "model_id": "mod_opt_ds_8ad08",
+    "name": "e2e_test.csv Compact Model",
+    "version": "v1.0.0",
+    "experiment_id": "opt_ds_8ad08dec81a8_69bf6d53",
+    "task_type": "classification",
+    "status": "PRODUCTION",
+    "dataset_name": "e2e_test.csv",
+    "deployed_target": "ARM Cortex-M / Edge Gateway",
+    "original_size_kb": 81.31,
+    "compressed_size_kb": 5.52,
+    "compression_ratio": "14.72x",
+    "latency_ms": 0.0495,
+    "accuracy_metric": "ROC-AUC",
+    "accuracy_val": 0.5,
+    "format": "INT8 ONNX",
+    "artifact_path": "C:\\Users\\Sahiti Veeravalli\\Downloads\\TinyAI-main\\TinyAI-main\\results\\models\\opt_ds_8ad08dec81a8_69bf6d53_int8.onnx",
+    "checksum": "60933878902b09d22674a2c7d4eb26d9d1bf737bf8ea1e0d4fe09e289eae3d1e",
+    "last_deployed": "2026-12-17 16:19 UTC"
+  },
+  {
     "model_id": "mod_opt_credit_c",
     "name": "Credit Card Fraud Compact Model",
     "version": "v1.0.0",

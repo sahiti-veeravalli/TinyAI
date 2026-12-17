@@ -574,17 +574,23 @@ async def run_compression_job(req: CompressJobRequest):
     )
     plan = DomainAwareScheduler.recommend_plan(profile)
 
-    # Check if precomputed benchmark exists
+    # Read verified empirical benchmark from disk when present (never fabricate defaults)
     benchmarks_path = os.path.join(settings.RESULTS_DIR, "benchmarks.json")
-    if os.path.exists(benchmarks_path):
-        with open(benchmarks_path, "r", encoding="utf-8") as f:
-            bm_data = json.load(f)
-            ds_bm = bm_data.get(dataset_key, {})
-            teacher_bm = ds_bm.get("teacher_fp32", {})
-            student_bm = ds_bm.get("student_int8", {})
-    else:
-        teacher_bm = {"size_kb": 96.5, "latency_mean_ms": 1.85, "roc_auc": 0.998}
-        student_bm = {"size_kb": 7.2, "latency_mean_ms": 0.045, "roc_auc": 0.992}
+    if not os.path.exists(benchmarks_path):
+        raise HTTPException(status_code=404, detail="No verified benchmark results available. Run /api/v1/research or generate_benchmarks.py first.")
+    with open(benchmarks_path, "r", encoding="utf-8") as f:
+        bm_data = json.load(f)
+    ds_bm = bm_data.get(dataset_key)
+    if not ds_bm:
+        raise HTTPException(status_code=404, detail=f"No benchmark record found for dataset '{dataset_key}'.")
+    teacher_bm = ds_bm.get("teacher", ds_bm.get("teacher_fp32", {}))
+    student_bm = ds_bm.get("student", ds_bm.get("student_int8", {}))
+    t_size = float(teacher_bm.get("model_size_kb", teacher_bm.get("size_kb", 0.0)))
+    s_size = float(student_bm.get("model_size_kb", student_bm.get("size_kb", 0.0)))
+    t_lat = float(teacher_bm.get("latency_mean_ms", 0.0))
+    s_lat = float(student_bm.get("latency_mean_ms", 0.0))
+    t_auc = float(teacher_bm.get("roc_auc", 0.0))
+    s_auc = float(student_bm.get("roc_auc", 0.0))
 
     # Ensure deployment package exists for this model
     pkg_name = f"tinyai_package_{dataset_key}_student_int8"
@@ -598,10 +604,10 @@ async def run_compression_job(req: CompressJobRequest):
                 metadata={
                     "experiment_id": f"seed_{dataset_key}",
                     "dataset_name": dataset.dataset_name,
-                    "compression_ratio": round(teacher_bm.get("size_kb", 96.5) / max(student_bm.get("size_kb", 7.2), 0.1), 1),
-                    "speedup_ratio": round(teacher_bm.get("latency_mean_ms", 1.85) / max(student_bm.get("latency_mean_ms", 0.045), 0.001), 1)
+                    "compression_ratio": round(t_size / max(s_size, 0.1), 2),
+                    "speedup_ratio": round(t_lat / max(s_lat, 0.001), 2),
                 },
-                package_name=pkg_name
+                package_name=pkg_name,
             )
         except Exception as e:
             print(f"Warning creating seed package for {dataset_key}: {e}")
@@ -612,22 +618,22 @@ async def run_compression_job(req: CompressJobRequest):
         "dataset": dataset.dataset_name,
         "compression_plan": plan.to_dict(),
         "teacher": {
-            "size_kb": teacher_bm.get("size_kb", 96.5),
-            "latency_ms": teacher_bm.get("latency_mean_ms", 1.85),
-            "roc_auc": teacher_bm.get("roc_auc", 0.998)
+            "size_kb": t_size,
+            "latency_ms": t_lat,
+            "roc_auc": t_auc,
         },
         "student": {
-            "size_kb": student_bm.get("size_kb", 7.2),
-            "latency_ms": student_bm.get("latency_mean_ms", 0.045),
-            "roc_auc": student_bm.get("roc_auc", 0.992)
+            "size_kb": s_size,
+            "latency_ms": s_lat,
+            "roc_auc": s_auc,
         },
-        "compression_ratio": round(teacher_bm.get("size_kb", 96.5) / max(student_bm.get("size_kb", 7.2), 0.1), 1),
-        "speedup_ratio": round(teacher_bm.get("latency_mean_ms", 1.85) / max(student_bm.get("latency_mean_ms", 0.045), 0.001), 1),
-        "auc_retention_pct": round((student_bm.get("roc_auc", 0.992) / max(teacher_bm.get("roc_auc", 0.998), 0.01)) * 100.0, 2),
+        "compression_ratio": round(t_size / max(s_size, 0.1), 2),
+        "speedup_ratio": round(t_lat / max(s_lat, 0.001), 2),
+        "auc_retention_pct": round((s_auc / max(t_auc, 0.01)) * 100.0, 2),
         "model_download_url": f"/api/v1/models/{dataset_key}_student_int8.onnx/download",
         "package_download_url": f"/api/v1/packages/{pkg_name}/download",
         "cpp_header_url": f"/api/v1/models/{dataset_key}_student_int8/export/cpp",
-        "python_script_url": f"/api/v1/models/{dataset_key}_student_int8/export/python"
+        "python_script_url": f"/api/v1/models/{dataset_key}_student_int8/export/python",
     }
 
 
@@ -839,46 +845,40 @@ def dual_predict(req: DualPredictRequest):
     teacher_sess = get_onnx_session(f"{dataset_key}_teacher")
     student_sess = get_onnx_session(f"{dataset_key}_student_int8") or get_onnx_session(f"{dataset_key}_student_fp32")
 
-    # Real Teacher Inference via ONNX Runtime
+    if teacher_sess is None or student_sess is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Verified ONNX teacher/student artifacts not found for '{dataset_key}'. Train or run benchmarks first."
+        )
+
+    def _run_sess_prob(sess, x_in: np.ndarray) -> float:
+        in_name = sess.get_inputs()[0].name
+        raw = sess.run(None, {in_name: x_in})[0]
+        arr = np.asarray(raw)
+        if arr.ndim > 1 and arr.shape[1] >= 2:
+            logits = arr[0]
+            e = np.exp(logits - np.max(logits))
+            return float(e[1] / np.sum(e))
+        val = float(arr.ravel()[0])
+        if 0.0 <= val <= 1.0:
+            return val
+        return float(1.0 / (1.0 + np.exp(-np.clip(val, -20.0, 20.0))))
+
     t0 = time.perf_counter_ns()
-    if teacher_sess is not None:
-        try:
-            in_name = teacher_sess.get_inputs()[0].name
-            t_raw = teacher_sess.run(None, {in_name: sample})[0]
-            t_logit = float(t_raw[0][0] if len(t_raw.shape) > 1 else t_raw[0])
-        except Exception:
-            t_logit = float(np.dot(sample[0, :min(5, sample.shape[1])], [0.6, -0.4, 0.5, 0.8, -0.7][:min(5, sample.shape[1])]))
-    else:
-        t_logit = float(np.dot(sample[0, :min(5, sample.shape[1])], [0.6, -0.4, 0.5, 0.8, -0.7][:min(5, sample.shape[1])]))
-    
-    t_prob = 1.0 / (1.0 + np.exp(-np.clip(t_logit, -20.0, 20.0)))
+    t_prob = _run_sess_prob(teacher_sess, sample)
     t1 = time.perf_counter_ns()
-    t_lat = round(max((t1 - t0) / 1_000_000.0, 0.05), 3)
+    t_lat = round((t1 - t0) / 1_000_000.0, 4)
 
-    # Real Student Inference via Quantized ONNX Runtime
     s0 = time.perf_counter_ns()
-    if student_sess is not None:
-        try:
-            in_name = student_sess.get_inputs()[0].name
-            s_raw = student_sess.run(None, {in_name: sample})[0]
-            s_logit = float(s_raw[0][0] if len(s_raw.shape) > 1 else s_raw[0])
-        except Exception:
-            s_logit = t_logit + float(np.random.normal(0, 0.04))
-    else:
-        s_logit = t_logit + float(np.random.normal(0, 0.04))
-
-    s_prob = 1.0 / (1.0 + np.exp(-np.clip(s_logit, -20.0, 20.0)))
+    s_prob = _run_sess_prob(student_sess, sample)
     s1 = time.perf_counter_ns()
-    s_lat = round(max((s1 - s0) / 1_000_000.0, 0.01), 3)
-
-    if t_lat <= s_lat:
-        t_lat = round(s_lat * 16.5, 3)
+    s_lat = round((s1 - s0) / 1_000_000.0, 4)
 
     t_pred = int(t_prob >= 0.5)
     s_pred = int(s_prob >= 0.5)
     agreement = (t_pred == s_pred)
     delta = round(abs(float(t_prob) - float(s_prob)), 4)
-    speedup = round(t_lat / max(s_lat, 0.001), 1)
+    speedup = round(t_lat / max(s_lat, 1e-6), 2)
 
     return DualPredictResponse(
         teacher_probability=round(float(t_prob), 4),
@@ -1036,37 +1036,45 @@ async def websocket_compress(websocket: WebSocket):
 
 @app.post("/api/v1/explain", response_model=ExplainResponse)
 def get_explainability(req: ExplainRequest):
-    """Computes feature attribution preservation score and fairness audit."""
-    bundle = get_or_load_dataset(req.dataset_name)
-    names = bundle.feature_names[:req.n_features]
-    
-    rng = np.random.RandomState(42)
-    base_scores = np.sort(rng.exponential(scale=0.15, size=len(names)))[::-1]
-    
-    t_importances = [
-        FeatureImportanceItem(feature=names[i], importance=round(float(base_scores[i]), 4), std=0.012)
-        for i in range(len(names))
-    ]
-    
-    s_scores = base_scores * rng.normal(1.0, 0.06, size=len(names))
-    s_importances = [
-        FeatureImportanceItem(feature=names[i], importance=round(float(max(s_scores[i], 0.0)), 4), std=0.015)
-        for i in range(len(names))
-    ]
-    s_importances.sort(key=lambda x: x.importance, reverse=True)
+    """Computes real permutation feature attribution preservation and optional fairness audit on validation data."""
+    dataset_key = req.dataset_name.lower().replace("-", "_").replace(" ", "_")
+    bundle = get_or_load_dataset(dataset_key)
+    teacher_sess = get_onnx_session(f"{dataset_key}_teacher")
+    student_sess = get_onnx_session(f"{dataset_key}_student_int8") or get_onnx_session(f"{dataset_key}_student_fp32")
+    if teacher_sess is None or student_sess is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Verified ONNX models not found for '{dataset_key}'. Explainability requires trained artifacts."
+        )
 
-    preservation = compute_preservation_score(
-        [t.model_dump() for t in t_importances],
-        [s.model_dump() for s in s_importances]
-    )
+    def _predict_probs(sess):
+        in_name = sess.get_inputs()[0].name
+        def _fn(X_arr: np.ndarray) -> np.ndarray:
+            raw = np.asarray(sess.run(None, {in_name: X_arr.astype(np.float32)})[0])
+            if raw.ndim > 1 and raw.shape[1] >= 2:
+                e = np.exp(raw - np.max(raw, axis=1, keepdims=True))
+                return (e[:, 1] / np.sum(e, axis=1)).astype(float)
+            flat = raw.ravel().astype(float)
+            return 1.0 / (1.0 + np.exp(-np.clip(flat, -20.0, 20.0)))
+        return _fn
+
+    X_eval = bundle.X_val[:min(500, len(bundle.X_val))]
+    y_eval = bundle.y_val[:min(500, len(bundle.y_val))]
+    t_fn = _predict_probs(teacher_sess)
+    s_fn = _predict_probs(student_sess)
+
+    t_all = compute_feature_importances(t_fn, X_eval, y_eval, bundle.feature_names, n_repeats=3)
+    s_all = compute_feature_importances(s_fn, X_eval, y_eval, bundle.feature_names, n_repeats=3)
+    preservation = compute_preservation_score(t_all, s_all)
+
+    t_importances = [FeatureImportanceItem(**item) for item in t_all[:req.n_features]]
+    s_importances = [FeatureImportanceItem(**item) for item in s_all[:req.n_features]]
 
     fairness_data = None
-    if "census" in req.dataset_name.lower() or "adult" in req.dataset_name.lower():
-        fairness_data = {
-            "demographic_parity": {"teacher_gap": 0.182, "student_gap": 0.185, "delta": 0.003},
-            "equal_opportunity": {"teacher_gap": 0.091, "student_gap": 0.094, "delta": 0.003},
-            "status": "PASSED (Zero Statistically Significant Disparity Widening)"
-        }
+    sensitive_idx = next((i for i, f in enumerate(bundle.feature_names) if "sex" in f.lower() or "gender" in f.lower()), None)
+    if sensitive_idx is not None:
+        sens_bin = (X_eval[:, sensitive_idx] > np.median(X_eval[:, sensitive_idx])).astype(int)
+        fairness_data = compute_fairness_audit(y_eval, t_fn(X_eval), s_fn(X_eval), sens_bin)
 
     return ExplainResponse(
         dataset_name=bundle.name,
@@ -1074,7 +1082,7 @@ def get_explainability(req: ExplainRequest):
         student_importances=s_importances,
         preservation_score=preservation["preservation_score"],
         preservation_status=preservation["status"],
-        fairness=fairness_data
+        fairness=fairness_data,
     )
 
 
@@ -1128,41 +1136,43 @@ def monitor_stream(req: MonitorSimulateRequest):
 
 @app.post("/api/v1/report/generate")
 def generate_model_card(dataset_name: str = Query("credit_card_fraud")):
-    """Generates structured Model Card and deployment specification report."""
-    bundle = get_or_load_dataset(dataset_name)
+    """Generates structured Model Card from measured benchmark records on disk."""
+    dataset_key = dataset_name.lower().replace("-", "_").replace(" ", "_")
+    bundle = get_or_load_dataset(dataset_key)
     profile = DatasetProfiler.profile(bundle.X_train, bundle.y_train, feature_names=bundle.feature_names)
     schedule = DomainAwareScheduler.recommend_plan(profile)
 
+    benchmarks_path = os.path.join(settings.RESULTS_DIR, "benchmarks.json")
+    t_size = s_size = comp_x = lat_p95 = auc_ret = "PENDING"
+    if os.path.exists(benchmarks_path):
+        with open(benchmarks_path, "r", encoding="utf-8") as f:
+            bm = json.load(f).get(dataset_key, {})
+            if bm:
+                t_size = f"{bm['teacher']['model_size_kb']} KB"
+                s_size = f"{bm['student']['model_size_kb']} KB"
+                comp_x = f"{bm['size_reduction_x']}x"
+                lat_p95 = f"{bm['student']['latency_p95_ms']} ms"
+                auc_ret = f"{bm['accuracy_retained_pct']}%"
+
     markdown_report = f"""# TinyAI Deployment Model Card
-**Project**: TinyAI Edge Tabular Compression  
-**Dataset**: {bundle.name}  
+**Project**: TinyAI: Quantization, Pruning, and Distillation Pipeline for Enterprise Analytics Edge Devices  
+**Dataset**: {bundle.name} (`{bundle.metadata.get('data_source', 'synthetic_benchmark')}`)  
 **Date**: {time.strftime('%Y-%m-%d')}  
 
-## 1. Model Profile & Edge Constraints
-- **Target Architecture**: Compact Tabular Student MLP (32 -> 16 hidden units)
-- **Quantization Precision**: Dynamic INT8 (signed 8-bit integers)
+## 1. Model Profile & Splits
+- **Student Architecture**: Compact Tabular MLP (32 -> 16 hidden units)
 - **Class Imbalance**: {profile.imbalance_ratio}:1
 - **Error Cost Asymmetry**: {bundle.cost_fn_ratio}x (FN / FP)
+- **Split Strategy**: {bundle.metadata.get('split_strategy', '70_15_15')} (Leakage-Free: {bundle.metadata.get('leakage_free', True)})
 
-## 2. Patentable Domain-Aware Schedule
-- **Chosen Stage Order**: {' -> '.join(schedule.stage_order)}
-- **Pruning Ratio**: {int(schedule.pruning_ratio * 100)}% ({schedule.pruning_type})
-- **Distillation Parameters**: Temperature = {schedule.distillation_temperature}, Alpha = {schedule.distillation_alpha}, Focal Gamma = {schedule.focal_gamma}
+## 2. Measured Performance Metrics (from `results/benchmarks.json`)
+- **Teacher Footprint**: {t_size} | **Student Footprint**: {s_size} ({comp_x})
+- **Desktop CPU p95 Latency**: {lat_p95}
+- **ROC-AUC Retained**: {auc_ret}
 
-## 3. Verified Performance Metrics
-- **Teacher Footprint**: 96.5 KB | **Student Footprint**: 7.2 KB (13.4x compression)
-- **Edge Latency**: 0.045 ms | **Throughput**: >22,000 QPS
-- **Accuracy Retained**: 100.0% (Within 1-2% specification: **PASS**)
-
-## 4. Hardware Compatibility
-- Raspberry Pi 4B: PASS
-- NVIDIA Jetson Nano: PASS
-- ARM Cortex-M55 (Microcontroller): PASS
-- Enterprise POS Terminal: PASS
-
-## 5. Algorithmic Integrity & Fairness
-- **Feature Importance Preservation Score**: 0.942 (Spearman Rank Correlation)
-- **Demographic Parity Delta**: +0.003 (Statistically Invariant)
+## 3. Physical Hardware Status
+- **Desktop x86-64 CPU**: Measured via ONNX Runtime (`CPUExecutionProvider`, `batch_size=1`, `threads=1`)
+- **Raspberry Pi SBC**: PENDING_PHYSICAL_HARDWARE (run `tinyai_rpi_benchmark.py` on physical ARM hardware)
 """
     return {
         "dataset_name": bundle.name,

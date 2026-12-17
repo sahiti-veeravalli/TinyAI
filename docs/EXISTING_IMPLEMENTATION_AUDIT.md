@@ -1,0 +1,33 @@
+# Existing Implementation Audit — TinyAI
+
+Audit conducted directly against the repository files and the frozen IEEE manuscript (*TinyAI: Quantization, Pruning, and Distillation Pipeline for Enterprise Analytics Edge Devices*).
+
+## 1. Repository & Pipeline Modules (`pipeline/`)
+- **`pipeline/datasets.py`**: Leakage-free `70/15/15` split before fitting `RobustScaler`/`StandardScaler` strictly on `X_train`; supports optional local real CSVs in `data/` with SHA-256 checksums, plus synthetic generators for `credit_card_fraud`, `census_income`, `home_credit`, `bank_marketing`. **Gaps**: Does not export deterministic split indices (`split_manifest.json`) or full dataset provenance metadata (`dataset_provenance.json`) covering license, target definition, duplicate counts, and missing-value stats.
+- **`pipeline/teacher.py`**: Implements `lightgbm`, `xgboost`, and `mlp_resnet`, `[0, ln(p/(1-p))]` logit interface (`prob_to_two_class_logits`), and `train_size_matched_gbdt` (B7). **Solid**, minor deprecation warning from LightGBM `eval_set`.
+- **`pipeline/distillation.py`**: Implements Eq. (3) KL-divergence loss (`gamma=0.0` default) and `STEQuantLinear` fake quantization. **Solid**.
+- **`pipeline/pruning.py`**: Implements physical `prune_structured_neurons` rebuilding smaller dense layers (`nn.Linear`) and `prune_unstructured_magnitude` for comparison. **Solid**.
+- **`pipeline/quantization.py`**: Implements `quantize_dynamic`, `quantize_static` (with `TabularCalibrationDataReader`), `inspect_onnx_operators`, `predict_onnx`, `measure_onnx_latency`, and `measure_fresh_process_memory`. **Gap**: `experiment_harness.py` calls `measure_onnx_latency` without `measure_fresh_rss=True`, so `peak_memory_mb` reflects parent process RSS (~500–633 MB) rather than a fresh inference process RSS.
+- **`pipeline/evaluation.py`**: Implements Table IV metrics, Eq. (1) `compute_objective_j`, `check_constraints`, Eq. (2) `compute_risk_loss`, `select_optimal_threshold`, `summarize_across_seeds`, and `paired_wilcoxon_holm`. **Gap**: `EvaluationMetrics` does not expose raw `fn_count`, `fp_count`, `tn_count`, `tp_count`, or `hidden_dims` directly.
+- **`pipeline/scheduler.py`**: `ValidationDrivenScheduler` faithfully evaluates finite candidate grids on validation data and handles explicit infeasibility. **Discrepancy**: `DomainAwareScheduler` (a hardcoded rule-based heuristic + synthetic surrogate `run_multi_objective_search`) still exists in the same file and serves legacy endpoints.
+- **`pipeline/compression_runner.py`**: `execute_student_pipeline` properly executes all 6 stage orders with STE QAT. **Gap**: `CompressionOrchestrator.run_optimization` still uses `mlp_resnet` as teacher when invoked from legacy `/api/v1/optimize/run`.
+- **`pipeline/experiment_harness.py`**: Runs B0–B9 and P across datasets and seeds. **Gaps**:
+  1. Overwrites `raw_runs.jsonl` instead of being resumable; failed runs are not preserved explicitly.
+  2. Default 5 seeds; should support 10 paired seeds cleanly.
+  3. Missing Ablations D (compression-strength sensitivity), E (runtime FP32 vs INT8 operator fallback sensitivity), and F (scheduler descriptor/risk-term ablation).
+  4. Missing automatic generation of the 15 required evidence artifacts (`experiment_manifest.json`, `dataset_provenance.json`, `split_manifest.json`, `candidate_results.csv`, `raw_metrics.jsonl`, `scheduler_decisions.json`, `baseline_comparison.csv`, `ablation_results.csv`, `statistical_analysis.json`, `hardware_profile.json`, `model_artifact_checksums.sha256`, `reproducibility_report.md`, `paper_tables.md`, `paper_figures/*.png`, `research_evidence_bundle.zip`).
+- **`pipeline/profiler.py`, `pipeline/packager.py`, `pipeline/registry.py`, `pipeline/inference_service.py`**: Working core utilities; `packager.py` writes standalone ONNX bundles with `checksums.sha256`.
+
+## 2. Backend (`backend/`)
+- **`backend/research_api.py`**: Working stateful 8-step research API (`/api/v1/research/*`). **Gaps**: Needs endpoints for Ablations D/E/F, Research Evidence Centre artifact listing/downloading (`research_evidence_bundle.zip`, `paper_tables.md`, `paper_figures/*`), and SHA-256 verification on uploaded Raspberry Pi benchmark records.
+- **`backend/main.py` & `backend/rag_assistant.py`**: Legacy endpoints (`/api/v1/jobs/compress`, `/api/v1/explain`, `/api/v1/report/generate`, `/api/v1/fleet/status`, `/api/v1/schedule/search`, `rag_assistant.py`) contain hardcoded demonstration numbers (`96.5 KB`, `7.2 KB`, `0.942`, `0.182`, `Focal Loss`). Any endpoint returning static demo figures must clearly be labeled or read from actual persisted results.
+
+## 3. Frontend (`frontend/src/`) — Scientific Integrity Audit
+- **`frontend/src/lib/api.ts`**: **Critical discrepancy** — `profileDataset`, `recommendSchedule`, `searchParetoPoints`, `dualPredict`, `explainModel`, `simulateEdgeDevice`, `simulateDrift`, `generateReport`, `fetchFleetTelemetry`, and `fetchModelRegistry` silently catch API errors and return fabricated numbers/predictions as if real. Per Part 11 & 12, these silent fallbacks must be removed and replaced with explicit unavailable states (`EXPERIMENT UNAVAILABLE — NO VERIFIED RESULT`).
+- **`frontend/src/components/DomainScheduler.tsx`**: Uses `Math.random()` in `runSearch()` to generate synthetic Pareto points! Must be removed or replaced with real API data / unavailable state.
+- **`frontend/src/components/Playground.tsx`**, **`ExplainabilityTrust.tsx`**, **`DriftMonitor.tsx`**, **`EdgeSimulator.tsx`**, **`Hero3D.tsx`**: Contain hardcoded initial values (`96.5 KB`, `7.2 KB`, `21.3x`, `0.992`, `0.942`). Landing-page components must not present hardcoded demonstration numbers as verified empirical paper results; EdgeSimulator must explicitly state it is an illustrative budget calculator, not a physical measurement.
+- **`frontend/src/app/console/page.tsx`**: Implements Sections 01–08 cleanly with real backend calls, but needs dedicated views/tabs for **Ablation & Statistical Analysis** and **Research Evidence Centre** (downloading all 15 artifacts, tables, figures, and `research_evidence_bundle.zip`).
+
+## 4. Existing Results & Tests (`results/`, `tests/`)
+- `results/benchmarks.json`, `results/ablation.json`, `results/paper_experiments.json`, `results/raw_runs.jsonl`, `results/table_v.md` were generated by `scripts/generate_benchmarks.py` (5 seeds, synthetic benchmarks).
+- `tests/` has 36 passing tests locally; CI failed on Linux because `peak_memory_mb` (~633 MB parent process RSS) exceeded `M_max=512 MB` in `test_scheduler_explicit_infeasibility_and_feasible_selection`. Measuring fresh-process ONNX inference RSS fixes both the scientific accuracy of $M(c)$ and the CI failure.

@@ -66,8 +66,14 @@ class EvaluationMetrics:
     sparsity: float = 0.0
     latency_p50_ms: float = 0.0
     latency_p99_ms: float = 0.0
+    cold_start_ms: float = 0.0
     peak_memory_mb: float = 0.0
+    memory_tool: str = "psutil_process_rss"
     ece_bins: int = 10
+    fn_count: int = 0
+    fp_count: int = 0
+    tn_count: int = 0
+    tp_count: int = 0
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -270,12 +276,14 @@ def evaluate_model_comprehensive(
     lat_p50 = float(latency_stats.get("p50_ms", lat_mean))
     lat_p95 = float(latency_stats.get("p95_ms", lat_mean * 1.2))
     lat_p99 = float(latency_stats.get("p99_ms", lat_p95))
+    cold_start = float(latency_stats.get("cold_start_ms", 0.0))
     qps = float(latency_stats.get("throughput_qps", 1000.0))
     mem_mb = float(
         peak_memory_mb
         if peak_memory_mb is not None
         else (latency_stats.get("peak_rss_mb") or 0.0)
     )
+    mem_tool = str(latency_stats.get("memory_tool", "psutil_process_rss"))
 
     if baseline_roc_auc is not None and baseline_roc_auc > 0:
         gap_pct = round(((baseline_roc_auc - roc) / baseline_roc_auc) * 100.0, 2)
@@ -317,8 +325,14 @@ def evaluate_model_comprehensive(
         sparsity=round(float(sparsity), 4),
         latency_p50_ms=round(lat_p50, 4),
         latency_p99_ms=round(lat_p99, 4),
+        cold_start_ms=round(cold_start, 3),
         peak_memory_mb=round(mem_mb, 2),
+        memory_tool=mem_tool,
         ece_bins=10,
+        fn_count=int(fn),
+        fp_count=int(fp),
+        tn_count=int(tn),
+        tp_count=int(tp),
     )
 
 
