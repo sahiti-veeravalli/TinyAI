@@ -4,37 +4,142 @@
  */
 
 export const EXPERIMENT_UNAVAILABLE_MSG = "EXPERIMENT UNAVAILABLE — NO VERIFIED RESULT";
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const DEFAULT_API_BASE = "http://localhost:8000";
+const STORAGE_KEY_API_OVERRIDE = "tinyai_api_url_override";
+
+export function isValidHttpUrl(url: string): boolean {
+  if (!url || url.includes("<") || url.includes(">")) return false;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export function getConfiguredEnvApiUrl(): string {
+  return (process.env.NEXT_PUBLIC_API_URL || "").trim();
+}
+
+export function hasPlaceholderEnvApiUrl(): boolean {
+  const envUrl = getConfiguredEnvApiUrl();
+  if (!envUrl) return false;
+  return !isValidHttpUrl(envUrl);
+}
+
+export function getApiBase(): string {
+  if (typeof window !== "undefined") {
+    try {
+      const override = window.localStorage.getItem(STORAGE_KEY_API_OVERRIDE)?.trim();
+      if (override && isValidHttpUrl(override)) {
+        return override.replace(/\/+$/, "");
+      }
+    } catch {
+      // Ignore storage access errors in restricted browsing contexts
+    }
+  }
+  const envUrl = getConfiguredEnvApiUrl();
+  if (envUrl && isValidHttpUrl(envUrl)) {
+    return envUrl.replace(/\/+$/, "");
+  }
+  return DEFAULT_API_BASE;
+}
+
+export function setApiBaseOverride(url: string): string {
+  const trimmed = url.trim().replace(/\/+$/, "");
+  if (!isValidHttpUrl(trimmed)) {
+    throw new Error("Invalid URL. Enter a full http:// or https:// backend URL without placeholders (no < or >).");
+  }
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(STORAGE_KEY_API_OVERRIDE, trimmed);
+  }
+  return trimmed;
+}
+
+export function clearApiBaseOverride(): void {
+  if (typeof window !== "undefined") {
+    window.localStorage.removeItem(STORAGE_KEY_API_OVERRIDE);
+  }
+}
+
+export const API_BASE = getApiBase();
+
+function assertValidEndpointBase(): string {
+  if (typeof window !== "undefined") {
+    try {
+      const override = window.localStorage.getItem(STORAGE_KEY_API_OVERRIDE)?.trim();
+      if (override && isValidHttpUrl(override)) {
+        return override.replace(/\/+$/, "");
+      }
+    } catch {
+      // Ignore
+    }
+  }
+  const envUrl = getConfiguredEnvApiUrl();
+  if (envUrl && !isValidHttpUrl(envUrl)) {
+    throw new Error(
+      `Invalid NEXT_PUBLIC_API_URL "${envUrl}". Paste your real Render backend URL in the Backend Connection bar above, or update NEXT_PUBLIC_API_URL in Vercel Settings and redeploy.`
+    );
+  }
+  return getApiBase();
+}
 
 export function resolveApiUrl(path: string) {
-  if (!path) return API_BASE;
+  if (!path) return getApiBase();
   if (path.startsWith("http://") || path.startsWith("https://")) return path;
-  return `${API_BASE}${path.startsWith("/") ? "" : "/"}${path}`;
+  return `${getApiBase()}${path.startsWith("/") ? "" : "/"}${path}`;
+}
+
+export async function checkBackendHealth(baseUrl?: string): Promise<{
+  ok: boolean;
+  url: string;
+  detail?: string;
+}> {
+  const target = baseUrl ? baseUrl.trim().replace(/\/+$/, "") : getApiBase();
+  const envUrl = getConfiguredEnvApiUrl();
+  if (!baseUrl && envUrl && !isValidHttpUrl(envUrl) && target === DEFAULT_API_BASE) {
+    return {
+      ok: false,
+      url: envUrl,
+      detail: `Configured NEXT_PUBLIC_API_URL ("${envUrl}") is an invalid placeholder.`,
+    };
+  }
+  if (!isValidHttpUrl(target)) {
+    return { ok: false, url: target, detail: "Invalid http/https URL format." };
+  }
+  try {
+    const res = await fetch(`${target}/health`, { cache: "no-store" });
+    if (res.ok) return { ok: true, url: target };
+    return { ok: false, url: target, detail: `HTTP ${res.status} from ${target}/health` };
+  } catch (err: any) {
+    return { ok: false, url: target, detail: err?.message || `Unable to reach ${target}` };
+  }
 }
 
 export async function fetchBenchmarks() {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/benchmarks`, { cache: "no-store" });
+    const res = await fetch(`${getApiBase()}/api/v1/benchmarks`, { cache: "no-store" });
     if (res.ok) return await res.json();
   } catch (e) {
-    console.warn("Backend benchmarks unavailable, using verified local data");
+    console.warn("Backend benchmarks unavailable");
   }
   return null;
 }
 
 export async function fetchAblation() {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/ablation`, { cache: "no-store" });
+    const res = await fetch(`${getApiBase()}/api/v1/ablation`, { cache: "no-store" });
     if (res.ok) return await res.json();
   } catch (e) {
-    console.warn("Backend ablation unavailable, using verified local data");
+    console.warn("Backend ablation unavailable");
   }
   return null;
 }
 
 export async function profileDataset(datasetName: string, costAsymmetry: number = 50.0) {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/datasets/profile`, {
+    const base = assertValidEndpointBase();
+    const res = await fetch(`${base}/api/v1/datasets/profile`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ dataset_name: datasetName, cost_asymmetry: costAsymmetry }),
@@ -48,7 +153,8 @@ export async function profileDataset(datasetName: string, costAsymmetry: number 
 
 export async function recommendSchedule(profile: any) {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/schedule/recommend`, {
+    const base = assertValidEndpointBase();
+    const res = await fetch(`${base}/api/v1/schedule/recommend`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ profile }),
@@ -62,7 +168,8 @@ export async function recommendSchedule(profile: any) {
 
 export async function searchParetoPoints(datasetName: string, costAsymmetry: number = 50.0) {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/schedule/search`, {
+    const base = assertValidEndpointBase();
+    const res = await fetch(`${base}/api/v1/schedule/search`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ dataset_name: datasetName, cost_asymmetry: costAsymmetry, n_trials: 16 }),
@@ -76,7 +183,8 @@ export async function searchParetoPoints(datasetName: string, costAsymmetry: num
 
 export async function dualPredict(datasetName: string, features: number[]) {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/predict`, {
+    const base = assertValidEndpointBase();
+    const res = await fetch(`${base}/api/v1/predict`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ dataset_name: datasetName, features }),
@@ -90,7 +198,8 @@ export async function dualPredict(datasetName: string, features: number[]) {
 
 export async function explainModel(datasetName: string) {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/explain`, {
+    const base = assertValidEndpointBase();
+    const res = await fetch(`${base}/api/v1/explain`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ dataset_name: datasetName, n_features: 8 }),
@@ -104,7 +213,8 @@ export async function explainModel(datasetName: string) {
 
 export async function simulateEdge(deviceId: string, modelSizeKb: number, latencyMeanMs: number) {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/edge/simulate`, {
+    const base = assertValidEndpointBase();
+    const res = await fetch(`${base}/api/v1/edge/simulate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ device_id: deviceId, model_size_kb: modelSizeKb, latency_mean_ms: latencyMeanMs }),
@@ -118,7 +228,8 @@ export async function simulateEdge(deviceId: string, modelSizeKb: number, latenc
 
 export async function simulateDrift(datasetName: string, driftLevel: number = 0.35) {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/monitor/simulate`, {
+    const base = assertValidEndpointBase();
+    const res = await fetch(`${base}/api/v1/monitor/simulate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ dataset_name: datasetName, drift_level: driftLevel }),
@@ -132,7 +243,8 @@ export async function simulateDrift(datasetName: string, driftLevel: number = 0.
 
 export async function chatAssistant(messages: { role: string; content: string }[], datasetName: string = "credit_card_fraud") {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/assistant/chat`, {
+    const base = assertValidEndpointBase();
+    const res = await fetch(`${base}/api/v1/assistant/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages, dataset_name: datasetName }),
@@ -149,7 +261,8 @@ export async function chatAssistant(messages: { role: string; content: string }[
 
 export async function generateReport(datasetName: string) {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/report/generate?dataset_name=${datasetName}`, {
+    const base = assertValidEndpointBase();
+    const res = await fetch(`${base}/api/v1/report/generate?dataset_name=${encodeURIComponent(datasetName)}`, {
       method: "POST",
     });
     if (res.ok) return await res.json();
@@ -161,7 +274,7 @@ export async function generateReport(datasetName: string) {
 
 export async function fetchFleetTelemetry() {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/fleet/status`, { cache: "no-store" });
+    const res = await fetch(`${getApiBase()}/api/v1/fleet/status`, { cache: "no-store" });
     if (res.ok) return await res.json();
   } catch (e) {
     console.warn("Fleet API unavailable");
@@ -171,7 +284,7 @@ export async function fetchFleetTelemetry() {
 
 export async function fetchModelRegistry() {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/models/registry`, { cache: "no-store" });
+    const res = await fetch(`${getApiBase()}/api/v1/models/registry`, { cache: "no-store" });
     if (res.ok) return await res.json();
   } catch (e) {
     console.warn("Model registry API unavailable");
@@ -180,7 +293,8 @@ export async function fetchModelRegistry() {
 }
 
 export async function generateApiKey() {
-  const res = await fetch(`${API_BASE}/api/v1/keys/generate`, { method: "POST" });
+  const base = assertValidEndpointBase();
+  const res = await fetch(`${base}/api/v1/keys/generate`, { method: "POST" });
   if (!res.ok) {
     throw new Error(EXPERIMENT_UNAVAILABLE_MSG);
   }
@@ -188,9 +302,10 @@ export async function generateApiKey() {
 }
 
 export async function uploadDataset(file: File) {
+  const base = assertValidEndpointBase();
   const formData = new FormData();
   formData.append("file", file);
-  const res = await fetch(`${API_BASE}/api/v1/datasets/upload`, {
+  const res = await fetch(`${base}/api/v1/datasets/upload`, {
     method: "POST",
     body: formData,
   });
@@ -202,7 +317,8 @@ export async function uploadDataset(file: File) {
 }
 
 export async function runCompressionJob(datasetName: string, costAsymmetry: number = 50.0) {
-  const res = await fetch(`${API_BASE}/api/v1/jobs/compress`, {
+  const base = assertValidEndpointBase();
+  const res = await fetch(`${base}/api/v1/jobs/compress`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ dataset_name: datasetName, cost_asymmetry: costAsymmetry }),
@@ -214,17 +330,16 @@ export async function runCompressionJob(datasetName: string, costAsymmetry: numb
 }
 
 export function getExportCppUrl(modelId: string) {
-  return `${API_BASE}/api/v1/models/${encodeURIComponent(modelId)}/export/cpp`;
+  return `${getApiBase()}/api/v1/models/${encodeURIComponent(modelId)}/export/cpp`;
 }
 
 export function getExportPythonUrl(modelId: string) {
-  return `${API_BASE}/api/v1/models/${encodeURIComponent(modelId)}/export/python`;
+  return `${getApiBase()}/api/v1/models/${encodeURIComponent(modelId)}/export/python`;
 }
 
 export function getModelDownloadUrl(modelId: string) {
-  return `${API_BASE}/api/v1/models/${encodeURIComponent(modelId)}/download`;
+  return `${getApiBase()}/api/v1/models/${encodeURIComponent(modelId)}/download`;
 }
-
 
 export async function trainBaselineModel(payload: {
   dataset_id: string;
@@ -232,7 +347,8 @@ export async function trainBaselineModel(payload: {
   hyperparameters?: Record<string, any>;
   random_seed?: number;
 }) {
-  const res = await fetch(`${API_BASE}/api/v1/models/train-baseline`, {
+  const base = assertValidEndpointBase();
+  const res = await fetch(`${base}/api/v1/models/train-baseline`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -258,7 +374,8 @@ export async function prepareDataset(payload: {
   random_seed?: number;
   cost_asymmetry?: number;
 }) {
-  const res = await fetch(`${API_BASE}/api/v1/datasets/prepare`, {
+  const base = assertValidEndpointBase();
+  const res = await fetch(`${base}/api/v1/datasets/prepare`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -283,7 +400,8 @@ export async function runOptimization(payload: {
   epochs?: number;
   tolerance_pct?: number;
 }) {
-  const res = await fetch(`${API_BASE}/api/v1/optimize/run`, {
+  const base = assertValidEndpointBase();
+  const res = await fetch(`${base}/api/v1/optimize/run`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -292,7 +410,7 @@ export async function runOptimization(payload: {
       model_type: payload.model_type || "mlp_resnet",
       pipeline_order: payload.pipeline_order || ["distillation", "pruning", "quantization"],
       pruning_ratio: payload.pruning_ratio !== undefined ? payload.pruning_ratio : 0.35,
-      pruning_type: payload.pruning_type || "unstructured_magnitude",
+      pruning_type: payload.pruning_type || "structured_neurons",
       distillation_temperature: payload.distillation_temperature !== undefined ? payload.distillation_temperature : 3.5,
       distillation_alpha: payload.distillation_alpha !== undefined ? payload.distillation_alpha : 0.75,
       quantization_bits: payload.quantization_bits !== undefined ? payload.quantization_bits : 8,
@@ -309,22 +427,24 @@ export async function runOptimization(payload: {
 
 export async function fetchExperiments() {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/experiments`, { cache: "no-store" });
+    const res = await fetch(`${getApiBase()}/api/v1/experiments`, { cache: "no-store" });
     if (res.ok) return await res.json();
   } catch (e) {
-    console.warn("Experiments API fallback");
+    console.warn("Experiments API unavailable");
   }
   return [];
 }
 
 export async function fetchExperimentDetails(experimentId: string) {
-  const res = await fetch(`${API_BASE}/api/v1/experiments/${encodeURIComponent(experimentId)}`, { cache: "no-store" });
+  const base = assertValidEndpointBase();
+  const res = await fetch(`${base}/api/v1/experiments/${encodeURIComponent(experimentId)}`, { cache: "no-store" });
   if (!res.ok) throw new Error("Experiment not found");
   return await res.json();
 }
 
 export async function executeInference(modelId: string, features: any, isClassification: boolean = true) {
-  const res = await fetch(`${API_BASE}/api/v1/inference/predict`, {
+  const base = assertValidEndpointBase();
+  const res = await fetch(`${base}/api/v1/inference/predict`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -341,7 +461,8 @@ export async function executeInference(modelId: string, features: any, isClassif
 }
 
 export async function promoteModel(modelId: string, status: string = "PRODUCTION") {
-  const res = await fetch(`${API_BASE}/api/v1/models/${encodeURIComponent(modelId)}/promote`, {
+  const base = assertValidEndpointBase();
+  const res = await fetch(`${base}/api/v1/models/${encodeURIComponent(modelId)}/promote`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ model_id: modelId, status }),
@@ -352,9 +473,8 @@ export async function promoteModel(modelId: string, status: string = "PRODUCTION
 
 export function getPackageDownloadUrl(packageName: string) {
   const safeName = packageName.endsWith(".zip") ? packageName : `${packageName}.zip`;
-  return `${API_BASE}/api/v1/packages/${encodeURIComponent(safeName)}/download`;
+  return `${getApiBase()}/api/v1/packages/${encodeURIComponent(safeName)}/download`;
 }
-
 
 // --- Frozen Paper Research Workflow APIs ---
 
@@ -369,7 +489,8 @@ export async function researchInitDataset(payload: {
   cost_fn?: number;
   cost_fp?: number;
 }) {
-  const res = await fetch(`${API_BASE}/api/v1/research/dataset`, {
+  const base = assertValidEndpointBase();
+  const res = await fetch(`${base}/api/v1/research/dataset`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -391,7 +512,8 @@ export async function researchTrainModels(payload: {
   distillation_weight?: number;
   student_epochs?: number;
 }) {
-  const res = await fetch(`${API_BASE}/api/v1/research/train`, {
+  const base = assertValidEndpointBase();
+  const res = await fetch(`${base}/api/v1/research/train`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -414,7 +536,8 @@ export async function researchRunCompression(payload: {
   stage_epochs?: number;
   fine_tune_epochs?: number;
 }) {
-  const res = await fetch(`${API_BASE}/api/v1/research/compress`, {
+  const base = assertValidEndpointBase();
+  const res = await fetch(`${base}/api/v1/research/compress`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -435,7 +558,8 @@ export async function researchRunStageOrders(payload: {
   stage_epochs?: number;
   fine_tune_epochs?: number;
 }) {
-  const res = await fetch(`${API_BASE}/api/v1/research/stage-orders`, {
+  const base = assertValidEndpointBase();
+  const res = await fetch(`${base}/api/v1/research/stage-orders`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -457,7 +581,8 @@ export async function researchRunScheduler(payload: {
   epsilon_risk: number;
   compact_grid?: boolean;
 }) {
-  const res = await fetch(`${API_BASE}/api/v1/research/scheduler`, {
+  const base = assertValidEndpointBase();
+  const res = await fetch(`${base}/api/v1/research/scheduler`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -476,7 +601,8 @@ export async function researchRunBaselines(payload: {
   m_max_mb: number;
   epsilon_risk: number;
 }) {
-  const res = await fetch(`${API_BASE}/api/v1/research/baselines`, {
+  const base = assertValidEndpointBase();
+  const res = await fetch(`${base}/api/v1/research/baselines`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -490,7 +616,7 @@ export async function researchRunBaselines(payload: {
 
 export async function researchFetchMultiseedResults() {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/research/multiseed-results`, { cache: "no-store" });
+    const res = await fetch(`${getApiBase()}/api/v1/research/multiseed-results`, { cache: "no-store" });
     if (res.ok) return await res.json();
   } catch (e) {
     console.warn("Multi-seed results unavailable");
@@ -505,7 +631,8 @@ export async function researchRunBenchmark(payload: {
   n_iterations?: number;
   sample_features?: number[];
 }) {
-  const res = await fetch(`${API_BASE}/api/v1/research/benchmark`, {
+  const base = assertValidEndpointBase();
+  const res = await fetch(`${base}/api/v1/research/benchmark`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -529,7 +656,8 @@ export async function researchUploadRpiMeasurement(payload: {
   model_size_bytes: number;
   n_iterations?: number;
 }) {
-  const res = await fetch(`${API_BASE}/api/v1/research/benchmark/rpi-upload`, {
+  const base = assertValidEndpointBase();
+  const res = await fetch(`${base}/api/v1/research/benchmark/rpi-upload`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -543,7 +671,7 @@ export async function researchUploadRpiMeasurement(payload: {
 
 export async function researchFetchHistory() {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/research/history`, { cache: "no-store" });
+    const res = await fetch(`${getApiBase()}/api/v1/research/history`, { cache: "no-store" });
     if (res.ok) return await res.json();
   } catch (e) {
     console.warn("Research history unavailable");
@@ -552,7 +680,8 @@ export async function researchFetchHistory() {
 }
 
 export async function researchFetchSession(sessionId: string) {
-  const res = await fetch(`${API_BASE}/api/v1/research/session/${encodeURIComponent(sessionId)}`, {
+  const base = assertValidEndpointBase();
+  const res = await fetch(`${base}/api/v1/research/session/${encodeURIComponent(sessionId)}`, {
     cache: "no-store",
   });
   if (!res.ok) throw new Error("Research session not found");
@@ -560,13 +689,12 @@ export async function researchFetchSession(sessionId: string) {
 }
 
 export function getRpiScriptDownloadUrl(nFeatures: number = 30) {
-  return `${API_BASE}/api/v1/research/benchmark/rpi-script?n_features=${nFeatures}`;
+  return `${getApiBase()}/api/v1/research/benchmark/rpi-script?n_features=${nFeatures}`;
 }
-
 
 export async function researchFetchEvidenceManifest() {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/research/evidence/manifest`, { cache: "no-store" });
+    const res = await fetch(`${getApiBase()}/api/v1/research/evidence/manifest`, { cache: "no-store" });
     if (res.ok) return await res.json();
   } catch (e) {
     console.warn("Evidence manifest unavailable");

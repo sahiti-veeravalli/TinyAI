@@ -27,7 +27,11 @@ import {
   XCircle,
 } from "lucide-react";
 import {
+  checkBackendHealth,
+  clearApiBaseOverride,
+  getApiBase,
   getRpiScriptDownloadUrl,
+  hasPlaceholderEnvApiUrl,
   researchFetchEvidenceManifest,
   researchFetchHistory,
   researchFetchMultiseedResults,
@@ -41,6 +45,7 @@ import {
   researchTrainModels,
   researchUploadRpiMeasurement,
   resolveApiUrl,
+  setApiBaseOverride,
   uploadDataset,
 } from "@/lib/api";
 
@@ -98,6 +103,10 @@ export default function ConsolePage() {
   const [evidenceManifest, setEvidenceManifest] = useState<any>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [backendOk, setBackendOk] = useState<boolean>(true);
+  const [backendDetail, setBackendDetail] = useState<string | null>(null);
+  const [backendInput, setBackendInput] = useState<string>("");
+  const [showBackendSetup, setShowBackendSetup] = useState<boolean>(false);
 
   // Module 1: Dataset & Training state
   const [sourceType, setSourceType] = useState<"benchmark" | "uploaded">("benchmark");
@@ -151,15 +160,60 @@ export default function ConsolePage() {
     setHistoryList(h.sessions || []);
   };
 
+  const refreshAllData = async () => {
+    await refreshHistory();
+    const ms = await researchFetchMultiseedResults();
+    if (ms?.available) setMultiseedData(ms.data);
+    const ev = await researchFetchEvidenceManifest();
+    if (ev?.available) setEvidenceManifest(ev);
+  };
+
   useEffect(() => {
-    refreshHistory();
-    researchFetchMultiseedResults().then((res) => {
-      if (res?.available) setMultiseedData(res.data);
-    });
-    researchFetchEvidenceManifest().then((res) => {
-      if (res?.available) setEvidenceManifest(res);
+    const initialBase = getApiBase();
+    setBackendInput(initialBase);
+    checkBackendHealth().then((hc) => {
+      setBackendOk(hc.ok);
+      setBackendDetail(hc.ok ? null : hc.detail || "Backend unreachable");
+      if (!hc.ok || hasPlaceholderEnvApiUrl()) {
+        setShowBackendSetup(true);
+      }
+      if (hc.ok) {
+        refreshAllData();
+      }
     });
   }, []);
+
+  const handleSaveBackendUrl = async () => {
+    setErrorMsg(null);
+    try {
+      const saved = setApiBaseOverride(backendInput);
+      setBusyAction(`Checking backend health at ${saved}...`);
+      const hc = await checkBackendHealth(saved);
+      setBackendOk(hc.ok);
+      if (hc.ok) {
+        setBackendDetail(null);
+        setShowBackendSetup(false);
+        await refreshAllData();
+      } else {
+        setBackendDetail(hc.detail || `Saved URL (${saved}), but /health did not respond yet.`);
+      }
+    } catch (err: any) {
+      setBackendOk(false);
+      setBackendDetail(err?.message || "Invalid backend URL");
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleResetBackendUrl = async () => {
+    clearApiBaseOverride();
+    const envOrDefault = getApiBase();
+    setBackendInput(envOrDefault);
+    const hc = await checkBackendHealth();
+    setBackendOk(hc.ok);
+    setBackendDetail(hc.ok ? null : hc.detail || null);
+    if (hc.ok) await refreshAllData();
+  };
 
   const handleUploadCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -204,8 +258,18 @@ export default function ConsolePage() {
     }
   };
 
+  const requireDatasetSession = (actionLabel: string): boolean => {
+    if (!session?.session_id) {
+      setErrorMsg(
+        `Cannot run "${actionLabel}": Initialize a dataset & leakage-free split in Section 02 first (after confirming your backend URL connection above).`
+      );
+      return false;
+    }
+    return true;
+  };
+
   const handleTrainModels = async () => {
-    if (!session?.session_id) return;
+    if (!requireDatasetSession("Train GBDT Teacher + Students")) return;
     setErrorMsg(null);
     setBusyAction("Training GBDT Teacher, Supervised Student, and Distilled Student...");
     try {
@@ -229,7 +293,7 @@ export default function ConsolePage() {
   };
 
   const handleRunCompression = async () => {
-    if (!session?.session_id) return;
+    if (!requireDatasetSession("Compression Studio")) return;
     setErrorMsg(null);
     setBusyAction("Executing compression pipeline & inspecting ONNX artifact...");
     try {
@@ -252,7 +316,7 @@ export default function ConsolePage() {
   };
 
   const handleRunSixStageOrders = async () => {
-    if (!session?.session_id) return;
+    if (!requireDatasetSession("6 Stage-Order Permutations")) return;
     setErrorMsg(null);
     setBusyAction("Executing all 6 stage-order permutations (KD, Structured Pruning, INT8)...");
     try {
@@ -273,7 +337,7 @@ export default function ConsolePage() {
   };
 
   const handleRunScheduler = async () => {
-    if (!session?.session_id) return;
+    if (!requireDatasetSession("Validation-Driven Scheduler")) return;
     setErrorMsg(null);
     setBusyAction("Evaluating candidates on validation data under risk & device constraints...");
     try {
@@ -297,7 +361,11 @@ export default function ConsolePage() {
   };
 
   const handleRunBaselines = async () => {
-    if (!session?.session_id) return;
+    if (!requireDatasetSession("Baselines B0–B9 & P")) return;
+    if (session?.dataset?.source_type === "uploaded") {
+      setErrorMsg("Live B0–B9 benchmark comparison supports the 4 benchmark datasets; select a benchmark dataset in Section 02 to run B0–B9.");
+      return;
+    }
     setErrorMsg(null);
     setBusyAction("Running paper baselines B0-B9 and P on active dataset & seed...");
     try {
@@ -318,7 +386,7 @@ export default function ConsolePage() {
   };
 
   const handleRunBenchmark = async () => {
-    if (!session?.session_id) return;
+    if (!requireDatasetSession("Model Export & CPU Benchmark")) return;
     setErrorMsg(null);
     setBusyAction("Exporting model, verifying ONNX load, and benchmarking Desktop CPU + RSS...");
     try {
@@ -346,7 +414,7 @@ export default function ConsolePage() {
   };
 
   const handleUploadRpi = async () => {
-    if (!session?.session_id) return;
+    if (!requireDatasetSession("Raspberry Pi Upload")) return;
     setErrorMsg(null);
     try {
       const doc = await researchUploadRpiMeasurement({
@@ -408,7 +476,18 @@ export default function ConsolePage() {
             </div>
           </div>
 
-          <div className="flex items-center space-x-2 text-xs font-mono">
+          <div className="flex flex-wrap items-center space-x-2 gap-y-1 text-xs font-mono">
+            <button
+              onClick={() => setShowBackendSetup((v) => !v)}
+              className={`px-2.5 py-1 rounded border text-[11px] font-bold transition-colors ${
+                backendOk
+                  ? "bg-lime/10 border-lime/40 text-lime hover:bg-lime/20"
+                  : "bg-magenta/15 border-magenta/50 text-magenta hover:bg-magenta/25"
+              }`}
+              title="Configure live FastAPI / Render backend URL"
+            >
+              {backendOk ? "Backend: Connected" : "Backend: Configure URL"}
+            </button>
             <span className="px-2.5 py-1 rounded bg-surface-2 border border-border text-muted">
               Session:{" "}
               <strong className="text-lime">{session?.session_id || "None (Initialize in 02)"}</strong>
@@ -419,6 +498,56 @@ export default function ConsolePage() {
           </div>
         </div>
       </header>
+
+      {(showBackendSetup || !backendOk) && (
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4">
+          <div className="p-4 rounded-lg bg-surface-2 border border-amber-500/40 text-xs font-mono space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center space-x-2 text-amber-300 font-bold">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>
+                  {hasPlaceholderEnvApiUrl()
+                    ? "Placeholder Backend URL Detected in Build (NEXT_PUBLIC_API_URL)"
+                    : "FastAPI Backend Connection"}
+                </span>
+              </div>
+              {backendOk && (
+                <button onClick={() => setShowBackendSetup(false)} className="text-muted underline">
+                  Hide
+                </button>
+              )}
+            </div>
+            {backendDetail && <div className="text-magenta">{backendDetail}</div>}
+            <p className="text-muted text-[11px]">
+              Paste your live Render backend URL (for example <span className="text-text">https://tinyai-backend.onrender.com</span> or{" "}
+              <span className="text-text">http://localhost:8000</span>) and click Connect. Note: in Vercel Project Settings → Environment Variables, replace{" "}
+              <span className="text-text">https://&lt;your-render-backend-url&gt;</span> with your real Render URL and redeploy so every visitor connects automatically.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="url"
+                value={backendInput}
+                onChange={(e) => setBackendInput(e.target.value)}
+                placeholder="https://your-service.onrender.com"
+                className="flex-1 min-w-[260px] p-2 rounded bg-surface border border-border text-text"
+              />
+              <button
+                onClick={handleSaveBackendUrl}
+                disabled={Boolean(busyAction)}
+                className="px-4 py-2 rounded bg-lime text-black font-bold hover:bg-lime/90 disabled:opacity-50"
+              >
+                Test &amp; Connect Backend
+              </button>
+              <button
+                onClick={handleResetBackendUrl}
+                className="px-3 py-2 rounded bg-surface border border-border text-muted hover:text-text"
+              >
+                Reset
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Main Layout: Sidebar + Content */}
       <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -882,8 +1011,8 @@ export default function ConsolePage() {
 
                 <button
                   onClick={handleTrainModels}
-                  disabled={!session?.dataset || Boolean(busyAction)}
-                  className="px-5 py-2.5 rounded-lg bg-violet text-white font-mono text-xs font-bold hover:bg-violet/90 disabled:opacity-50"
+                  disabled={Boolean(busyAction)}
+                  className={`px-5 py-2.5 rounded-lg bg-violet text-white font-mono text-xs font-bold hover:bg-violet/90 disabled:opacity-50 ${!session?.dataset ? "opacity-75" : ""}`}
                 >
                   Train GBDT Teacher + Supervised Student + Distilled Student
                 </button>
@@ -997,10 +1126,22 @@ export default function ConsolePage() {
                 </div>
               </div>
 
+              {!session?.dataset && (
+                <div className="p-3 rounded-lg bg-surface-2 border border-amber-500/40 text-xs font-mono flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-amber-300">Prerequisite: Initialize a dataset split in Section 02 first.</span>
+                  <button
+                    onClick={() => setActiveSection("dataset_training")}
+                    className="px-3 py-1 rounded bg-lime text-black font-bold"
+                  >
+                    Go to 02. Dataset &amp; Training
+                  </button>
+                </div>
+              )}
+
               <button
                 onClick={handleRunCompression}
-                disabled={!session?.dataset || Boolean(busyAction)}
-                className="px-5 py-2.5 rounded-lg bg-lime text-black font-mono text-xs font-bold hover:bg-lime/90 disabled:opacity-50"
+                disabled={Boolean(busyAction)}
+                className={`px-5 py-2.5 rounded-lg bg-lime text-black font-mono text-xs font-bold hover:bg-lime/90 disabled:opacity-50 ${!session?.dataset ? "opacity-75" : ""}`}
               >
                 Run Compression &amp; Inspect Exported Model
               </button>
@@ -1061,8 +1202,8 @@ export default function ConsolePage() {
                 </div>
                 <button
                   onClick={handleRunSixStageOrders}
-                  disabled={!session?.dataset || Boolean(busyAction)}
-                  className="px-4 py-2.5 rounded-lg bg-lime text-black font-mono text-xs font-bold hover:bg-lime/90 disabled:opacity-50"
+                  disabled={Boolean(busyAction)}
+                  className={`px-4 py-2.5 rounded-lg bg-lime text-black font-mono text-xs font-bold hover:bg-lime/90 disabled:opacity-50 ${!session?.dataset ? "opacity-75" : ""}`}
                 >
                   Execute All 6 Permutations
                 </button>
@@ -1157,8 +1298,8 @@ export default function ConsolePage() {
                 </label>
                 <button
                   onClick={handleRunScheduler}
-                  disabled={!session?.dataset || Boolean(busyAction)}
-                  className="px-5 py-2.5 rounded-lg bg-lime text-black font-bold hover:bg-lime/90 disabled:opacity-50"
+                  disabled={Boolean(busyAction)}
+                  className={`px-5 py-2.5 rounded-lg bg-lime text-black font-bold hover:bg-lime/90 disabled:opacity-50 ${!session?.dataset ? "opacity-75" : ""}`}
                 >
                   Run Validation-Driven Selection
                 </button>
@@ -1256,8 +1397,8 @@ export default function ConsolePage() {
                   </div>
                   <button
                     onClick={handleRunBaselines}
-                    disabled={!session?.dataset || session?.dataset?.source_type === "uploaded" || Boolean(busyAction)}
-                    className="px-4 py-2.5 rounded-lg bg-lime text-black font-mono text-xs font-bold hover:bg-lime/90 disabled:opacity-50"
+                    disabled={Boolean(busyAction)}
+                    className={`px-4 py-2.5 rounded-lg bg-lime text-black font-mono text-xs font-bold hover:bg-lime/90 disabled:opacity-50 ${!session?.dataset ? "opacity-75" : ""}`}
                   >
                     Run Live B0–B9 &amp; P Comparison
                   </button>
@@ -1311,7 +1452,7 @@ export default function ConsolePage() {
                 <div className="glass-card p-6 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="font-display text-base font-bold">
-                      Persisted 5-Seed Benchmark Results ({multiseedData.seeds?.join(", ")})
+                      Persisted {multiseedData.seeds?.length || 10}-Seed Benchmark Results ({multiseedData.seeds?.join(", ")})
                     </h3>
                     <span className="text-[11px] font-mono text-muted">
                       Generated: {multiseedData.generated_at} (Measured on Synthetic Benchmark Datasets)
@@ -1392,8 +1533,8 @@ export default function ConsolePage() {
 
                 <button
                   onClick={handleRunBenchmark}
-                  disabled={!session || Boolean(busyAction)}
-                  className="px-5 py-2.5 rounded-lg bg-lime text-black font-mono text-xs font-bold hover:bg-lime/90 disabled:opacity-50"
+                  disabled={Boolean(busyAction)}
+                  className={`px-5 py-2.5 rounded-lg bg-lime text-black font-mono text-xs font-bold hover:bg-lime/90 disabled:opacity-50 ${!session ? "opacity-75" : ""}`}
                 >
                   Export Model, Verify ONNX Load &amp; Run Desktop CPU Benchmark
                 </button>
