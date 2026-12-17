@@ -66,7 +66,7 @@ export default function ResultsBenchmarks() {
               Ablation Study: Component Impact
             </h2>
             <p className="text-muted mt-2 text-sm sm:text-base max-w-2xl">
-              Live measured ablation metrics loaded from the backend evaluation harness (`/api/v1/ablation`) across 5 independent random seeds.
+              Live measured ablation metrics loaded from the backend evaluation harness (`/api/v1/ablation`) across 10 independent paired random seeds (synthetic verification suite unless real CSVs are placed in `data/`).
             </p>
           </div>
 
@@ -89,27 +89,25 @@ export default function ResultsBenchmarks() {
         </div>
 
         {/* Dataset Tabs */}
-        <div className="flex items-center space-x-2 mb-6 border-b border-border/60 pb-3">
-          <button
-            onClick={() => setSelectedDs("credit_card_fraud")}
-            className={`px-4 py-2 rounded-lg font-mono text-xs transition-colors ${
-              selectedDs === "credit_card_fraud"
-                ? "bg-surface-2 border border-lime text-lime font-bold"
-                : "text-muted hover:text-text"
-            }`}
-          >
-            Credit Card Fraud (62.6:1 Imbalance)
-          </button>
-          <button
-            onClick={() => setSelectedDs("home_credit")}
-            className={`px-4 py-2 rounded-lg font-mono text-xs transition-colors ${
-              selectedDs === "home_credit"
-                ? "bg-surface-2 border border-lime text-lime font-bold"
-                : "text-muted hover:text-text"
-            }`}
-          >
-            Home Credit Default Risk
-          </button>
+        <div className="flex flex-wrap items-center gap-2 mb-6 border-b border-border/60 pb-3">
+          {[
+            { id: "credit_card_fraud", label: "Credit Card Fraud" },
+            { id: "census_income", label: "Census Income (Adult)" },
+            { id: "home_credit", label: "Home Credit Default Risk" },
+            { id: "bank_marketing", label: "Bank Marketing" },
+          ].map((ds) => (
+            <button
+              key={ds.id}
+              onClick={() => setSelectedDs(ds.id)}
+              className={`px-4 py-2 rounded-lg font-mono text-xs transition-colors ${
+                selectedDs === ds.id
+                  ? "bg-surface-2 border border-lime text-lime font-bold"
+                  : "text-muted hover:text-text hover:bg-surface-2/40"
+              }`}
+            >
+              {ds.label}
+            </button>
+          ))}
         </div>
 
         {/* Table Container */}

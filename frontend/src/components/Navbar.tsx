@@ -41,25 +41,19 @@ export default function Navbar({ onOpenCommand, onOpenAssistant }: NavbarProps) 
         </a>
 
         {/* Navigation Links */}
-        <nav className="hidden lg:flex items-center space-x-6 text-sm font-medium">
-          <a href="#overview" className="text-muted hover:text-text transition-colors">
-            Overview
+        <nav className="hidden lg:flex items-center space-x-7 text-sm font-medium">
+          <a href="#problem" className="text-muted hover:text-text transition-colors">
+            Motivation
           </a>
           <a href="#pipeline" className="text-muted hover:text-text transition-colors">
-            Pipeline
-          </a>
-          <a href="#scheduler" className="text-muted hover:text-text transition-colors flex items-center space-x-1">
-            <span className="text-lime">★</span>
-            <span>Scheduler</span>
-          </a>
-          <a href="#playground" className="text-muted hover:text-lime transition-colors">
-            Playground
+            Methodology
           </a>
           <a href="#benchmarks" className="text-muted hover:text-text transition-colors">
-            Results
+            Benchmarks
           </a>
-          <a href="#edge-sim" className="text-muted hover:text-text transition-colors">
-            Edge Simulator
+          <a href="#labs" className="text-muted hover:text-lime transition-colors flex items-center space-x-1">
+            <span className="text-lime">★</span>
+            <span>Interactive Labs</span>
           </a>
         </nav>
 
