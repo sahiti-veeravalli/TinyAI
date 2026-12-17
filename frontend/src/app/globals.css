@@ -9,37 +9,35 @@
   --font-space-grotesk: 'Space Grotesk', sans-serif;
   --font-jetbrains-mono: 'JetBrains Mono', monospace;
 
-  /* Voltage Punk Palette (Dark Default) */
-  --bg: #0B0A10;
-  --surface: #15131D;
-  --surface-2: #1D1A29;
-  --border: #2A2638;
+  /* Refined Dark Obsidian SaaS Palette */
+  --bg: #08080D;
+  --surface: #111119;
+  --surface-2: #181824;
+  --border: rgba(255, 255, 255, 0.09);
   --lime: #C6FF3D;
-  --magenta: #FF2E93;
+  --magenta: #F43F5E;
   --violet: #7B5CFF;
-  --amber: #FFB020;
-  --text: #F4F1EA;
-  --muted: #8F8AA8;
+  --amber: #F59E0B;
+  --text: #F4F4F8;
+  --muted: #9896B0;
 
-  --sig-gradient: linear-gradient(120deg, #7B5CFF, #FF2E93 50%, #C6FF3D);
+  --sig-gradient: linear-gradient(120deg, #7B5CFF, #EC4899 50%, #C6FF3D);
 }
 
 .light-theme {
-  /* Paper Punk (Light Mode) */
-  --bg: #FAF7F2;
+  --bg: #FAF9F6;
   --surface: #FFFFFF;
-  --surface-2: #F0EDE6;
-  --border: #E2DDD5;
-  --lime: #7AC70C;
-  --magenta: #E0157A;
+  --surface-2: #F2F0EC;
+  --border: rgba(20, 17, 28, 0.1);
+  --lime: #65A30D;
+  --magenta: #E11D48;
   --violet: #5B3FE0;
-  --amber: #E68A00;
+  --amber: #D97706;
   --text: #14111C;
-  --muted: #6B657D;
+  --muted: #646078;
 }
 
 .terminal-mode {
-  /* Konami Code CRT Mode */
   --bg: #050801;
   --surface: #0A1202;
   --surface-2: #0F1C03;
@@ -54,91 +52,117 @@
 
 body {
   background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(123, 92, 255, 0.14), transparent),
+    radial-gradient(ellipse 60% 40% at 85% 15%, rgba(198, 255, 61, 0.06), transparent);
   color: var(--text);
   font-family: var(--font-inter);
   overflow-x: hidden;
-  selection-background-color: var(--magenta);
-  selection-color: #FFFFFF;
+  -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: var(--magenta);
+  background: var(--violet);
   color: #FFFFFF;
 }
 
-/* Dot Grid Background Overlay */
+/* Subtle architectural grid background */
 .bg-dot-grid {
-  background-image: radial-gradient(rgba(123, 92, 255, 0.15) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
-/* Glass Card */
+/* Refined translucent SaaS surface card */
 .glass-card {
-  background: rgba(21, 19, 29, 0.72);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: linear-gradient(180deg, rgba(24, 24, 36, 0.78) 0%, rgba(17, 17, 25, 0.88) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 16px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 32px -12px rgba(0, 0, 0, 0.55);
+  transition: border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s ease;
 }
 
 .glass-card:hover {
-  border-color: rgba(198, 255, 61, 0.45);
-  box-shadow: 0 0 24px -4px rgba(198, 255, 61, 0.15);
+  border-color: rgba(198, 255, 61, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 16px 36px -12px rgba(123, 92, 255, 0.16);
 }
 
-/* Neo-brutalist button styling */
+/* Crisp SaaS primary & secondary CTA buttons */
 .btn-primary {
-  background-color: var(--lime);
-  color: #0B0A10;
+  background: linear-gradient(135deg, #D3FF62 0%, #B4F22E 100%);
+  color: #09090F;
   font-weight: 700;
-  border-radius: 10px;
-  box-shadow: 4px 4px 0px 0px var(--magenta);
-  transition: all 0.15s ease-in-out;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 10px 26px -6px rgba(198, 255, 61, 0.35);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, filter 0.18s ease;
 }
 
 .btn-primary:hover {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0px 0px var(--magenta);
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 14px 30px -6px rgba(198, 255, 61, 0.45);
 }
 
 .btn-secondary {
-  background: transparent;
+  background: rgba(255, 255, 255, 0.03);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  transition: all 0.2s ease;
+  border-radius: 12px;
+  backdrop-filter: blur(12px);
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.18s ease;
 }
 
 .btn-secondary:hover {
-  border-color: var(--violet);
-  box-shadow: 0 0 16px -2px rgba(123, 92, 255, 0.3);
+  border-color: rgba(123, 92, 255, 0.6);
+  background: rgba(123, 92, 255, 0.08);
+  transform: translateY(-1px);
 }
 
-/* Badge glow rules */
+/* Status pills */
 .badge-pass {
-  background: rgba(198, 255, 61, 0.15);
+  background: rgba(198, 255, 61, 0.12);
   color: var(--lime);
-  border: 1px solid var(--lime);
-  box-shadow: 0 0 12px rgba(198, 255, 61, 0.3);
+  border: 1px solid rgba(198, 255, 61, 0.4);
 }
 
 .badge-fail {
-  background: rgba(255, 46, 147, 0.15);
+  background: rgba(244, 63, 94, 0.12);
   color: var(--magenta);
-  border: 1px solid var(--magenta);
-  box-shadow: 0 0 12px rgba(255, 46, 147, 0.3);
+  border: 1px solid rgba(244, 63, 94, 0.4);
 }
 
-/* Scanline effect */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: rgba(198, 255, 61, 0.65);
+  box-shadow: 0 0 0 3px rgba(198, 255, 61, 0.12);
+}
+
 .scanlines::before {
-  content: " ";
+  content: "";
   display: block;
   position: absolute;
-  top: 0; left: 0; bottom: 0; right: 0;
-  background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
-  z-index: 20;
-  background-size: 100% 3px, 6px 100%;
+  inset: 0;
+  background: radial-gradient(circle at 50% 0%, rgba(123, 92, 255, 0.08), transparent 65%);
+  z-index: 1;
   pointer-events: none;
-  opacity: 0.6;
 }

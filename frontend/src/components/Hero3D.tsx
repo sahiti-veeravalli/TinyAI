@@ -212,12 +212,12 @@ export default function Hero3D() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           {/* Left Column: Headline and Microcopy */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-surface-2 border border-border">
-              <span className="w-2 h-2 rounded-full bg-lime animate-ping" />
-              <span className="text-xs font-mono text-lime font-semibold uppercase tracking-wider">
-                Domain-Aware Compression Pipeline
+            <div className="inline-flex items-center space-x-2.5 px-3.5 py-1.5 rounded-full bg-surface-2/90 border border-border shadow-sm">
+              <span className="w-2 h-2 rounded-full bg-lime animate-pulse" />
+              <span className="text-xs font-mono text-lime font-semibold tracking-wide">
+                Validation-Driven Edge Compression Research Platform
               </span>
-              <span className="text-xs font-mono text-muted">// v1.0 Production_</span>
+              <span className="text-[11px] font-mono text-muted border-l border-border pl-2">IEEE Methodology</span>
             </div>
 
             <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.05] text-text">
@@ -228,8 +228,8 @@ export default function Hero3D() {
             </h1>
 
             <p className="text-lg sm:text-xl text-muted font-normal max-w-2xl leading-relaxed">
-              Brings high-capacity AI to resource-constrained enterprise analytics edge devices (POS, ATMs, IoT) while mathematically safeguarding precision within{" "}
-              <span className="text-lime font-mono font-bold">1–2%</span> of the uncompressed cloud model.
+              Evaluates combinations of knowledge distillation, physical structured pruning, and INT8 quantization
+              across all six stage orderings under explicit predictive-risk and edge-device resource constraints.
             </p>
 
             {/* Illustrative Pipeline Target Visual (See Benchmarks & Console for actual measured runs) */}
@@ -278,39 +278,39 @@ export default function Hero3D() {
             </div>
 
             <p className="text-xs font-mono text-muted flex items-center space-x-2">
-              <span className="text-lime">⚡</span>
-              <span>In-browser inference powered by ONNX Runtime Web. Zero data leaves your browser.</span>
+              <span className="w-2 h-2 rounded-full bg-lime" />
+              <span>Executed via FastAPI + ONNX Runtime with traceable SHA-256 evidence artifacts.</span>
             </p>
           </div>
 
           {/* Right Column: Dynamic Shrinking Model 3D Canvas */}
           <div className="lg:col-span-5 relative">
             <div className="glass-card p-6 relative overflow-hidden">
-              <div className="flex items-center justify-between pb-3 border-b border-border/70 mb-4">
+              <div className="flex items-center justify-between pb-3.5 border-b border-border mb-4">
                 <div className="flex items-center space-x-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-violet" />
-                  <span className="text-xs font-mono uppercase text-muted">// LIVE_TOPOLOGY_VIEW</span>
+                  <span className="text-xs font-mono uppercase tracking-wider text-muted">Live Structural Pruning Preview</span>
                 </div>
                 <div className="flex items-center space-x-2 font-mono text-xs">
-                  <span className="text-muted">Nodes:</span>
-                  <span className="text-magenta font-bold">{activeNodesCount} active</span>
+                  <span className="text-muted">Units:</span>
+                  <span className="text-lime font-bold">{activeNodesCount} active</span>
                 </div>
               </div>
 
               {/* Canvas visualizer */}
-              <div className="w-full h-[320px] sm:h-[360px] relative rounded-lg bg-surface-2/60 border border-border flex items-center justify-center">
+              <div className="w-full h-[320px] sm:h-[360px] relative rounded-xl bg-surface-2/50 border border-border flex items-center justify-center overflow-hidden">
                 <canvas ref={canvasRef} className="w-full h-full" />
 
                 {/* Floating size ticker card */}
-                <div className="absolute bottom-4 left-4 right-4 bg-surface/90 backdrop-blur-md border border-border p-3 rounded-lg flex items-center justify-between font-mono text-xs">
+                <div className="absolute bottom-4 left-4 right-4 bg-surface/90 backdrop-blur-md border border-border px-4 py-3 rounded-xl flex items-center justify-between font-mono text-xs shadow-lg">
                   <div>
-                    <span className="text-muted block text-[10px]">CURRENT MODEL SIZE</span>
+                    <span className="text-muted block text-[10px] uppercase tracking-wider">Illustrative Topology Size</span>
                     <span className="text-lg font-bold text-lime">{modelSizeKb.toFixed(1)} KB</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-muted block text-[10px]">STATUS</span>
-                    <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${isCompressed ? "bg-lime/20 text-lime" : "bg-magenta/20 text-magenta animate-pulse"}`}>
-                      {isCompressed ? "Compressed. Smug about it." : "Pruning the fluff..."}
+                    <span className="text-muted block text-[10px] uppercase tracking-wider">Stage State</span>
+                    <span className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold ${isCompressed ? "bg-lime/15 text-lime border border-lime/30" : "bg-violet/20 text-violet border border-violet/30"}`}>
+                      {isCompressed ? "Compact ONNX Ready" : "Compressing Units..."}
                     </span>
                   </div>
                 </div>
