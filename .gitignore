@@ -49,3 +49,10 @@ results/experiments.json
 results/models/baseline_*
 results/models/opt_*
 results/models/res_*
+
+# Large public benchmark CSVs (download instructions in REPRODUCIBILITY / docs)
+data/*.csv
+data/*.arff
+
+# Archived pre-upgrade synthetic results
+results_synthetic_archive/

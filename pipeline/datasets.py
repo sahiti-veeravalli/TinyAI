@@ -59,17 +59,29 @@ DATASET_PROVENANCE_SPECS: Dict[str, Dict[str, Any]] = {
         "split_justification": "Entity-grouped (by SK_ID_CURR when present) or stratified 70/15/15 split ensuring no entity crosses partitions",
         "preprocessing_notes": "Train-only imputation and StandardScaler; auxiliary table joins require explicit entity aggregation before split",
     },
+    "default_credit": {
+        "canonical_id": "default_credit",
+        "paper_name": "Default of Credit Card Clients",
+        "reference_source": "UCI Default of Credit Card Clients (Yeh & Lien, 2009; OpenML 42477)",
+        "reference_version": "OpenML data_id=42477 (30,000 rows, 23 features)",
+        "reference_license": "CC BY 4.0",
+        "download_url": "https://www.openml.org/d/42477",
+        "expected_local_file": "data/default_credit.csv",
+        "target_definition": "y == 1 indicates default payment next month",
+        "split_justification": "Stratified 70/15/15 split preserving ~22.1% default prevalence; identifier column 'id' dropped prior to modeling",
+        "preprocessing_notes": "Train-only median/mode imputation and StandardScaler on numerical features; id dropped",
+    },
     "bank_marketing": {
         "canonical_id": "bank_marketing",
         "paper_name": "Bank Marketing",
-        "reference_source": "UCI Bank Marketing (Moro et al., 2014) [35]",
-        "reference_version": "UCI bank-additional-full.csv / bank-full.csv",
+        "reference_source": "UCI Bank Marketing (Moro et al., 2014; OpenML 1461)",
+        "reference_version": "OpenML data_id=1461 (bank-full, 45,211 rows)",
         "reference_license": "CC BY 4.0",
-        "download_url": "https://archive.ics.uci.edu/dataset/222/bank+marketing",
+        "download_url": "https://www.openml.org/d/1461",
         "expected_local_file": "data/bank.csv",
-        "target_definition": "y == 'yes' / 1 indicates client term deposit subscription",
-        "split_justification": "Chronological 70/15/15 split reflecting campaign order to prevent temporal leakage",
-        "preprocessing_notes": "Train-only StandardScaler on numerical features and train-only ordinal encoding on categoricals",
+        "target_definition": "Class == 2 indicates client term deposit subscription (remapped to 1; Class == 1 -> 0)",
+        "split_justification": "Stratified 70/15/15 split preserving ~11.7% conversion prevalence; post-call leakage column V12 (duration) excluded",
+        "preprocessing_notes": "V12 (call duration) dropped to prevent post-outcome leakage; train-only StandardScaler and ordinal encoding",
     },
 }
 
@@ -498,9 +510,10 @@ def _try_load_real_csv(
 
     file_map = {
         "credit_card_fraud": ("creditcard.csv", "Class", 50.0, "Time", "Credit Card Fraud"),
-        "census_income": ("adult.csv", "income", 1.0, None, "Census Income (Adult)"),
+        "census_income": ("adult.csv", "class", 1.0, None, "Census Income (Adult)"),
         "home_credit": ("home_credit.csv", "TARGET", 5.0, None, "Home Credit Default Risk"),
-        "bank_marketing": ("bank.csv", "y", 2.0, None, "Bank Marketing (UCI)"),
+        "default_credit": ("default_credit.csv", "y", 5.0, None, "Default of Credit Card Clients"),
+        "bank_marketing": ("bank.csv", "Class", 2.0, None, "Bank Marketing (UCI)"),
     }
     if dataset_id not in file_map:
         return None
@@ -517,17 +530,45 @@ def _try_load_real_csv(
     missing_cells = int(df.isnull().sum().sum())
     if duplicate_rows > 0:
         df = df.drop_duplicates().reset_index(drop=True)
-    if max_rows is not None and len(df) > max_rows:
-        df = df.iloc[:max_rows].copy()
+
+    # Dataset-specific anti-leakage column drops
+    leakage_dropped: List[str] = []
+    if dataset_id == "bank_marketing" and "V12" in df.columns:
+        df = df.drop(columns=["V12"])
+        leakage_dropped.append("V12 (call duration)")
+    if dataset_id == "default_credit" and "id" in df.columns:
+        df = df.drop(columns=["id"])
+        leakage_dropped.append("id")
 
     target_col = default_target if default_target in df.columns else df.columns[-1]
     if time_col and time_col in df.columns:
         df = df.sort_values(time_col).reset_index(drop=True)
 
+    if max_rows is not None and len(df) > max_rows:
+        if time_col and time_col in df.columns:
+            # Preserve exact temporal prevalence with evenly spaced window or tail slice
+            # Using chronological suffix/slice? Even better: take every k-th sorted row
+            # or stratify? For strict chronological split, take a contiguous suffix or prefix;
+            # choose deterministic evenly-strided indices preserving chronological order and prevalence.
+            idx_sub = np.linspace(0, len(df) - 1, max_rows, dtype=int)
+            df = df.iloc[idx_sub].reset_index(drop=True)
+        else:
+            y_tmp = df[target_col]
+            sub_idx, _ = train_test_split(
+                np.arange(len(df)),
+                train_size=max_rows,
+                random_state=random_state,
+                stratify=y_tmp,
+            )
+            df = df.iloc[np.sort(sub_idx)].reset_index(drop=True)
+
     entity_col = next((c for c in ("SK_ID_CURR", "customer_id", "entity_id") if c in df.columns), None)
 
     y_raw = df[target_col]
-    if pd.api.types.is_numeric_dtype(y_raw):
+    if dataset_id == "bank_marketing" and set(pd.unique(y_raw.dropna())).issubset({1, 2, "1", "2"}):
+        # OpenML 1461 encodes no=1, yes=2
+        y_all = (y_raw.astype(int).to_numpy() == 2).astype(np.int64)
+    elif pd.api.types.is_numeric_dtype(y_raw):
         y_all = (y_raw.to_numpy() > 0).astype(np.int64)
     else:
         y_all = y_raw.astype(str).str.contains("1|yes|>50K|true", case=False, regex=True).astype(np.int64).to_numpy()
@@ -609,6 +650,7 @@ def _try_load_real_csv(
             "file_sha256": file_sha256,
             "duplicate_rows": duplicate_rows,
             "missing_cells": missing_cells,
+            "leakage_dropped_columns": leakage_dropped,
             "split_strategy": split_strategy,
             "random_seed": random_state,
             "leakage_free": True,
@@ -625,6 +667,7 @@ def load_benchmark_dataset(
     n_samples: int = 6000,
     random_state: int = 42,
     data_dir: Optional[str] = None,
+    max_rows: Optional[int] = None,
 ) -> DatasetBundle:
     """Factory function for benchmark datasets with multi-seed and optional real CSV support."""
     norm_id = dataset_id.lower().replace("-", "_").replace(" ", "_")
@@ -632,6 +675,8 @@ def load_benchmark_dataset(
         canon_id = "credit_card_fraud"
     elif "census" in norm_id or "adult" in norm_id:
         canon_id = "census_income"
+    elif "default_credit" in norm_id or "taiwan" in norm_id:
+        canon_id = "default_credit"
     elif "home" in norm_id or "default" in norm_id:
         canon_id = "home_credit"
     elif "bank" in norm_id or "openml" in norm_id:
@@ -640,7 +685,7 @@ def load_benchmark_dataset(
         raise ValueError(f"Unknown dataset ID: {dataset_id}")
 
     default_data_dir = data_dir or os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data"))
-    real_bundle = _try_load_real_csv(canon_id, default_data_dir, random_state=random_state, max_rows=None)
+    real_bundle = _try_load_real_csv(canon_id, default_data_dir, random_state=random_state, max_rows=max_rows)
     if real_bundle is not None:
         return real_bundle
 

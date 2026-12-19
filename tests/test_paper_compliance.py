@@ -87,7 +87,8 @@ def test_physical_structured_pruning_rebuilds_smaller_dense_layers(tmp_path):
 
 def test_all_six_permutations_and_static_int8(tmp_path):
     bundle = load_benchmark_dataset("bank_marketing", n_samples=400, random_state=42)
-    teacher = TeacherPipeline(in_features=16, model_type="lightgbm", random_seed=42)
+    n_feats = bundle.X_train.shape[1]
+    teacher = TeacherPipeline(in_features=n_feats, model_type="lightgbm", random_seed=42)
     teacher.fit(bundle.X_train, bundle.y_train, bundle.X_val, bundle.y_val, n_estimators=20)
     t_logits = teacher.predict_logits(bundle.X_train)
 
@@ -103,7 +104,7 @@ def test_all_six_permutations_and_static_int8(tmp_path):
             stage_order=list(perm),
             output_dir=str(tmp_path),
             artifact_prefix=f"perm_{idx}",
-            in_features=16,
+            in_features=n_feats,
             pruning_ratio=0.25,
             quantization_mode=q_mode,
             quantization_bits=8,

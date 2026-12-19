@@ -220,22 +220,24 @@ class DistillationEngine:
         scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(epochs, 1))
 
         t_logits_arr = np.asarray(teacher_train_logits, dtype=np.float32)
-        train_ds = TensorDataset(
-            torch.from_numpy(X_train).float(),
-            torch.from_numpy(t_logits_arr).float(),
-            torch.from_numpy(y_train).float(),
-        )
+        X_t = torch.from_numpy(X_train).float().to(self.device)
+        t_t = torch.from_numpy(t_logits_arr).float().to(self.device)
+        y_t = torch.from_numpy(y_train).float().to(self.device)
+        n_rows = X_t.shape[0]
         g = torch.Generator().manual_seed(self.random_seed)
-        train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, generator=g)
 
         history = []
         val_auc = 0.5
         for epoch in range(1, epochs + 1):
             self.student.train()
             total_loss = 0.0
-            for bx, bt_logits, by in train_loader:
-                bx, bt_logits, by = bx.to(self.device), bt_logits.to(self.device), by.to(self.device)
-                optimizer.zero_grad()
+            perm = torch.randperm(n_rows, generator=g).to(self.device)
+            for start in range(0, n_rows, batch_size):
+                idx = perm[start:start + batch_size]
+                bx = X_t[idx]
+                bt_logits = t_t[idx]
+                by = y_t[idx]
+                optimizer.zero_grad(set_to_none=True)
                 bs_logits = self.student(bx)
                 loss = distillation_loss_fn(
                     bs_logits,
@@ -254,7 +256,7 @@ class DistillationEngine:
 
             val_probs = self.predict_proba(X_val)
             val_auc = float(roc_auc_score(y_val, val_probs)) if len(np.unique(y_val)) > 1 else 0.5
-            val_loss = total_loss / max(len(X_train), 1)
+            val_loss = total_loss / max(n_rows, 1)
 
             history.append({"epoch": epoch, "loss": val_loss, "val_auc": val_auc})
             if progress_cb:

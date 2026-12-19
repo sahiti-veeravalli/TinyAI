@@ -7,10 +7,10 @@
       "n_total": 12,
       "infeasibility_reasons": [],
       "dataset_descriptors": {
-        "n_train_rows": 1750,
+        "n_train_rows": 70000,
         "n_features": 30,
-        "class_prevalence": 0.0189,
-        "imbalance_ratio": 52.03,
+        "class_prevalence": 0.0019,
+        "imbalance_ratio": 529.3,
         "feature_sparsity": 0.0,
         "numerical_proportion": 1.0,
         "categorical_proportion": 0.0,
@@ -29,15 +29,15 @@
         "gamma_w": 0.25,
         "delta_w": 0.25
       },
-      "selected_candidate_id": "cand_05_p_d_q_r25_dyn",
+      "selected_candidate_id": "cand_09_q_d_p_r25_dyn",
       "selected_stage_order": [
-        "pruning",
+        "quantization",
         "distillation",
-        "quantization"
+        "pruning"
       ],
-      "selected_objective_j": 0.518328,
+      "selected_objective_j": 0.518261,
       "random_feasible_candidate_id": "cand_10_q_d_p_r45_sta",
-      "random_feasible_objective_j": 0.539043
+      "random_feasible_objective_j": 0.541745
     },
     {
       "seed": 101,
@@ -46,10 +46,10 @@
       "n_total": 12,
       "infeasibility_reasons": [],
       "dataset_descriptors": {
-        "n_train_rows": 1750,
+        "n_train_rows": 70000,
         "n_features": 30,
-        "class_prevalence": 0.0149,
-        "imbalance_ratio": 66.31,
+        "class_prevalence": 0.0019,
+        "imbalance_ratio": 529.3,
         "feature_sparsity": 0.0,
         "numerical_proportion": 1.0,
         "categorical_proportion": 0.0,
@@ -68,15 +68,15 @@
         "gamma_w": 0.25,
         "delta_w": 0.25
       },
-      "selected_candidate_id": "cand_07_p_q_d_r25_dyn",
+      "selected_candidate_id": "cand_09_q_d_p_r25_dyn",
       "selected_stage_order": [
-        "pruning",
         "quantization",
-        "distillation"
+        "distillation",
+        "pruning"
       ],
-      "selected_objective_j": 0.788154,
+      "selected_objective_j": 0.519797,
       "random_feasible_candidate_id": "cand_07_p_q_d_r25_dyn",
-      "random_feasible_objective_j": 0.788154
+      "random_feasible_objective_j": 0.524262
     },
     {
       "seed": 202,
@@ -85,166 +85,10 @@
       "n_total": 12,
       "infeasibility_reasons": [],
       "dataset_descriptors": {
-        "n_train_rows": 1750,
+        "n_train_rows": 70000,
         "n_features": 30,
-        "class_prevalence": 0.012,
-        "imbalance_ratio": 82.33,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
-        "cost_asymmetry": 50.0,
-        "risk_domain": "high_stakes_fraud"
-      },
-      "constraints": {
-        "epsilon": 1.5,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 50.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_08_p_q_d_r45_sta",
-      "selected_stage_order": [
-        "pruning",
-        "quantization",
-        "distillation"
-      ],
-      "selected_objective_j": 1.227813,
-      "random_feasible_candidate_id": "cand_06_p_d_q_r45_sta",
-      "random_feasible_objective_j": 1.23472
-    },
-    {
-      "seed": 303,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 30,
-        "class_prevalence": 0.0137,
-        "imbalance_ratio": 71.92,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
-        "cost_asymmetry": 50.0,
-        "risk_domain": "high_stakes_fraud"
-      },
-      "constraints": {
-        "epsilon": 1.5,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 50.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_06_p_d_q_r45_sta",
-      "selected_stage_order": [
-        "pruning",
-        "distillation",
-        "quantization"
-      ],
-      "selected_objective_j": 1.058954,
-      "random_feasible_candidate_id": "cand_02_d_p_q_r45_sta",
-      "random_feasible_objective_j": 1.320343
-    },
-    {
-      "seed": 404,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 30,
-        "class_prevalence": 0.0137,
-        "imbalance_ratio": 71.92,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
-        "cost_asymmetry": 50.0,
-        "risk_domain": "high_stakes_fraud"
-      },
-      "constraints": {
-        "epsilon": 1.5,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 50.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_02_d_p_q_r45_sta",
-      "selected_stage_order": [
-        "distillation",
-        "pruning",
-        "quantization"
-      ],
-      "selected_objective_j": 0.908481,
-      "random_feasible_candidate_id": "cand_05_p_d_q_r25_dyn",
-      "random_feasible_objective_j": 1.153104
-    },
-    {
-      "seed": 505,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 30,
-        "class_prevalence": 0.0149,
-        "imbalance_ratio": 66.31,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
-        "cost_asymmetry": 50.0,
-        "risk_domain": "high_stakes_fraud"
-      },
-      "constraints": {
-        "epsilon": 1.5,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 50.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_08_p_q_d_r45_sta",
-      "selected_stage_order": [
-        "pruning",
-        "quantization",
-        "distillation"
-      ],
-      "selected_objective_j": 0.972249,
-      "random_feasible_candidate_id": "cand_06_p_d_q_r45_sta",
-      "random_feasible_objective_j": 0.975342
-    },
-    {
-      "seed": 606,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 30,
-        "class_prevalence": 0.0137,
-        "imbalance_ratio": 71.92,
+        "class_prevalence": 0.0019,
+        "imbalance_ratio": 529.3,
         "feature_sparsity": 0.0,
         "numerical_proportion": 1.0,
         "categorical_proportion": 0.0,
@@ -269,21 +113,21 @@
         "quantization",
         "pruning"
       ],
-      "selected_objective_j": 1.023432,
-      "random_feasible_candidate_id": "cand_11_q_p_d_r25_dyn",
-      "random_feasible_objective_j": 1.024953
+      "selected_objective_j": 0.511759,
+      "random_feasible_candidate_id": "cand_06_p_d_q_r45_sta",
+      "random_feasible_objective_j": 0.532044
     },
     {
-      "seed": 707,
+      "seed": 303,
       "feasible": true,
       "n_feasible": 12,
       "n_total": 12,
       "infeasibility_reasons": [],
       "dataset_descriptors": {
-        "n_train_rows": 1750,
+        "n_train_rows": 70000,
         "n_features": 30,
-        "class_prevalence": 0.0154,
-        "imbalance_ratio": 63.81,
+        "class_prevalence": 0.0019,
+        "imbalance_ratio": 529.3,
         "feature_sparsity": 0.0,
         "numerical_proportion": 1.0,
         "categorical_proportion": 0.0,
@@ -302,66 +146,27 @@
         "gamma_w": 0.25,
         "delta_w": 0.25
       },
-      "selected_candidate_id": "cand_02_d_p_q_r45_sta",
+      "selected_candidate_id": "cand_09_q_d_p_r25_dyn",
       "selected_stage_order": [
+        "quantization",
         "distillation",
-        "pruning",
-        "quantization"
+        "pruning"
       ],
-      "selected_objective_j": 0.798683,
-      "random_feasible_candidate_id": "cand_11_q_p_d_r25_dyn",
-      "random_feasible_objective_j": 1.006951
-    },
-    {
-      "seed": 808,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 30,
-        "class_prevalence": 0.0154,
-        "imbalance_ratio": 63.81,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
-        "cost_asymmetry": 50.0,
-        "risk_domain": "high_stakes_fraud"
-      },
-      "constraints": {
-        "epsilon": 1.5,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 50.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_02_d_p_q_r45_sta",
-      "selected_stage_order": [
-        "distillation",
-        "pruning",
-        "quantization"
-      ],
-      "selected_objective_j": 0.600439,
+      "selected_objective_j": 0.517734,
       "random_feasible_candidate_id": "cand_02_d_p_q_r45_sta",
-      "random_feasible_objective_j": 0.600439
+      "random_feasible_objective_j": 0.54177
     },
     {
-      "seed": 909,
+      "seed": 404,
       "feasible": true,
       "n_feasible": 12,
       "n_total": 12,
       "infeasibility_reasons": [],
       "dataset_descriptors": {
-        "n_train_rows": 1750,
+        "n_train_rows": 70000,
         "n_features": 30,
-        "class_prevalence": 0.0166,
-        "imbalance_ratio": 59.34,
+        "class_prevalence": 0.0019,
+        "imbalance_ratio": 529.3,
         "feature_sparsity": 0.0,
         "numerical_proportion": 1.0,
         "categorical_proportion": 0.0,
@@ -380,15 +185,54 @@
         "gamma_w": 0.25,
         "delta_w": 0.25
       },
-      "selected_candidate_id": "cand_02_d_p_q_r45_sta",
+      "selected_candidate_id": "cand_11_q_p_d_r25_dyn",
       "selected_stage_order": [
-        "distillation",
+        "quantization",
         "pruning",
-        "quantization"
+        "distillation"
       ],
-      "selected_objective_j": 0.716491,
-      "random_feasible_candidate_id": "cand_07_p_q_d_r25_dyn",
-      "random_feasible_objective_j": 0.798453
+      "selected_objective_j": 0.513648,
+      "random_feasible_candidate_id": "cand_05_p_d_q_r25_dyn",
+      "random_feasible_objective_j": 0.517689
+    },
+    {
+      "seed": 505,
+      "feasible": true,
+      "n_feasible": 12,
+      "n_total": 12,
+      "infeasibility_reasons": [],
+      "dataset_descriptors": {
+        "n_train_rows": 70000,
+        "n_features": 30,
+        "class_prevalence": 0.0019,
+        "imbalance_ratio": 529.3,
+        "feature_sparsity": 0.0,
+        "numerical_proportion": 1.0,
+        "categorical_proportion": 0.0,
+        "cost_asymmetry": 50.0,
+        "risk_domain": "high_stakes_fraud"
+      },
+      "constraints": {
+        "epsilon": 1.5,
+        "b_max_kb": 12.0,
+        "m_max_mb": 512.0,
+        "t_max_ms": 5.0,
+        "cost_fn": 50.0,
+        "cost_fp": 1.0,
+        "alpha_w": 1.0,
+        "beta_w": 1.0,
+        "gamma_w": 0.25,
+        "delta_w": 0.25
+      },
+      "selected_candidate_id": "cand_07_p_q_d_r25_dyn",
+      "selected_stage_order": [
+        "pruning",
+        "quantization",
+        "distillation"
+      ],
+      "selected_objective_j": 0.520025,
+      "random_feasible_candidate_id": "cand_06_p_d_q_r45_sta",
+      "random_feasible_objective_j": 0.541671
     }
   ],
   "census_income": [
@@ -399,93 +243,15 @@
       "n_total": 12,
       "infeasibility_reasons": [],
       "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 10,
-        "class_prevalence": 0.1006,
-        "imbalance_ratio": 8.94,
-        "feature_sparsity": 0.2389,
-        "numerical_proportion": 0.5,
-        "categorical_proportion": 0.5,
+        "n_train_rows": 14000,
+        "n_features": 14,
+        "class_prevalence": 0.2394,
+        "imbalance_ratio": 3.18,
+        "feature_sparsity": 0.2554,
+        "numerical_proportion": 0.4286,
+        "categorical_proportion": 0.5714,
         "cost_asymmetry": 1.0,
-        "risk_domain": "credit_risk"
-      },
-      "constraints": {
-        "epsilon": 0.25,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 1.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_11_q_p_d_r25_dyn",
-      "selected_stage_order": [
-        "quantization",
-        "pruning",
-        "distillation"
-      ],
-      "selected_objective_j": 0.863053,
-      "random_feasible_candidate_id": "cand_10_q_d_p_r45_sta",
-      "random_feasible_objective_j": 0.893134
-    },
-    {
-      "seed": 101,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 10,
-        "class_prevalence": 0.0949,
-        "imbalance_ratio": 9.54,
-        "feature_sparsity": 0.2465,
-        "numerical_proportion": 0.5,
-        "categorical_proportion": 0.5,
-        "cost_asymmetry": 1.0,
-        "risk_domain": "credit_risk"
-      },
-      "constraints": {
-        "epsilon": 0.25,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 1.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_07_p_q_d_r25_dyn",
-      "selected_stage_order": [
-        "pruning",
-        "quantization",
-        "distillation"
-      ],
-      "selected_objective_j": 0.823491,
-      "random_feasible_candidate_id": "cand_07_p_q_d_r25_dyn",
-      "random_feasible_objective_j": 0.823491
-    },
-    {
-      "seed": 202,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 10,
-        "class_prevalence": 0.0966,
-        "imbalance_ratio": 9.36,
-        "feature_sparsity": 0.2433,
-        "numerical_proportion": 0.5,
-        "categorical_proportion": 0.5,
-        "cost_asymmetry": 1.0,
-        "risk_domain": "credit_risk"
+        "risk_domain": "general_classification"
       },
       "constraints": {
         "epsilon": 0.25,
@@ -505,26 +271,26 @@
         "quantization",
         "pruning"
       ],
-      "selected_objective_j": 0.825456,
-      "random_feasible_candidate_id": "cand_06_p_d_q_r45_sta",
-      "random_feasible_objective_j": 0.856422
+      "selected_objective_j": 0.953615,
+      "random_feasible_candidate_id": "cand_10_q_d_p_r45_sta",
+      "random_feasible_objective_j": 0.979546
     },
     {
-      "seed": 303,
+      "seed": 101,
       "feasible": true,
       "n_feasible": 12,
       "n_total": 12,
       "infeasibility_reasons": [],
       "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 10,
-        "class_prevalence": 0.084,
-        "imbalance_ratio": 10.9,
-        "feature_sparsity": 0.2457,
-        "numerical_proportion": 0.5,
-        "categorical_proportion": 0.5,
+        "n_train_rows": 14000,
+        "n_features": 14,
+        "class_prevalence": 0.2394,
+        "imbalance_ratio": 3.18,
+        "feature_sparsity": 0.311,
+        "numerical_proportion": 0.4286,
+        "categorical_proportion": 0.5714,
         "cost_asymmetry": 1.0,
-        "risk_domain": "credit_risk"
+        "risk_domain": "general_classification"
       },
       "constraints": {
         "epsilon": 0.25,
@@ -544,26 +310,26 @@
         "distillation",
         "pruning"
       ],
-      "selected_objective_j": 0.779523,
-      "random_feasible_candidate_id": "cand_02_d_p_q_r45_sta",
-      "random_feasible_objective_j": 0.810677
+      "selected_objective_j": 0.976072,
+      "random_feasible_candidate_id": "cand_07_p_q_d_r25_dyn",
+      "random_feasible_objective_j": 0.976513
     },
     {
-      "seed": 404,
+      "seed": 202,
       "feasible": true,
       "n_feasible": 12,
       "n_total": 12,
       "infeasibility_reasons": [],
       "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 10,
-        "class_prevalence": 0.096,
-        "imbalance_ratio": 9.42,
-        "feature_sparsity": 0.2466,
-        "numerical_proportion": 0.5,
-        "categorical_proportion": 0.5,
+        "n_train_rows": 14000,
+        "n_features": 14,
+        "class_prevalence": 0.2394,
+        "imbalance_ratio": 3.18,
+        "feature_sparsity": 0.2663,
+        "numerical_proportion": 0.4286,
+        "categorical_proportion": 0.5714,
         "cost_asymmetry": 1.0,
-        "risk_domain": "credit_risk"
+        "risk_domain": "general_classification"
       },
       "constraints": {
         "epsilon": 0.25,
@@ -577,32 +343,32 @@
         "gamma_w": 0.25,
         "delta_w": 0.25
       },
-      "selected_candidate_id": "cand_11_q_p_d_r25_dyn",
+      "selected_candidate_id": "cand_01_d_p_q_r25_dyn",
       "selected_stage_order": [
-        "quantization",
+        "distillation",
         "pruning",
-        "distillation"
+        "quantization"
       ],
-      "selected_objective_j": 0.834975,
-      "random_feasible_candidate_id": "cand_05_p_d_q_r25_dyn",
-      "random_feasible_objective_j": 0.83579
+      "selected_objective_j": 0.935858,
+      "random_feasible_candidate_id": "cand_06_p_d_q_r45_sta",
+      "random_feasible_objective_j": 0.966435
     },
     {
-      "seed": 505,
+      "seed": 303,
       "feasible": true,
       "n_feasible": 12,
       "n_total": 12,
       "infeasibility_reasons": [],
       "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 10,
-        "class_prevalence": 0.0971,
-        "imbalance_ratio": 9.29,
-        "feature_sparsity": 0.2461,
-        "numerical_proportion": 0.5,
-        "categorical_proportion": 0.5,
+        "n_train_rows": 14000,
+        "n_features": 14,
+        "class_prevalence": 0.2394,
+        "imbalance_ratio": 3.18,
+        "feature_sparsity": 0.2567,
+        "numerical_proportion": 0.4286,
+        "categorical_proportion": 0.5714,
         "cost_asymmetry": 1.0,
-        "risk_domain": "credit_risk"
+        "risk_domain": "general_classification"
       },
       "constraints": {
         "epsilon": 0.25,
@@ -622,65 +388,26 @@
         "quantization",
         "distillation"
       ],
-      "selected_objective_j": 0.845386,
-      "random_feasible_candidate_id": "cand_06_p_d_q_r45_sta",
-      "random_feasible_objective_j": 0.871582
+      "selected_objective_j": 0.974088,
+      "random_feasible_candidate_id": "cand_02_d_p_q_r45_sta",
+      "random_feasible_objective_j": 0.998811
     },
     {
-      "seed": 606,
+      "seed": 404,
       "feasible": true,
       "n_feasible": 12,
       "n_total": 12,
       "infeasibility_reasons": [],
       "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 10,
-        "class_prevalence": 0.0891,
-        "imbalance_ratio": 10.22,
-        "feature_sparsity": 0.2431,
-        "numerical_proportion": 0.5,
-        "categorical_proportion": 0.5,
+        "n_train_rows": 14000,
+        "n_features": 14,
+        "class_prevalence": 0.2394,
+        "imbalance_ratio": 3.18,
+        "feature_sparsity": 0.2509,
+        "numerical_proportion": 0.4286,
+        "categorical_proportion": 0.5714,
         "cost_asymmetry": 1.0,
-        "risk_domain": "credit_risk"
-      },
-      "constraints": {
-        "epsilon": 0.25,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 1.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_01_d_p_q_r25_dyn",
-      "selected_stage_order": [
-        "distillation",
-        "pruning",
-        "quantization"
-      ],
-      "selected_objective_j": 0.841721,
-      "random_feasible_candidate_id": "cand_11_q_p_d_r25_dyn",
-      "random_feasible_objective_j": 0.843673
-    },
-    {
-      "seed": 707,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 10,
-        "class_prevalence": 0.0931,
-        "imbalance_ratio": 9.74,
-        "feature_sparsity": 0.2442,
-        "numerical_proportion": 0.5,
-        "categorical_proportion": 0.5,
-        "cost_asymmetry": 1.0,
-        "risk_domain": "credit_risk"
+        "risk_domain": "general_classification"
       },
       "constraints": {
         "epsilon": 0.25,
@@ -700,26 +427,26 @@
         "pruning",
         "distillation"
       ],
-      "selected_objective_j": 0.835608,
-      "random_feasible_candidate_id": "cand_11_q_p_d_r25_dyn",
-      "random_feasible_objective_j": 0.835608
+      "selected_objective_j": 0.945326,
+      "random_feasible_candidate_id": "cand_05_p_d_q_r25_dyn",
+      "random_feasible_objective_j": 0.94935
     },
     {
-      "seed": 808,
+      "seed": 505,
       "feasible": true,
       "n_feasible": 12,
       "n_total": 12,
       "infeasibility_reasons": [],
       "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 10,
-        "class_prevalence": 0.1029,
-        "imbalance_ratio": 8.72,
-        "feature_sparsity": 0.2423,
-        "numerical_proportion": 0.5,
-        "categorical_proportion": 0.5,
+        "n_train_rows": 14000,
+        "n_features": 14,
+        "class_prevalence": 0.2394,
+        "imbalance_ratio": 3.18,
+        "feature_sparsity": 0.2088,
+        "numerical_proportion": 0.4286,
+        "categorical_proportion": 0.5714,
         "cost_asymmetry": 1.0,
-        "risk_domain": "credit_risk"
+        "risk_domain": "general_classification"
       },
       "constraints": {
         "epsilon": 0.25,
@@ -733,57 +460,18 @@
         "gamma_w": 0.25,
         "delta_w": 0.25
       },
-      "selected_candidate_id": "cand_01_d_p_q_r25_dyn",
+      "selected_candidate_id": "cand_07_p_q_d_r25_dyn",
       "selected_stage_order": [
-        "distillation",
         "pruning",
-        "quantization"
-      ],
-      "selected_objective_j": 0.823971,
-      "random_feasible_candidate_id": "cand_02_d_p_q_r45_sta",
-      "random_feasible_objective_j": 0.84953
-    },
-    {
-      "seed": 909,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 10,
-        "class_prevalence": 0.108,
-        "imbalance_ratio": 8.26,
-        "feature_sparsity": 0.2465,
-        "numerical_proportion": 0.5,
-        "categorical_proportion": 0.5,
-        "cost_asymmetry": 1.0,
-        "risk_domain": "credit_risk"
-      },
-      "constraints": {
-        "epsilon": 0.25,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 1.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_09_q_d_p_r25_dyn",
-      "selected_stage_order": [
         "quantization",
-        "distillation",
-        "pruning"
+        "distillation"
       ],
-      "selected_objective_j": 0.870559,
-      "random_feasible_candidate_id": "cand_07_p_q_d_r25_dyn",
-      "random_feasible_objective_j": 0.870946
+      "selected_objective_j": 0.956906,
+      "random_feasible_candidate_id": "cand_06_p_d_q_r45_sta",
+      "random_feasible_objective_j": 0.987933
     }
   ],
-  "home_credit": [
+  "default_credit": [
     {
       "seed": 42,
       "feasible": true,
@@ -791,49 +479,10 @@
       "n_total": 12,
       "infeasibility_reasons": [],
       "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 20,
-        "class_prevalence": 0.08,
-        "imbalance_ratio": 11.5,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
-        "cost_asymmetry": 5.0,
-        "risk_domain": "credit_risk"
-      },
-      "constraints": {
-        "epsilon": 0.25,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 5.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_09_q_d_p_r25_dyn",
-      "selected_stage_order": [
-        "quantization",
-        "distillation",
-        "pruning"
-      ],
-      "selected_objective_j": 0.68752,
-      "random_feasible_candidate_id": "cand_10_q_d_p_r45_sta",
-      "random_feasible_objective_j": 0.717954
-    },
-    {
-      "seed": 101,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 20,
-        "class_prevalence": 0.08,
-        "imbalance_ratio": 11.5,
+        "n_train_rows": 14000,
+        "n_features": 23,
+        "class_prevalence": 0.2211,
+        "imbalance_ratio": 3.52,
         "feature_sparsity": 0.0,
         "numerical_proportion": 1.0,
         "categorical_proportion": 0.0,
@@ -858,9 +507,48 @@
         "quantization",
         "pruning"
       ],
-      "selected_objective_j": 0.759999,
+      "selected_objective_j": 1.441927,
+      "random_feasible_candidate_id": "cand_10_q_d_p_r45_sta",
+      "random_feasible_objective_j": 1.479004
+    },
+    {
+      "seed": 101,
+      "feasible": true,
+      "n_feasible": 12,
+      "n_total": 12,
+      "infeasibility_reasons": [],
+      "dataset_descriptors": {
+        "n_train_rows": 14000,
+        "n_features": 23,
+        "class_prevalence": 0.2211,
+        "imbalance_ratio": 3.52,
+        "feature_sparsity": 0.0,
+        "numerical_proportion": 1.0,
+        "categorical_proportion": 0.0,
+        "cost_asymmetry": 5.0,
+        "risk_domain": "credit_risk"
+      },
+      "constraints": {
+        "epsilon": 0.25,
+        "b_max_kb": 12.0,
+        "m_max_mb": 512.0,
+        "t_max_ms": 5.0,
+        "cost_fn": 5.0,
+        "cost_fp": 1.0,
+        "alpha_w": 1.0,
+        "beta_w": 1.0,
+        "gamma_w": 0.25,
+        "delta_w": 0.25
+      },
+      "selected_candidate_id": "cand_03_d_q_p_r25_dyn",
+      "selected_stage_order": [
+        "distillation",
+        "quantization",
+        "pruning"
+      ],
+      "selected_objective_j": 1.463511,
       "random_feasible_candidate_id": "cand_07_p_q_d_r25_dyn",
-      "random_feasible_objective_j": 0.765716
+      "random_feasible_objective_j": 1.489364
     },
     {
       "seed": 202,
@@ -869,10 +557,10 @@
       "n_total": 12,
       "infeasibility_reasons": [],
       "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 20,
-        "class_prevalence": 0.08,
-        "imbalance_ratio": 11.5,
+        "n_train_rows": 14000,
+        "n_features": 23,
+        "class_prevalence": 0.2211,
+        "imbalance_ratio": 3.52,
         "feature_sparsity": 0.0,
         "numerical_proportion": 1.0,
         "categorical_proportion": 0.0,
@@ -891,15 +579,15 @@
         "gamma_w": 0.25,
         "delta_w": 0.25
       },
-      "selected_candidate_id": "cand_01_d_p_q_r25_dyn",
+      "selected_candidate_id": "cand_11_q_p_d_r25_dyn",
       "selected_stage_order": [
-        "distillation",
+        "quantization",
         "pruning",
-        "quantization"
+        "distillation"
       ],
-      "selected_objective_j": 0.765299,
+      "selected_objective_j": 1.496843,
       "random_feasible_candidate_id": "cand_06_p_d_q_r45_sta",
-      "random_feasible_objective_j": 0.825022
+      "random_feasible_objective_j": 1.559072
     },
     {
       "seed": 303,
@@ -908,10 +596,10 @@
       "n_total": 12,
       "infeasibility_reasons": [],
       "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 20,
-        "class_prevalence": 0.08,
-        "imbalance_ratio": 11.5,
+        "n_train_rows": 14000,
+        "n_features": 23,
+        "class_prevalence": 0.2211,
+        "imbalance_ratio": 3.52,
         "feature_sparsity": 0.0,
         "numerical_proportion": 1.0,
         "categorical_proportion": 0.0,
@@ -930,15 +618,15 @@
         "gamma_w": 0.25,
         "delta_w": 0.25
       },
-      "selected_candidate_id": "cand_06_p_d_q_r45_sta",
+      "selected_candidate_id": "cand_03_d_q_p_r25_dyn",
       "selected_stage_order": [
-        "pruning",
         "distillation",
-        "quantization"
+        "quantization",
+        "pruning"
       ],
-      "selected_objective_j": 0.741215,
+      "selected_objective_j": 1.450912,
       "random_feasible_candidate_id": "cand_02_d_p_q_r45_sta",
-      "random_feasible_objective_j": 0.782723
+      "random_feasible_objective_j": 1.50207
     },
     {
       "seed": 404,
@@ -947,10 +635,10 @@
       "n_total": 12,
       "infeasibility_reasons": [],
       "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 20,
-        "class_prevalence": 0.08,
-        "imbalance_ratio": 11.5,
+        "n_train_rows": 14000,
+        "n_features": 23,
+        "class_prevalence": 0.2211,
+        "imbalance_ratio": 3.52,
         "feature_sparsity": 0.0,
         "numerical_proportion": 1.0,
         "categorical_proportion": 0.0,
@@ -969,15 +657,15 @@
         "gamma_w": 0.25,
         "delta_w": 0.25
       },
-      "selected_candidate_id": "cand_04_d_q_p_r45_sta",
+      "selected_candidate_id": "cand_03_d_q_p_r25_dyn",
       "selected_stage_order": [
         "distillation",
         "quantization",
         "pruning"
       ],
-      "selected_objective_j": 0.774823,
+      "selected_objective_j": 1.503213,
       "random_feasible_candidate_id": "cand_05_p_d_q_r25_dyn",
-      "random_feasible_objective_j": 0.775662
+      "random_feasible_objective_j": 1.507638
     },
     {
       "seed": 505,
@@ -986,10 +674,10 @@
       "n_total": 12,
       "infeasibility_reasons": [],
       "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 20,
-        "class_prevalence": 0.08,
-        "imbalance_ratio": 11.5,
+        "n_train_rows": 14000,
+        "n_features": 23,
+        "class_prevalence": 0.2211,
+        "imbalance_ratio": 3.52,
         "feature_sparsity": 0.0,
         "numerical_proportion": 1.0,
         "categorical_proportion": 0.0,
@@ -1008,171 +696,15 @@
         "gamma_w": 0.25,
         "delta_w": 0.25
       },
-      "selected_candidate_id": "cand_10_q_d_p_r45_sta",
+      "selected_candidate_id": "cand_11_q_p_d_r25_dyn",
       "selected_stage_order": [
         "quantization",
-        "distillation",
-        "pruning"
-      ],
-      "selected_objective_j": 0.690882,
-      "random_feasible_candidate_id": "cand_06_p_d_q_r45_sta",
-      "random_feasible_objective_j": 0.748777
-    },
-    {
-      "seed": 606,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 20,
-        "class_prevalence": 0.08,
-        "imbalance_ratio": 11.5,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
-        "cost_asymmetry": 5.0,
-        "risk_domain": "credit_risk"
-      },
-      "constraints": {
-        "epsilon": 0.25,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 5.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_10_q_d_p_r45_sta",
-      "selected_stage_order": [
-        "quantization",
-        "distillation",
-        "pruning"
-      ],
-      "selected_objective_j": 0.687126,
-      "random_feasible_candidate_id": "cand_11_q_p_d_r25_dyn",
-      "random_feasible_objective_j": 0.743074
-    },
-    {
-      "seed": 707,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 20,
-        "class_prevalence": 0.08,
-        "imbalance_ratio": 11.5,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
-        "cost_asymmetry": 5.0,
-        "risk_domain": "credit_risk"
-      },
-      "constraints": {
-        "epsilon": 0.25,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 5.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_10_q_d_p_r45_sta",
-      "selected_stage_order": [
-        "quantization",
-        "distillation",
-        "pruning"
-      ],
-      "selected_objective_j": 0.776546,
-      "random_feasible_candidate_id": "cand_11_q_p_d_r25_dyn",
-      "random_feasible_objective_j": 0.808451
-    },
-    {
-      "seed": 808,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 20,
-        "class_prevalence": 0.08,
-        "imbalance_ratio": 11.5,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
-        "cost_asymmetry": 5.0,
-        "risk_domain": "credit_risk"
-      },
-      "constraints": {
-        "epsilon": 0.25,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 5.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_10_q_d_p_r45_sta",
-      "selected_stage_order": [
-        "quantization",
-        "distillation",
-        "pruning"
-      ],
-      "selected_objective_j": 0.755559,
-      "random_feasible_candidate_id": "cand_02_d_p_q_r45_sta",
-      "random_feasible_objective_j": 0.770865
-    },
-    {
-      "seed": 909,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 20,
-        "class_prevalence": 0.08,
-        "imbalance_ratio": 11.5,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
-        "cost_asymmetry": 5.0,
-        "risk_domain": "credit_risk"
-      },
-      "constraints": {
-        "epsilon": 0.25,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 5.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_06_p_d_q_r45_sta",
-      "selected_stage_order": [
         "pruning",
-        "distillation",
-        "quantization"
+        "distillation"
       ],
-      "selected_objective_j": 0.677358,
-      "random_feasible_candidate_id": "cand_07_p_q_d_r25_dyn",
-      "random_feasible_objective_j": 0.692358
+      "selected_objective_j": 1.520227,
+      "random_feasible_candidate_id": "cand_06_p_d_q_r45_sta",
+      "random_feasible_objective_j": 1.56664
     }
   ],
   "bank_marketing": [
@@ -1183,130 +715,13 @@
       "n_total": 12,
       "infeasibility_reasons": [],
       "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 16,
-        "class_prevalence": 0.1097,
-        "imbalance_ratio": 8.11,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
-        "cost_asymmetry": 2.0,
-        "risk_domain": "credit_risk"
-      },
-      "constraints": {
-        "epsilon": 0.25,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 2.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_07_p_q_d_r25_dyn",
-      "selected_stage_order": [
-        "pruning",
-        "quantization",
-        "distillation"
-      ],
-      "selected_objective_j": 0.972072,
-      "random_feasible_candidate_id": "cand_10_q_d_p_r45_sta",
-      "random_feasible_objective_j": 0.97594
-    },
-    {
-      "seed": 101,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 16,
-        "class_prevalence": 0.112,
-        "imbalance_ratio": 7.93,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
-        "cost_asymmetry": 2.0,
-        "risk_domain": "credit_risk"
-      },
-      "constraints": {
-        "epsilon": 0.25,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 2.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_01_d_p_q_r25_dyn",
-      "selected_stage_order": [
-        "distillation",
-        "pruning",
-        "quantization"
-      ],
-      "selected_objective_j": 1.098586,
-      "random_feasible_candidate_id": "cand_07_p_q_d_r25_dyn",
-      "random_feasible_objective_j": 1.101686
-    },
-    {
-      "seed": 202,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 16,
-        "class_prevalence": 0.1217,
-        "imbalance_ratio": 7.22,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
-        "cost_asymmetry": 2.0,
-        "risk_domain": "credit_risk"
-      },
-      "constraints": {
-        "epsilon": 0.25,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 2.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_11_q_p_d_r25_dyn",
-      "selected_stage_order": [
-        "quantization",
-        "pruning",
-        "distillation"
-      ],
-      "selected_objective_j": 0.974218,
-      "random_feasible_candidate_id": "cand_06_p_d_q_r45_sta",
-      "random_feasible_objective_j": 0.998735
-    },
-    {
-      "seed": 303,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 16,
-        "class_prevalence": 0.1137,
-        "imbalance_ratio": 7.79,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
+        "n_train_rows": 14000,
+        "n_features": 15,
+        "class_prevalence": 0.117,
+        "imbalance_ratio": 7.55,
+        "feature_sparsity": 0.2979,
+        "numerical_proportion": 0.4,
+        "categorical_proportion": 0.6,
         "cost_asymmetry": 2.0,
         "risk_domain": "credit_risk"
       },
@@ -1328,219 +743,24 @@
         "distillation",
         "quantization"
       ],
-      "selected_objective_j": 1.03966,
-      "random_feasible_candidate_id": "cand_02_d_p_q_r45_sta",
-      "random_feasible_objective_j": 1.074018
+      "selected_objective_j": 0.983607,
+      "random_feasible_candidate_id": "cand_10_q_d_p_r45_sta",
+      "random_feasible_objective_j": 1.010173
     },
     {
-      "seed": 404,
+      "seed": 101,
       "feasible": true,
       "n_feasible": 12,
       "n_total": 12,
       "infeasibility_reasons": [],
       "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 16,
-        "class_prevalence": 0.1023,
-        "imbalance_ratio": 8.78,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
-        "cost_asymmetry": 2.0,
-        "risk_domain": "credit_risk"
-      },
-      "constraints": {
-        "epsilon": 0.25,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 2.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_07_p_q_d_r25_dyn",
-      "selected_stage_order": [
-        "pruning",
-        "quantization",
-        "distillation"
-      ],
-      "selected_objective_j": 0.905943,
-      "random_feasible_candidate_id": "cand_05_p_d_q_r25_dyn",
-      "random_feasible_objective_j": 0.92445
-    },
-    {
-      "seed": 505,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 16,
-        "class_prevalence": 0.1189,
-        "imbalance_ratio": 7.41,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
-        "cost_asymmetry": 2.0,
-        "risk_domain": "credit_risk"
-      },
-      "constraints": {
-        "epsilon": 0.25,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 2.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_07_p_q_d_r25_dyn",
-      "selected_stage_order": [
-        "pruning",
-        "quantization",
-        "distillation"
-      ],
-      "selected_objective_j": 0.938674,
-      "random_feasible_candidate_id": "cand_06_p_d_q_r45_sta",
-      "random_feasible_objective_j": 0.972203
-    },
-    {
-      "seed": 606,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 16,
-        "class_prevalence": 0.1137,
-        "imbalance_ratio": 7.79,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
-        "cost_asymmetry": 2.0,
-        "risk_domain": "credit_risk"
-      },
-      "constraints": {
-        "epsilon": 0.25,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 2.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_03_d_q_p_r25_dyn",
-      "selected_stage_order": [
-        "distillation",
-        "quantization",
-        "pruning"
-      ],
-      "selected_objective_j": 0.921348,
-      "random_feasible_candidate_id": "cand_11_q_p_d_r25_dyn",
-      "random_feasible_objective_j": 0.928451
-    },
-    {
-      "seed": 707,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 16,
-        "class_prevalence": 0.1171,
-        "imbalance_ratio": 7.54,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
-        "cost_asymmetry": 2.0,
-        "risk_domain": "credit_risk"
-      },
-      "constraints": {
-        "epsilon": 0.25,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 2.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_07_p_q_d_r25_dyn",
-      "selected_stage_order": [
-        "pruning",
-        "quantization",
-        "distillation"
-      ],
-      "selected_objective_j": 0.951776,
-      "random_feasible_candidate_id": "cand_11_q_p_d_r25_dyn",
-      "random_feasible_objective_j": 0.971593
-    },
-    {
-      "seed": 808,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 16,
-        "class_prevalence": 0.1109,
-        "imbalance_ratio": 8.02,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
-        "cost_asymmetry": 2.0,
-        "risk_domain": "credit_risk"
-      },
-      "constraints": {
-        "epsilon": 0.25,
-        "b_max_kb": 12.0,
-        "m_max_mb": 512.0,
-        "t_max_ms": 5.0,
-        "cost_fn": 2.0,
-        "cost_fp": 1.0,
-        "alpha_w": 1.0,
-        "beta_w": 1.0,
-        "gamma_w": 0.25,
-        "delta_w": 0.25
-      },
-      "selected_candidate_id": "cand_07_p_q_d_r25_dyn",
-      "selected_stage_order": [
-        "pruning",
-        "quantization",
-        "distillation"
-      ],
-      "selected_objective_j": 0.984485,
-      "random_feasible_candidate_id": "cand_02_d_p_q_r45_sta",
-      "random_feasible_objective_j": 1.003078
-    },
-    {
-      "seed": 909,
-      "feasible": true,
-      "n_feasible": 12,
-      "n_total": 12,
-      "infeasibility_reasons": [],
-      "dataset_descriptors": {
-        "n_train_rows": 1750,
-        "n_features": 16,
-        "class_prevalence": 0.1063,
-        "imbalance_ratio": 8.41,
-        "feature_sparsity": 0.0,
-        "numerical_proportion": 1.0,
-        "categorical_proportion": 0.0,
+        "n_train_rows": 14000,
+        "n_features": 15,
+        "class_prevalence": 0.117,
+        "imbalance_ratio": 7.55,
+        "feature_sparsity": 0.2886,
+        "numerical_proportion": 0.4,
+        "categorical_proportion": 0.6,
         "cost_asymmetry": 2.0,
         "risk_domain": "credit_risk"
       },
@@ -1562,9 +782,165 @@
         "pruning",
         "quantization"
       ],
-      "selected_objective_j": 1.04777,
+      "selected_objective_j": 0.976332,
       "random_feasible_candidate_id": "cand_07_p_q_d_r25_dyn",
-      "random_feasible_objective_j": 1.04875
+      "random_feasible_objective_j": 0.979634
+    },
+    {
+      "seed": 202,
+      "feasible": true,
+      "n_feasible": 12,
+      "n_total": 12,
+      "infeasibility_reasons": [],
+      "dataset_descriptors": {
+        "n_train_rows": 14000,
+        "n_features": 15,
+        "class_prevalence": 0.117,
+        "imbalance_ratio": 7.55,
+        "feature_sparsity": 0.273,
+        "numerical_proportion": 0.4,
+        "categorical_proportion": 0.6,
+        "cost_asymmetry": 2.0,
+        "risk_domain": "credit_risk"
+      },
+      "constraints": {
+        "epsilon": 0.25,
+        "b_max_kb": 12.0,
+        "m_max_mb": 512.0,
+        "t_max_ms": 5.0,
+        "cost_fn": 2.0,
+        "cost_fp": 1.0,
+        "alpha_w": 1.0,
+        "beta_w": 1.0,
+        "gamma_w": 0.25,
+        "delta_w": 0.25
+      },
+      "selected_candidate_id": "cand_05_p_d_q_r25_dyn",
+      "selected_stage_order": [
+        "pruning",
+        "distillation",
+        "quantization"
+      ],
+      "selected_objective_j": 0.970697,
+      "random_feasible_candidate_id": "cand_06_p_d_q_r45_sta",
+      "random_feasible_objective_j": 1.001071
+    },
+    {
+      "seed": 303,
+      "feasible": true,
+      "n_feasible": 12,
+      "n_total": 12,
+      "infeasibility_reasons": [],
+      "dataset_descriptors": {
+        "n_train_rows": 14000,
+        "n_features": 15,
+        "class_prevalence": 0.117,
+        "imbalance_ratio": 7.55,
+        "feature_sparsity": 0.2214,
+        "numerical_proportion": 0.4,
+        "categorical_proportion": 0.6,
+        "cost_asymmetry": 2.0,
+        "risk_domain": "credit_risk"
+      },
+      "constraints": {
+        "epsilon": 0.25,
+        "b_max_kb": 12.0,
+        "m_max_mb": 512.0,
+        "t_max_ms": 5.0,
+        "cost_fn": 2.0,
+        "cost_fp": 1.0,
+        "alpha_w": 1.0,
+        "beta_w": 1.0,
+        "gamma_w": 0.25,
+        "delta_w": 0.25
+      },
+      "selected_candidate_id": "cand_11_q_p_d_r25_dyn",
+      "selected_stage_order": [
+        "quantization",
+        "pruning",
+        "distillation"
+      ],
+      "selected_objective_j": 0.974544,
+      "random_feasible_candidate_id": "cand_02_d_p_q_r45_sta",
+      "random_feasible_objective_j": 1.003146
+    },
+    {
+      "seed": 404,
+      "feasible": true,
+      "n_feasible": 12,
+      "n_total": 12,
+      "infeasibility_reasons": [],
+      "dataset_descriptors": {
+        "n_train_rows": 14000,
+        "n_features": 15,
+        "class_prevalence": 0.117,
+        "imbalance_ratio": 7.55,
+        "feature_sparsity": 0.216,
+        "numerical_proportion": 0.4,
+        "categorical_proportion": 0.6,
+        "cost_asymmetry": 2.0,
+        "risk_domain": "credit_risk"
+      },
+      "constraints": {
+        "epsilon": 0.25,
+        "b_max_kb": 12.0,
+        "m_max_mb": 512.0,
+        "t_max_ms": 5.0,
+        "cost_fn": 2.0,
+        "cost_fp": 1.0,
+        "alpha_w": 1.0,
+        "beta_w": 1.0,
+        "gamma_w": 0.25,
+        "delta_w": 0.25
+      },
+      "selected_candidate_id": "cand_09_q_d_p_r25_dyn",
+      "selected_stage_order": [
+        "quantization",
+        "distillation",
+        "pruning"
+      ],
+      "selected_objective_j": 0.977295,
+      "random_feasible_candidate_id": "cand_05_p_d_q_r25_dyn",
+      "random_feasible_objective_j": 0.979464
+    },
+    {
+      "seed": 505,
+      "feasible": true,
+      "n_feasible": 12,
+      "n_total": 12,
+      "infeasibility_reasons": [],
+      "dataset_descriptors": {
+        "n_train_rows": 14000,
+        "n_features": 15,
+        "class_prevalence": 0.117,
+        "imbalance_ratio": 7.55,
+        "feature_sparsity": 0.3356,
+        "numerical_proportion": 0.4,
+        "categorical_proportion": 0.6,
+        "cost_asymmetry": 2.0,
+        "risk_domain": "credit_risk"
+      },
+      "constraints": {
+        "epsilon": 0.25,
+        "b_max_kb": 12.0,
+        "m_max_mb": 512.0,
+        "t_max_ms": 5.0,
+        "cost_fn": 2.0,
+        "cost_fp": 1.0,
+        "alpha_w": 1.0,
+        "beta_w": 1.0,
+        "gamma_w": 0.25,
+        "delta_w": 0.25
+      },
+      "selected_candidate_id": "cand_03_d_q_p_r25_dyn",
+      "selected_stage_order": [
+        "distillation",
+        "quantization",
+        "pruning"
+      ],
+      "selected_objective_j": 0.993609,
+      "random_feasible_candidate_id": "cand_06_p_d_q_r45_sta",
+      "random_feasible_objective_j": 1.014474
     }
   ]
 }

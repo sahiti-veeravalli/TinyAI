@@ -39,10 +39,20 @@ def main():
     parser.add_argument("--full-grid", action="store_true", help="Use full 18-candidate grid instead of 12-candidate grid")
     parser.add_argument("--no-resume", action="store_true", help="Ignore existing per-seed checkpoints")
     parser.add_argument("--no-fresh-rss", action="store_true", help="Skip fresh subprocess RSS calls for faster runs")
+    parser.add_argument("--max-rows", type=int, default=None, help="Optional deterministic max rows cap for real CSV datasets")
+    parser.add_argument("--results-dir", type=str, default=None, help="Optional output results directory")
     args = parser.parse_args()
 
     seeds = args.seeds if args.seeds else (TEN_SEEDS if args.n_seeds == 10 else DEFAULT_SEEDS)
-    results_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "results"))
+    results_dir = os.path.abspath(args.results_dir) if args.results_dir else os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "results"))
+
+    # Avoid PyTorch multi-thread lock contention on compact tabular MLPs during training
+    # (ONNX Runtime inference remains strictly pinned to intra_op_num_threads=1).
+    try:
+        import torch
+        torch.set_num_threads(2)
+    except Exception:
+        pass
 
     print("=" * 72)
     print("TinyAI: Starting Reproducible Empirical Benchmark, Ablation & Evidence Suite")
@@ -65,6 +75,7 @@ def main():
         compact_grid=not args.full_grid,
         resume=not args.no_resume,
         measure_fresh_rss=not args.no_fresh_rss,
+        max_rows=args.max_rows,
     )
 
     print("\n[SUCCESS] Decision Rules Summary:")

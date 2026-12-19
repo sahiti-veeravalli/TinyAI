@@ -28,8 +28,10 @@ import platform
 import subprocess
 import sys
 import time
+import zipfile
 from typing import Dict, Any, List, Optional, Tuple
 import numpy as np
+from scipy import stats
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import GradientBoostingClassifier
 from skl2onnx import to_onnx
@@ -151,6 +153,17 @@ def _measure_gbdt_booster_latency(
     }
 
 
+def _compute_zip_size_bytes(file_path: str) -> int:
+    """Computes exact ZIP-DEFLATED archive byte size of a single serialized model artifact."""
+    import io
+    if not file_path or not os.path.exists(file_path):
+        return 0
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        zf.write(file_path, arcname=os.path.basename(file_path))
+    return len(buf.getvalue())
+
+
 def _eval_onnx_on_test(
     onnx_path: str,
     bundle: DatasetBundle,
@@ -167,6 +180,7 @@ def _eval_onnx_on_test(
     measure_fresh_rss: bool = True,
 ) -> Dict[str, Any]:
     size_bytes = os.path.getsize(onnx_path)
+    zip_bytes = _compute_zip_size_bytes(onnx_path)
     lat_stats = QuantizationEngine.measure_onnx_latency(
         onnx_path,
         bundle.X_test[0],
@@ -188,6 +202,7 @@ def _eval_onnx_on_test(
         parameter_count=param_count,
         nonzero_count=nonzero_count,
         sparsity=sparsity,
+        zip_size_bytes=zip_bytes,
     )
     out = metrics.to_dict()
     out["latency_stats"] = lat_stats
@@ -210,6 +225,7 @@ def run_single_dataset_seed(
     n_iterations: int = 500,
     compact_grid: bool = True,
     measure_fresh_rss: bool = True,
+    max_rows: Optional[int] = None,
 ) -> Dict[str, Any]:
     """
     Executes B0..B9 and P for one (dataset_id, seed) pair and returns all measured records.
@@ -218,7 +234,7 @@ def run_single_dataset_seed(
     os.makedirs(run_dir, exist_ok=True)
     started_at = time.time()
 
-    bundle = load_benchmark_dataset(dataset_id, n_samples=n_samples, random_state=seed)
+    bundle = load_benchmark_dataset(dataset_id, n_samples=n_samples, random_state=seed, max_rows=max_rows)
     provenance = build_dataset_provenance(dataset_id, bundle)
     profile = DatasetProfiler.profile(
         bundle.X_train,
@@ -281,6 +297,7 @@ def run_single_dataset_seed(
         cost_fp=cost_fp,
         parameter_count=teacher.get_param_count(),
         nonzero_count=teacher.get_param_count(),
+        zip_size_bytes=_compute_zip_size_bytes(b0_path),
     ).to_dict()
     teacher_roc = b0_metrics["roc_auc"]
     teacher_train_logits = teacher.predict_logits(bundle.X_train)
@@ -471,6 +488,7 @@ def run_single_dataset_seed(
         cost_fp=cost_fp,
         parameter_count=b7_info["n_trees"],
         nonzero_count=b7_info["n_trees"],
+        zip_size_bytes=_compute_zip_size_bytes(b7_path),
     ).to_dict()
     b7_feas, b7_viol = check_constraints(
         l_risk_candidate=b7_val_risk,
@@ -712,6 +730,7 @@ def _run_extra_ablations(
     n_warmup: int,
     n_iterations: int,
     all_seed_outputs: Dict[str, List[Dict[str, Any]]],
+    max_rows: Optional[int] = None,
 ) -> Dict[str, Any]:
     """
     Runs Ablations D (compression-strength sensitivity), E (FP32 vs INT8 runtime sensitivity),
@@ -723,7 +742,7 @@ def _run_extra_ablations(
     scheduler_ab_rows: List[Dict[str, Any]] = []
 
     for ds in datasets:
-        bundle = load_benchmark_dataset(ds, n_samples=n_samples, random_state=seed)
+        bundle = load_benchmark_dataset(ds, n_samples=n_samples, random_state=seed, max_rows=max_rows)
         cost_fn = float(bundle.cost_fn_ratio)
         pos_weight = min(cost_fn, 3.0)
         in_features = bundle.X_train.shape[1]
@@ -921,6 +940,7 @@ def run_full_experiment_suite(
     compact_grid: bool = True,
     resume: bool = True,
     measure_fresh_rss: bool = True,
+    max_rows: Optional[int] = None,
 ) -> Dict[str, Any]:
     """
     Runs the resumable multi-dataset, multi-seed experiment suite, computes statistical tests,
@@ -967,6 +987,7 @@ def run_full_experiment_suite(
                         n_iterations=n_iterations,
                         compact_grid=compact_grid,
                         measure_fresh_rss=measure_fresh_rss,
+                        max_rows=max_rows,
                     )
                     out["status"] = "COMPLETED"
                 except Exception as exc:
@@ -1043,6 +1064,7 @@ def run_full_experiment_suite(
                     "ece": summarize_across_seeds([r["metrics"]["expected_calibration_error"] for r in valid_recs]),
                     "l_risk": summarize_across_seeds([r["metrics"]["l_risk"] for r in valid_recs]),
                     "size_kb": summarize_across_seeds([r["metrics"]["model_size_kb"] for r in valid_recs]),
+                    "zip_size_kb": summarize_across_seeds([r["metrics"].get("zip_size_kb", 0.0) for r in valid_recs]),
                     "p95_latency_ms": summarize_across_seeds([r["metrics"]["latency_p95_ms"] for r in valid_recs]),
                     "peak_memory_mb": summarize_across_seeds([r["metrics"]["peak_memory_mb"] for r in valid_recs]),
                 }
@@ -1093,7 +1115,7 @@ def run_full_experiment_suite(
             p_or_b5 = rec_by_m["P"] if rec_by_m["P"].get("metrics") else rec_by_m["B5"]
             s_m = p_or_b5["metrics"]
             profile_d = first_run["profile"]
-            b0_bundle = load_benchmark_dataset(ds, n_samples=n_samples, random_state=seeds[0])
+            b0_bundle = load_benchmark_dataset(ds, n_samples=n_samples, random_state=seeds[0], max_rows=max_rows)
             schedule_d = DomainAwareScheduler.recommend_plan(
                 DatasetProfiler.profile(
                     b0_bundle.X_train, b0_bundle.y_train,
@@ -1189,6 +1211,39 @@ def run_full_experiment_suite(
         ]
 
     hw_meta = _get_hardware_metadata()
+
+    # RQ4 empirical check: Spearman correlations between size/ZIP/param proxies and measured runtime
+    def _spearman_pair(xs: List[float], ys: List[float]) -> Dict[str, Any]:
+        if len(xs) < 4 or np.std(xs) < 1e-12 or np.std(ys) < 1e-12:
+            return {"n": len(xs), "rho": 0.0, "p_value": 1.0}
+        res = stats.spearmanr(xs, ys)
+        return {"n": len(xs), "rho": round(float(res.statistic), 4), "p_value": round(float(res.pvalue), 6)}
+
+    onnx_recs = [
+        r for r in all_raw_records
+        if r.get("metrics") is not None and r.get("runtime") == "onnxruntime" and r.get("method") != "B6"
+    ]
+    all_recs_m = [
+        r for r in all_raw_records
+        if r.get("metrics") is not None and r.get("method") != "B6"
+    ]
+    proxy_runtime_correlations = {
+        "onnx_only": {
+            "raw_size_kb_vs_p95_ms": _spearman_pair([r["metrics"]["model_size_kb"] for r in onnx_recs], [r["metrics"]["latency_p95_ms"] for r in onnx_recs]),
+            "zip_size_kb_vs_p95_ms": _spearman_pair([r["metrics"].get("zip_size_kb", 0.0) for r in onnx_recs], [r["metrics"]["latency_p95_ms"] for r in onnx_recs]),
+            "nonzero_params_vs_p95_ms": _spearman_pair([r["metrics"].get("nonzero_count", 0) for r in onnx_recs], [r["metrics"]["latency_p95_ms"] for r in onnx_recs]),
+            "raw_size_kb_vs_peak_ram_mb": _spearman_pair([r["metrics"]["model_size_kb"] for r in onnx_recs], [r["metrics"]["peak_memory_mb"] for r in onnx_recs]),
+            "zip_size_kb_vs_peak_ram_mb": _spearman_pair([r["metrics"].get("zip_size_kb", 0.0) for r in onnx_recs], [r["metrics"]["peak_memory_mb"] for r in onnx_recs]),
+            "raw_size_kb_vs_zip_size_kb": _spearman_pair([r["metrics"]["model_size_kb"] for r in onnx_recs], [r["metrics"].get("zip_size_kb", 0.0) for r in onnx_recs]),
+        },
+        "all_methods_including_gbdt": {
+            "raw_size_kb_vs_p95_ms": _spearman_pair([r["metrics"]["model_size_kb"] for r in all_recs_m], [r["metrics"]["latency_p95_ms"] for r in all_recs_m]),
+            "zip_size_kb_vs_p95_ms": _spearman_pair([r["metrics"].get("zip_size_kb", 0.0) for r in all_recs_m], [r["metrics"]["latency_p95_ms"] for r in all_recs_m]),
+            "raw_size_kb_vs_peak_ram_mb": _spearman_pair([r["metrics"]["model_size_kb"] for r in all_recs_m], [r["metrics"]["peak_memory_mb"] for r in all_recs_m]),
+            "zip_size_kb_vs_peak_ram_mb": _spearman_pair([r["metrics"].get("zip_size_kb", 0.0) for r in all_recs_m], [r["metrics"]["peak_memory_mb"] for r in all_recs_m]),
+        },
+    }
+
     extra_ablations = _run_extra_ablations(
         results_dir=results_dir,
         datasets=datasets,
@@ -1200,6 +1255,7 @@ def run_full_experiment_suite(
         n_warmup=n_warmup,
         n_iterations=n_iterations,
         all_seed_outputs=all_seed_outputs,
+        max_rows=max_rows,
     )
 
     paper_report = {
@@ -1218,6 +1274,7 @@ def run_full_experiment_suite(
             for ds in datasets
         },
         "extra_ablations": extra_ablations,
+        "proxy_runtime_correlations": proxy_runtime_correlations,
     }
 
     with open(os.path.join(results_dir, "benchmarks.json"), "w", encoding="utf-8") as f:

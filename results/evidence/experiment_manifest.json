@@ -1,7 +1,7 @@
 {
-  "suite_id": "suite_20261217_154831",
-  "generated_at": "2026-12-17T16:18:49Z",
-  "git_revision": "8d83759ce4c33b5e28b8a3fa042f6da2dab459c1",
+  "suite_id": "suite_20261219_154934",
+  "generated_at": "2026-12-19T16:27:09Z",
+  "git_revision": "unavailable",
   "package_versions": {
     "numpy": "2.4.4",
     "pandas": "3.0.6",
@@ -18,7 +18,7 @@
   "datasets": [
     "credit_card_fraud",
     "census_income",
-    "home_credit",
+    "default_credit",
     "bank_marketing"
   ],
   "seeds": [
@@ -27,51 +27,47 @@
     202,
     303,
     404,
-    505,
-    606,
-    707,
-    808,
-    909
+    505
   ],
-  "n_seeds": 10,
+  "n_seeds": 6,
   "constraints": {
     "b_max_kb": 12.0,
-    "stage_epochs": 8,
-    "fine_tune_epochs": 3
+    "stage_epochs": 6,
+    "fine_tune_epochs": 2
   },
   "decision_rules": {
     "H1": [
       {
         "dataset": "credit_card_fraud",
-        "supported": false,
-        "p_pr_auc": 0.4016,
-        "b5_pr_auc": 0.4187,
-        "p_feas": 10,
-        "b5_feas": 10
+        "supported": true,
+        "p_pr_auc": 0.8934,
+        "b5_pr_auc": 0.8812,
+        "p_feas": 6,
+        "b5_feas": 6
       },
       {
         "dataset": "census_income",
         "supported": true,
-        "p_pr_auc": 0.367,
-        "b5_pr_auc": 0.3621,
-        "p_feas": 10,
-        "b5_feas": 10
+        "p_pr_auc": 0.7596,
+        "b5_pr_auc": 0.7602,
+        "p_feas": 6,
+        "b5_feas": 6
       },
       {
-        "dataset": "home_credit",
+        "dataset": "default_credit",
         "supported": true,
-        "p_pr_auc": 0.8104,
-        "b5_pr_auc": 0.7844,
-        "p_feas": 10,
-        "b5_feas": 10
+        "p_pr_auc": 0.5389,
+        "b5_pr_auc": 0.5339,
+        "p_feas": 6,
+        "b5_feas": 6
       },
       {
         "dataset": "bank_marketing",
         "supported": true,
-        "p_pr_auc": 0.3461,
-        "b5_pr_auc": 0.3443,
-        "p_feas": 10,
-        "b5_feas": 10
+        "p_pr_auc": 0.3613,
+        "b5_pr_auc": 0.3526,
+        "p_feas": 6,
+        "b5_feas": 6
       }
     ],
     "H2": [
@@ -79,32 +75,32 @@
         "dataset": "credit_card_fraud",
         "supported": true,
         "b7_dominates_p": false,
-        "p_pr_auc": 0.4016,
-        "b7_pr_auc": 0.7991
+        "p_pr_auc": 0.8934,
+        "b7_pr_auc": 0.8098
       },
       {
         "dataset": "census_income",
         "supported": true,
         "b7_dominates_p": false,
-        "p_pr_auc": 0.367,
-        "b7_pr_auc": 0.3128
+        "p_pr_auc": 0.7596,
+        "b7_pr_auc": 0.7235
       },
       {
-        "dataset": "home_credit",
+        "dataset": "default_credit",
         "supported": true,
         "b7_dominates_p": false,
-        "p_pr_auc": 0.8104,
-        "b7_pr_auc": 0.6766
+        "p_pr_auc": 0.5389,
+        "b7_pr_auc": 0.5273
       },
       {
         "dataset": "bank_marketing",
         "supported": true,
         "b7_dominates_p": false,
-        "p_pr_auc": 0.3461,
-        "b7_pr_auc": 0.312
+        "p_pr_auc": 0.3613,
+        "b7_pr_auc": 0.3436
       }
     ]
   },
-  "total_raw_records": 720,
+  "total_raw_records": 432,
   "failed_runs": []
 }

@@ -1,0 +1,210 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite,amsmath,amssymb,booktabs,graphicx,hyperref}
+\begin{document}
+\title{TinyAI: Quantization, Pruning, and Distillation Pipeline for Enterprise Analytics Edge Devices}
+\author{
+\IEEEauthorblockN{Panakanti Pawan Kumar}
+\IEEEauthorblockA{Assistant Professor, Dept. of CSE\\CMR Institute of Technology, Hyderabad, India\\\textit{[corresponding.email@cmrit.edu.in]}}
+\and
+\IEEEauthorblockN{Veeravalli Sahiti}
+\IEEEauthorblockA{Dept. of CSE\\CMR Institute of Technology, Hyderabad, India\\\textit{[sahiti.email@cmrit.edu.in]}}
+\and
+\IEEEauthorblockN{Bezawada Harika}
+\IEEEauthorblockA{Dept. of CSE\\CMR Institute of Technology, Hyderabad, India\\\textit{[harika.email@cmrit.edu.in]}}
+\and
+\IEEEauthorblockN{Ginnela Sudiksha}
+\IEEEauthorblockA{Dept. of CSE\\CMR Institute of Technology, Hyderabad, India\\\textit{[sudiksha.email@cmrit.edu.in]}}
+}
+\maketitle
+
+\begin{abstract}
+Enterprise tabular analytics—fraud detection, credit-default scoring, and response ranking—increasingly executes near data under tight storage, memory, and latency budgets. Because knowledge distillation (KD), structured pruning, and INT8 quantization are established individually and combined, this paper contributes RG-PACS (Risk-Gated, Permutation-Adaptive Compression Scheduling) inside TinyAI: (i) straight-through-estimator (STE) weight fake-quantization lifting all 3! = 6 permutations of {KD, pruning, quantization} into comparable operators, (ii) validation-driven selection under asymmetric error-cost parity and measured serialized size, fresh-process peak RSS, and single-threaded ONNX p95 latency, (iii) dual-runtime size-matched GBDT controls, and (iv) both a deployment proof ZIP (516.0 KB) and full code/raw-log reproducibility package (260.7 KB). Across four real public OpenML/UCI benchmarks (6 paired seeds, zero synthetic data), TinyAI reduces full GBDT teachers by averages of 48.5$\times$ raw size, 52.5$\times$ ZIP size, 22.8$\times$ p95 CPU latency, and 2.6$\times$ peak RAM. Point estimates satisfy pre-declared numerical rules H1 and H2 on 4/4 datasets, though 0/12 comparisons reach Holm-adjusted significance at n=6 (exact floor p_Holm = 0.1250). Auditing 360 ONNX evaluations shows ZIP size exhibits no significant correlation with pooled p95 latency (Spearman $\rho$ = 0.028, p = 0.6022), confirming archive size cannot replace runtime profiling.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Edge analytics, tabular machine learning, model compression, knowledge distillation, structured pruning, INT8 quantization, permutation scheduling, reproducible benchmarking.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Tabular classification powers enterprise analytics workflows such as fraud screening, loan-default assessment, and response ranking~\cite{grinsztajn2022tree,shwartzziv2022tabular,borisov2024deep}. Deploying inference locally on commodity CPU endpoints reduces network round-trips and data exposure under strict storage, memory, and latency constraints. Neural compression uses knowledge distillation (KD)~\cite{hinton2015distilling,ba2014deep}, structured pruning~\cite{han2016deep,blalock2020pruning}, and integer quantization~\cite{jacob2018quantization}. Because prior work already combines all three in vision and speech~\cite{kim2023qrpk,malihi2023sequential,kim2021pqk,polino2018distillation}, we focus on: (1) fixed stage orderings forced by PTQ, (2) proxy metrics (sparsity, ZIP size) substituting for runtime proof, and (3) uncontrolled tree-vs-neural comparisons.
+
+This paper presents \textbf{TinyAI} with \textbf{RG-PACS} (Risk-Gated, Permutation-Adaptive Compression Scheduling), evaluated on single-threaded x86-64 CPU without claiming physical ARM/MCU hardware results. We contribute STE-lifted permutation completeness~\cite{bengio2013estimating} ($3!=6$ orderings), risk-gated constrained selection, a 6-seed real-data evaluation with dual-runtime GBDT controls and Holm--Bonferroni Wilcoxon tests~\cite{gorishniy2021revisiting,mcelfresh2023when,demsar2006statistical,holm1979simple}, and an RQ4 audit of ZIP size vs. runtime paired with a verified proof ZIP (516.0~KB).
+
+\section{Related Work}
+Prior work establishes combined compression~\cite{han2016deep,polino2018distillation,malihi2023sequential,kim2021pqk,kim2023qrpk}, pruning protocol rigor~\cite{blalock2020pruning}, automated CNN compression (AMC~\cite{he2018amc}, HAQ~\cite{wang2019haq}, Once-for-All~\cite{cai2020once}), standardized profiling (MLPerf Tiny~\cite{banbury2021mlperftiny}, ONNX Runtime~\cite{onnxruntime_quant}), and strong GBDT tabular baselines (XGBoost~\cite{chen2016xgboost}, LightGBM~\cite{ke2017lightgbm}).
+
+\section{Proposed TinyAI Framework}
+Each candidate $c=(\pi,\rho,q,\tau,\lambda)$ with $\pi\in S_3$ solves on validation evidence:
+\begin{equation}
+\min_{c\in C} J(c)=\alpha L_{\text{task}}(c)+\beta L_{\text{risk}}(c)+\gamma\log(1+B(c))+\delta\log(1+t_{95}(c)),
+\end{equation}
+subject to $L_{\text{risk}}(c)-L_{\text{risk}}(T)\le\varepsilon$, $B(c)\le B_{\max}$, $M(c)\le M_{\max}$, and $t_{95}(c)\le t_{\max}$, where $L_{\text{risk}}(c)=C_{\text{FN}}(\text{FN}/N)+C_{\text{FP}}(\text{FP}/N)$. LightGBM probabilities lift to $[0,\ln(p/(1-p))]$ for KL distillation~\cite{hinton2015distilling}:
+\begin{equation}
+L_{\text{KD}}=(1-\lambda)L_{\text{BCE}}(y,p_s)+\lambda\tau^2\mathrm{KL}(p_t^\tau\Vert p_s^\tau).
+\end{equation}
+
+\section{Experimental Protocol}
+Table~\ref{tab:datasets} summarizes the four real public benchmarks~\cite{pozzolo2015calibrating,kohavi1996scaling,yeh2009comparisons,moro2014data}, reporting PR-AUC~\cite{saito2015precision} and Brier/ECE~\cite{guo2017calibration} on 1-thread \texttt{Intel64 Family 6 Model 186 Stepping 2, GenuineIntel} (batch 1, 50 warm-ups, 500 timed runs, fresh-subprocess RSS).
+
+\begin{table*}[t]
+\centering
+\caption{Real Public Tabular Benchmark Datasets and SHA-256 Provenance}
+\label{tab:datasets}
+\begin{tabular}{llcccccc}
+\toprule
+Dataset & Source & Rows & Feats & Positives & $C_{FN}:C_{FP}$ & Split & SHA-256 \\
+\midrule
+Credit Card Fraud (ULB) & OpenML 1597 & 100,000 & 30 & 0.18\% (177) & 50:1 & chronological 70 15 15 & \texttt{990eca3c09} \\
+Census Income (Adult) & OpenML 1590 & 20,000 & 14 & 23.94\% (4788) & 1:1 & stratified 70 15 15 & \texttt{f2dd569d37} \\
+Default Credit (Taiwan) & OpenML 42477 & 20,000 & 23 & 22.12\% (4424) & 5:1 & stratified 70 15 15 & \texttt{49032480ef} \\
+Bank Marketing (UCI) & OpenML 1461 & 20,000 & 15 & 11.70\% (2340) & 2:1 & stratified 70 15 15 & \texttt{af501c9fc5} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Empirical Results}
+\begin{table*}[t]
+\centering
+\caption{Multi-Seed Held-Out Test Results ($n=6$ Paired Seeds, $B_{\max}=12$~KB)}
+\label{tab:main}
+\scriptsize
+\begin{tabular}{llccccccccc}
+\toprule
+Dataset & Method & ROC-AUC & PR-AUC & F1 & Brier/ECE & Raw KB & ZIP KB & p95 ms & RSS MB & Feas. \\
+\midrule
+Fraud & B0 & 0.9762$\pm$0.000 & 0.8079$\pm$0.000 & 0.623 & 0.001/0.002 & 13.74 & 6.48 & 0.5226 & 141.6 & 6/6 \\
+Fraud & B1 & 0.9743$\pm$0.009 & 0.8773$\pm$0.026 & 0.734 & 0.000/0.000 & 7.12 & 6.16 & 0.0155 & 55.0 & 6/6 \\
+Fraud & B2 & 0.9822$\pm$0.004 & 0.8391$\pm$0.056 & 0.836 & 0.000/0.002 & 7.12 & 6.20 & 0.0151 & 55.1 & 6/6 \\
+Fraud & B3 & 0.9787$\pm$0.008 & 0.8802$\pm$0.021 & 0.775 & 0.000/0.000 & 4.56 & 3.79 & 0.0149 & 55.0 & 6/6 \\
+Fraud & B4 & 0.9699$\pm$0.017 & 0.8842$\pm$0.019 & 0.783 & 0.000/0.000 & 6.70 & 2.95 & 0.0205 & 55.3 & 6/6 \\
+Fraud & B5 & 0.9824$\pm$0.006 & 0.8812$\pm$0.030 & 0.817 & 0.000/0.002 & 5.92 & 2.17 & 0.0233 & 55.3 & 6/6 \\
+Fraud & B6 & 0.9850$\pm$0.004 & 0.8756$\pm$0.032 & 0.845 & 0.000/0.002 & 5.92 & 2.19 & 0.0244 & 55.3 & 6/6 \\
+Fraud & B7 & 0.9757$\pm$0.000 & 0.8098$\pm$0.000 & 0.623 & 0.001/0.002 & 10.35 & 5.00 & 0.0335 & 141.7 & 6/6 \\
+Fraud & B7\_ONNX & 0.8181$\pm$0.000 & 0.6905$\pm$0.000 & 0.727 & 0.001/0.001 & 1.83 & 0.90 & 0.0149 & 54.9 & 6/6 \\
+Fraud & B8 & 0.9723$\pm$0.000 & 0.7065$\pm$0.000 & 0.377 & 0.014/0.029 & 0.79 & 0.70 & 0.0149 & 54.9 & 6/6 \\
+Fraud & B9 & 0.9705$\pm$0.022 & 0.8339$\pm$0.064 & 0.824 & 0.000/0.002 & 6.48 & 2.33 & 0.0226 & 55.4 & 6/6 \\
+Fraud & P & 0.9829$\pm$0.009 & 0.8934$\pm$0.003 & 0.763 & 0.000/0.002 & 6.13 & 2.42 & 0.0221 & 55.3 & 6/6 \\
+Adult & B0 & 0.9257$\pm$0.007 & 0.8256$\pm$0.014 & 0.701 & 0.089/0.017 & 496.89 & 191.09 & 0.5056 & 143.3 & 6/6 \\
+Adult & B1 & 0.8980$\pm$0.012 & 0.7570$\pm$0.024 & 0.638 & 0.105/0.016 & 5.12 & 4.33 & 0.0163 & 55.0 & 6/6 \\
+Adult & B2 & 0.9000$\pm$0.011 & 0.7596$\pm$0.020 & 0.647 & 0.104/0.017 & 5.12 & 4.33 & 0.0146 & 55.0 & 6/6 \\
+Adult & B3 & 0.8987$\pm$0.012 & 0.7583$\pm$0.023 & 0.642 & 0.105/0.021 & 3.25 & 2.58 & 0.0139 & 55.1 & 6/6 \\
+Adult & B4 & 0.8988$\pm$0.012 & 0.7591$\pm$0.023 & 0.639 & 0.105/0.019 & 6.20 & 2.44 & 0.0179 & 55.3 & 6/6 \\
+Adult & B5 & 0.9005$\pm$0.011 & 0.7602$\pm$0.020 & 0.637 & 0.104/0.018 & 5.60 & 1.84 & 0.0176 & 55.3 & 6/6 \\
+Adult & B6 & 0.9009$\pm$0.011 & 0.7612$\pm$0.020 & 0.647 & 0.104/0.019 & 5.60 & 1.85 & 0.0182 & 55.4 & 6/6 \\
+Adult & B7 & 0.8955$\pm$0.010 & 0.7235$\pm$0.020 & 0.636 & 0.167/0.080 & 9.89 & 4.63 & 0.0271 & 141.7 & 6/6 \\
+Adult & B7\_ONNX & 0.8572$\pm$0.021 & 0.6447$\pm$0.034 & 0.623 & 0.159/0.135 & 1.83 & 0.87 & 0.0148 & 54.9 & 6/6 \\
+Adult & B8 & 0.8785$\pm$0.014 & 0.7170$\pm$0.025 & 0.585 & 0.114/0.023 & 0.63 & 0.58 & 0.0154 & 54.9 & 6/6 \\
+Adult & B9 & 0.8999$\pm$0.011 & 0.7560$\pm$0.021 & 0.634 & 0.105/0.020 & 6.17 & 2.00 & 0.0208 & 55.3 & 6/6 \\
+Adult & P & 0.9004$\pm$0.011 & 0.7596$\pm$0.021 & 0.649 & 0.104/0.019 & 5.76 & 2.04 & 0.0226 & 55.4 & 6/6 \\
+Default & B0 & 0.7825$\pm$0.012 & 0.5653$\pm$0.015 & 0.510 & 0.134/0.015 & 258.90 & 105.76 & 0.3989 & 142.3 & 6/6 \\
+Default & B1 & 0.7689$\pm$0.011 & 0.5346$\pm$0.019 & 0.498 & 0.174/0.184 & 6.25 & 5.38 & 0.0144 & 55.1 & 6/6 \\
+Default & B2 & 0.7715$\pm$0.010 & 0.5359$\pm$0.019 & 0.502 & 0.141/0.065 & 6.25 & 5.37 & 0.0150 & 55.1 & 6/6 \\
+Default & B3 & 0.7686$\pm$0.010 & 0.5312$\pm$0.017 & 0.496 & 0.174/0.184 & 3.99 & 3.27 & 0.0120 & 55.0 & 6/6 \\
+Default & B4 & 0.7668$\pm$0.010 & 0.5311$\pm$0.018 & 0.500 & 0.174/0.184 & 6.48 & 2.73 & 0.0161 & 55.4 & 6/6 \\
+Default & B5 & 0.7706$\pm$0.010 & 0.5339$\pm$0.020 & 0.490 & 0.141/0.064 & 5.78 & 2.04 & 0.0166 & 55.4 & 6/6 \\
+Default & B6 & 0.7711$\pm$0.010 & 0.5353$\pm$0.021 & 0.504 & 0.141/0.063 & 5.78 & 2.05 & 0.0184 & 55.3 & 6/6 \\
+Default & B7 & 0.7640$\pm$0.013 & 0.5273$\pm$0.016 & 0.504 & 0.165/0.000 & 10.70 & 5.18 & 0.0241 & 141.9 & 6/6 \\
+Default & B7\_ONNX & 0.7410$\pm$0.018 & 0.4953$\pm$0.025 & 0.491 & 0.160/0.079 & 1.83 & 0.89 & 0.0112 & 54.9 & 6/6 \\
+Default & B8 & 0.7176$\pm$0.010 & 0.4991$\pm$0.020 & 0.480 & 0.208/0.237 & 0.72 & 0.64 & 0.0116 & 54.9 & 6/6 \\
+Default & B9 & 0.7716$\pm$0.011 & 0.5361$\pm$0.017 & 0.490 & 0.142/0.068 & 6.34 & 2.20 & 0.0154 & 55.3 & 6/6 \\
+Default & P & 0.7723$\pm$0.011 & 0.5389$\pm$0.019 & 0.494 & 0.138/0.045 & 5.97 & 2.27 & 0.0175 & 55.3 & 6/6 \\
+Bank & B0 & 0.7955$\pm$0.010 & 0.4259$\pm$0.026 & 0.471 & 0.084/0.017 & 358.43 & 139.59 & 0.3865 & 142.6 & 6/6 \\
+Bank & B1 & 0.7433$\pm$0.015 & 0.3448$\pm$0.025 & 0.342 & 0.098/0.076 & 5.25 & 4.44 & 0.0113 & 55.0 & 6/6 \\
+Bank & B2 & 0.7515$\pm$0.015 & 0.3508$\pm$0.030 & 0.362 & 0.091/0.016 & 5.25 & 4.44 & 0.0140 & 55.1 & 6/6 \\
+Bank & B3 & 0.7446$\pm$0.015 & 0.3465$\pm$0.029 & 0.341 & 0.098/0.075 & 3.33 & 2.65 & 0.0112 & 55.1 & 6/6 \\
+Bank & B4 & 0.7461$\pm$0.017 & 0.3469$\pm$0.031 & 0.324 & 0.098/0.073 & 6.23 & 2.48 & 0.0158 & 55.3 & 6/6 \\
+Bank & B5 & 0.7543$\pm$0.017 & 0.3526$\pm$0.033 & 0.344 & 0.090/0.014 & 5.62 & 1.87 & 0.0158 & 55.3 & 6/6 \\
+Bank & B6 & 0.7571$\pm$0.016 & 0.3616$\pm$0.038 & 0.381 & 0.090/0.016 & 5.62 & 1.88 & 0.0161 & 55.3 & 6/6 \\
+Bank & B7 & 0.7368$\pm$0.013 & 0.3436$\pm$0.022 & 0.389 & 0.100/0.001 & 9.85 & 4.65 & 0.0216 & 141.7 & 6/6 \\
+Bank & B7\_ONNX & 0.6844$\pm$0.030 & 0.2899$\pm$0.029 & 0.384 & 0.098/0.023 & 1.83 & 0.88 & 0.0109 & 54.9 & 6/6 \\
+Bank & B8 & 0.7224$\pm$0.015 & 0.3151$\pm$0.032 & 0.289 & 0.093/0.014 & 0.64 & 0.59 & 0.0107 & 54.8 & 6/6 \\
+Bank & B9 & 0.7553$\pm$0.016 & 0.3585$\pm$0.026 & 0.349 & 0.090/0.013 & 6.19 & 2.04 & 0.0149 & 55.3 & 6/6 \\
+Bank & P & 0.7555$\pm$0.014 & 0.3613$\pm$0.035 & 0.371 & 0.089/0.012 & 5.78 & 2.08 & 0.0174 & 55.4 & 6/6 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+H1 and H2 numerical rules are satisfied by observed point estimates on 4/4 and 4/4 datasets, respectively; however, 0/12 paired Wilcoxon comparisons reach Holm--Bonferroni significance at $n=6$ (exact mathematical floor $4\times 2/2^6=0.1250$). Average reductions of P vs. B0: 48.5$\times$ raw size, 52.5$\times$ ZIP size, 22.8$\times$ p95 latency, 2.6$\times$ peak RSS. LightGBM early-stopped Fraud B0 at 3 trees (13.74~KB on 23 val frauds); student BCE caps \texttt{pos\_weight=min($C_{FN}$,3.0)}. For RQ4 ($n=360$ = 24 runs $\times$ 15 ONNX rows including 6 \texttt{B6\_*} permutations), ZIP size vs. ONNX p95 latency yields Spearman $\rho=0.028$ ($p=0.6022$); excluding \texttt{B6\_*} ($n=216$) gives $\rho=0.045$ ($p=0.5139$). Tables IV--V are single-seed (seed 42) diagnostic passes distinct from 6-seed Table II means; Fraud \texttt{full\_P} (0.0406~ms) reflects transient jitter on the same saved artifact (\texttt{cand\_09\_q\_d\_p\_r25\_dyn}, 0.0163--0.0165~ms in other rows).
+
+\begin{table}[t]
+\centering
+\caption{Paired Wilcoxon Tests with Holm Correction (PR-AUC)}
+\scriptsize
+\begin{tabular}{llcccccc}
+\toprule
+Comp. & Data & W/T/L & $\Delta$ & $d$ & $p$ & $p_{\text{Holm}}$ & Sig. \\
+\midrule
+P vs. B5 & Fraud & 4/0/2 & +0.0122 & +0.41 & 0.5625 & 1.0000 & No \\
+P vs. B5 & Adult & 2/0/4 & -0.0006 & -0.22 & 0.5625 & 1.0000 & No \\
+P vs. B5 & Default & 5/0/1 & +0.0050 & +1.15 & 0.0625 & 0.2500 & No \\
+P vs. B5 & Bank & 5/0/1 & +0.0087 & +0.71 & 0.1562 & 0.4688 & No \\
+P vs. B7 & Fraud & 6/0/0 & +0.0836 & +29.60 & 0.0312 & 0.1250 & No \\
+P vs. B7 & Adult & 6/0/0 & +0.0362 & +6.11 & 0.0312 & 0.1250 & No \\
+P vs. B7 & Default & 5/0/1 & +0.0116 & +0.81 & 0.1562 & 0.3125 & No \\
+P vs. B7 & Bank & 4/0/2 & +0.0177 & +0.50 & 0.3125 & 0.3125 & No \\
+P vs. B9 & Fraud & 5/0/1 & +0.0595 & +0.94 & 0.0938 & 0.1875 & No \\
+P vs. B9 & Adult & 6/0/0 & +0.0036 & +1.04 & 0.0312 & 0.1250 & No \\
+P vs. B9 & Default & 5/0/1 & +0.0028 & +0.95 & 0.0625 & 0.1875 & No \\
+P vs. B9 & Bank & 2/0/4 & +0.0027 & +0.15 & 1.0000 & 1.0000 & No \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Ablation E: FP32 vs. INT8 Runtime Audit (Seed 42)}
+\scriptsize
+\begin{tabular}{llcccc}
+\toprule
+Data & Variant & PR & KB & p95 ms & INT8 Ops \\
+\midrule
+Fraud & FP32 & 0.8818 & 4.56 & 0.0105 & 0 \\
+Fraud & INT8\_DYNAMIC & 0.8855 & 5.92 & 0.0226 & 6 \\
+Fraud & INT8\_STATIC & 0.7759 & 6.85 & 0.0155 & 16 \\
+Adult & FP32 & 0.7355 & 3.25 & 0.0128 & 0 \\
+Adult & INT8\_DYNAMIC & 0.7356 & 5.60 & 0.0373 & 6 \\
+Adult & INT8\_STATIC & 0.7326 & 6.53 & 0.0156 & 16 \\
+Default & FP32 & 0.5353 & 3.99 & 0.0111 & 0 \\
+Default & INT8\_DYNAMIC & 0.5330 & 5.78 & 0.0160 & 6 \\
+Default & INT8\_STATIC & 0.5353 & 6.71 & 0.0214 & 16 \\
+Bank & FP32 & 0.3352 & 3.33 & 0.0110 & 0 \\
+Bank & INT8\_DYNAMIC & 0.3191 & 5.62 & 0.0164 & 6 \\
+Bank & INT8\_STATIC & 0.3363 & 6.55 & 0.0196 & 16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Ablation F: RG-PACS Term Ablation (Seed 42)}
+\scriptsize
+\begin{tabular}{llccccc}
+\toprule
+Data & Variant & ROC & PR & $L_{\text{risk}}$ & KB & p95 ms \\
+\midrule
+Fraud & full\_P & 0.9892 & 0.8923 & 0.0075 & 6.13 & 0.0406 \\
+Fraud & β=0 & 0.9892 & 0.8923 & 0.0075 & 6.13 & 0.0165 \\
+Fraud & γ=δ=0 & 0.9570 & 0.7800 & 0.0073 & 6.65 & 0.0144 \\
+Fraud & no\_gate & 0.9892 & 0.8923 & 0.0075 & 6.13 & 0.0163 \\
+Adult & full\_P & 0.8888 & 0.7343 & 0.1650 & 5.76 & 0.0308 \\
+Adult & β=0 & 0.8888 & 0.7343 & 0.1650 & 5.76 & 0.0168 \\
+Adult & γ=δ=0 & 0.8892 & 0.7330 & 0.1610 & 6.37 & 0.0144 \\
+Adult & no\_gate & 0.8888 & 0.7343 & 0.1650 & 5.76 & 0.0157 \\
+Default & full\_P & 0.7696 & 0.5361 & 0.5847 & 5.97 & 0.0224 \\
+Default & β=0 & 0.7722 & 0.5372 & 0.5730 & 5.97 & 0.0168 \\
+Default & γ=δ=0 & 0.7776 & 0.5405 & 0.5557 & 6.53 & 0.0151 \\
+Default & no\_gate & 0.7696 & 0.5361 & 0.5847 & 5.97 & 0.0167 \\
+Bank & full\_P & 0.7417 & 0.3203 & 0.2153 & 5.78 & 0.0160 \\
+Bank & β=0 & 0.7377 & 0.3078 & 0.2137 & 5.78 & 0.0155 \\
+Bank & γ=δ=0 & 0.7417 & 0.3203 & 0.2153 & 5.78 & 0.0162 \\
+Bank & no\_gate & 0.7417 & 0.3203 & 0.2153 & 5.78 & 0.0197 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusion and Future Work}
+TinyAI with RG-PACS enables reproducible, hardware-free, risk-gated compression scheduling on real tabular datasets while proving ZIP size cannot replace runtime profiling. Future work will profile the verified 516.0~KB proof ZIP on physical Raspberry Pi/ARM targets and expand to 10+ seeds.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

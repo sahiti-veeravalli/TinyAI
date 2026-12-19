@@ -61,6 +61,8 @@ class EvaluationMetrics:
     log_loss_val: float = 0.0
     l_risk: float = 0.0
     model_size_bytes: int = 0
+    zip_size_bytes: int = 0
+    zip_size_kb: float = 0.0
     parameter_count: int = 0
     nonzero_count: int = 0
     sparsity: float = 0.0
@@ -244,6 +246,7 @@ def evaluate_model_comprehensive(
     nonzero_count: int = 0,
     sparsity: float = 0.0,
     peak_memory_mb: Optional[float] = None,
+    zip_size_bytes: int = 0,
 ) -> EvaluationMetrics:
     """Full comprehensive metric evaluation against Paper Table IV criteria."""
     y_arr = np.asarray(y_true, dtype=np.int64)
@@ -320,6 +323,8 @@ def evaluate_model_comprehensive(
         log_loss_val=round(ll, 4),
         l_risk=l_risk,
         model_size_bytes=int(size_bytes),
+        zip_size_bytes=int(zip_size_bytes),
+        zip_size_kb=round(zip_size_bytes / 1024.0, 2) if zip_size_bytes else 0.0,
         parameter_count=int(parameter_count),
         nonzero_count=int(nonzero_count),
         sparsity=round(float(sparsity), 4),
