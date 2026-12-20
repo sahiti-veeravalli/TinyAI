@@ -92,6 +92,24 @@ cached_datasets: Dict[str, Any] = {}
 cached_processed_datasets: Dict[str, ProcessedDataset] = {}
 cached_baseline_results: Dict[str, BaselineResult] = {}
 ort_sessions: Dict[str, ort.InferenceSession] = {}
+lgbm_teacher_boosters: Dict[str, Any] = {}
+
+
+def get_lgbm_teacher_booster(model_name: str) -> Optional[Any]:
+    """Caches and returns a native LightGBM Booster teacher artifact (.txt) when present."""
+    clean_name = model_name if model_name.endswith(".txt") else f"{model_name}.txt"
+    if clean_name in lgbm_teacher_boosters:
+        return lgbm_teacher_boosters[clean_name]
+    path = os.path.join(settings.MODELS_DIR, clean_name)
+    if os.path.exists(path):
+        try:
+            import lightgbm as lgb
+            booster = lgb.Booster(model_file=path)
+            lgbm_teacher_boosters[clean_name] = booster
+            return booster
+        except Exception as e:
+            print(f"Error loading LightGBM teacher {path}: {e}")
+    return None
 
 
 def get_onnx_session(model_name: str) -> Optional[ort.InferenceSession]:
@@ -843,12 +861,13 @@ def dual_predict(req: DualPredictRequest):
     sample = np.array([feats], dtype=np.float32)
 
     teacher_sess = get_onnx_session(f"{dataset_key}_teacher")
+    teacher_lgbm = None if teacher_sess is not None else get_lgbm_teacher_booster(f"{dataset_key}_teacher")
     student_sess = get_onnx_session(f"{dataset_key}_student_int8") or get_onnx_session(f"{dataset_key}_student_fp32")
 
-    if teacher_sess is None or student_sess is None:
+    if (teacher_sess is None and teacher_lgbm is None) or student_sess is None:
         raise HTTPException(
             status_code=404,
-            detail=f"Verified ONNX teacher/student artifacts not found for '{dataset_key}'. Train or run benchmarks first."
+            detail=f"Verified teacher/student artifacts not found for '{dataset_key}'. Train or run benchmarks first."
         )
 
     def _run_sess_prob(sess, x_in: np.ndarray) -> float:
@@ -865,7 +884,10 @@ def dual_predict(req: DualPredictRequest):
         return float(1.0 / (1.0 + np.exp(-np.clip(val, -20.0, 20.0))))
 
     t0 = time.perf_counter_ns()
-    t_prob = _run_sess_prob(teacher_sess, sample)
+    if teacher_sess is not None:
+        t_prob = _run_sess_prob(teacher_sess, sample)
+    else:
+        t_prob = float(np.asarray(teacher_lgbm.predict(sample, num_threads=1)).ravel()[0])
     t1 = time.perf_counter_ns()
     t_lat = round((t1 - t0) / 1_000_000.0, 4)
 
