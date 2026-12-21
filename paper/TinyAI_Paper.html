@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>TinyAI: Quantization, Pruning, and Distillation Pipeline for Enterprise Analytics Edge Devices</title>
+<style>
+  @page {
+    size: letter;
+    margin: 0.50in 0.48in 0.52in 0.48in;
+    @bottom-center {
+      content: counter(page);
+      font-family: "Times New Roman", "Liberation Serif", serif;
+      font-size: 8pt;
+      color: #334155;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Times New Roman", "Liberation Serif", Georgia, serif;
+    font-size: 8.3pt;
+    line-height: 1.21;
+    color: #111827;
+    margin: 0;
+    padding: 0;
+  }
+  .title-block {
+    text-align: center;
+    margin-bottom: 6pt;
+    padding-bottom: 5pt;
+    border-bottom: 0.6pt solid #cbd5e1;
+  }
+  h1.title {
+    font-size: 16.5pt;
+    line-height: 1.14;
+    font-weight: bold;
+    margin: 0 0 6pt 0;
+  }
+  .authors {
+    display: flex;
+    justify-content: space-around;
+    gap: 6pt;
+    font-size: 7.6pt;
+    line-height: 1.16;
+  }
+  .author { text-align: center; }
+  .author .name { font-weight: bold; font-size: 8.2pt; }
+  .two-col {
+    column-count: 2;
+    column-gap: 0.18in;
+    text-align: justify;
+    hyphens: auto;
+  }
+  .abstract { font-size: 7.9pt; line-height: 1.21; margin: 0 0 4.5pt 0; }
+  .keywords { font-size: 7.65pt; margin-bottom: 6.5pt; }
+  h2 {
+    font-size: 8.95pt;
+    text-transform: uppercase;
+    letter-spacing: 0.35pt;
+    text-align: center;
+    margin: 7.5pt 0 3pt 0;
+    break-after: avoid;
+    font-weight: bold;
+  }
+  h3 {
+    font-size: 8.3pt;
+    font-style: italic;
+    margin: 5pt 0 2.2pt 0;
+    break-after: avoid;
+    font-weight: bold;
+  }
+  p { margin: 0 0 3.8pt 0; text-indent: 1em; }
+  p.noindent { text-indent: 0; }
+  ul, ol { margin: 1.5pt 0 3.2pt 13pt; padding: 0; }
+  li { margin-bottom: 1.6pt; }
+  .eq {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4pt;
+    margin: 2.8pt 0;
+    font-size: 7.5pt;
+    break-inside: avoid;
+  }
+  .eq .formula { margin: 0 auto; text-align: center; }
+  .eq .num { font-size: 7.3pt; color: #334155; }
+  .span-all {
+    column-span: all;
+    margin: 4pt 0 5pt 0;
+    break-inside: avoid;
+  }
+  .fig-box { margin: 3pt 0 4pt 0; text-align: center; break-inside: avoid; }
+  .fig-box svg { width: 100%; height: auto; display: block; margin: 0 auto; }
+  .caption { font-size: 6.8pt; line-height: 1.14; color: #1e293b; text-align: left; margin-top: 2pt; }
+  .caption b { text-transform: uppercase; }
+  table { width: 100%; border-collapse: collapse; font-size: 6.5pt; line-height: 1.18; margin: 2pt 0; }
+  table.compact { font-size: 6.2pt; line-height: 1.15; }
+  th {
+    border-top: 0.9pt solid #0f172a;
+    border-bottom: 0.65pt solid #0f172a;
+    padding: 1.7pt 2.1pt;
+    text-align: center;
+    font-weight: bold;
+    background: #f8fafc;
+  }
+  td { padding: 1.48pt 2pt; text-align: center; border-bottom: 0.3pt solid #e2e8f0; }
+  td:first-child, th:first-child { text-align: left; }
+  tr.hl td { background: #eff6ff; font-weight: bold; }
+  table tr:last-child td { border-bottom: 0.9pt solid #0f172a; }
+  .tcap {
+    font-size: 6.9pt;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.2pt;
+    margin: 2.5pt 0 1.2pt 0;
+    font-weight: bold;
+  }
+  .side-by-side {
+    column-span: all;
+    display: flex;
+    gap: 10pt;
+    align-items: flex-start;
+    margin: 3.5pt 0 4pt 0;
+    break-inside: avoid;
+  }
+  .side-by-side > div { flex: 1 1 50%; min-width: 0; }
+  .keep { break-inside: avoid; margin: 2.5pt 0 3.5pt 0; }
+  .refs { font-size: 6.7pt; line-height: 1.2; }
+  .refs p { text-indent: -1.2em; padding-left: 1.2em; margin-bottom: 2.1pt; text-align: left; }
+  code { font-family: "Consolas", "Courier New", monospace; font-size: 6.1pt; }
+  .pb { break-before: column; }
+</style>
+</head>
+<body>
+
+<div class="title-block">
+  <h1 class="title">TinyAI: Quantization, Pruning, and Distillation Pipeline for Enterprise Analytics Edge Devices</h1>
+  <div class="authors">
+    <div class="author"><div class="name">Panakanti Pawan Kumar</div>Assistant Professor, Dept. of CSE<br/>CMR Institute of Technology<br/>Hyderabad, India<br/><i>[corresponding.email@cmrit.edu.in]</i></div>
+    <div class="author"><div class="name">Veeravalli Sahiti</div>Department of CSE<br/>CMR Institute of Technology<br/>Hyderabad, India<br/><i>[sahiti.email@cmrit.edu.in]</i></div>
+    <div class="author"><div class="name">Bezawada Harika</div>Department of CSE<br/>CMR Institute of Technology<br/>Hyderabad, India<br/><i>[harika.email@cmrit.edu.in]</i></div>
+    <div class="author"><div class="name">Ginnela Sudiksha</div>Department of CSE<br/>CMR Institute of Technology<br/>Hyderabad, India<br/><i>[sudiksha.email@cmrit.edu.in]</i></div>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="abstract"><b><i>Abstract—</i></b>Enterprise tabular analytics—fraud detection, credit-default scoring, and response ranking—increasingly executes near data under tight storage, memory, and latency budgets. Because knowledge distillation (KD), structured pruning, and INT8 quantization are established individually and combined, this paper contributes <b>RG-PACS</b> (Risk-Gated, Permutation-Adaptive Compression Scheduling) inside <b>TinyAI</b>: (i) straight-through-estimator (STE) weight fake-quantization lifting all 3! = 6 permutations of {KD, pruning, quantization} into comparable operators, (ii) validation-driven selection under asymmetric error-cost parity and measured serialized size, fresh-process peak RSS, and single-threaded ONNX p95 latency, (iii) dual-runtime size-matched GBDT controls, and (iv) both a deployment proof ZIP (516.0 KB) and full code/raw-log reproducibility package (260.7 KB). Across four real public OpenML/UCI benchmarks (6 paired seeds, zero synthetic data), TinyAI reduces full GBDT teachers by averages of <b>48.5× raw size</b>, <b>52.5× ZIP size</b>, <b>22.8× p95 CPU latency</b>, and <b>2.6× peak RAM</b>. Point estimates satisfy pre-declared numerical rules H1 and H2 on 4/4 datasets, though <b>0/12 comparisons reach Holm-adjusted significance</b> at n=6 (exact floor p_Holm = 0.1250). Auditing 360 ONNX evaluations shows ZIP size exhibits no significant correlation with pooled p95 latency (Spearman ρ = 0.028, p = 0.6022), confirming archive size cannot replace runtime profiling.</div>
+  <div class="keywords"><b><i>Index Terms—</i></b>Edge analytics, tabular machine learning, model compression, knowledge distillation, structured pruning, INT8 quantization, permutation scheduling, reproducible benchmarking.</div>
+
+  <h2>I. Introduction</h2>
+  <p class="noindent">Tabular classification powers core enterprise workflows such as payment-fraud screening, loan-default assessment, and campaign response prediction [1], [2], [3]. Running inference close to operational data on commodity CPU endpoints minimizes network round-trips and reduces data exposure, yet introduces strict storage, resident-memory, and tail-latency constraints.</p>
+  <p>Neural compression leverages three mature operators: knowledge distillation (KD) [4], [5], structured pruning [6], [7], and integer quantization [8]. Prior literature has already combined all three in vision and speech networks [9], [10], [11], [12], so merely stacking them is not a defensible novelty claim. Instead, three methodological gaps impede reliable tabular compression:</p>
+  <ol>
+    <li><b>Fixed stage order:</b> Post-training INT8 quantization (PTQ) forces quantization last, preventing fair comparison of alternative stage permutations on tabular data.</li>
+    <li><b>Proxy metrics as deployment proof:</b> Sparsity, parameter counts, and compressed ZIP archive sizes are frequently treated as proxies for latency or memory without direct runtime verification.</li>
+    <li><b>Uncontrolled cross-family baselines:</b> Because boosted trees dominate many tabular tasks [1], [2], omitting size-matched GBDT and linear controls—or mixing native tree and ONNX runtimes—obscures whether neural compression is warranted.</li>
+  </ol>
+  <p>This paper presents the implemented and empirically evaluated <b>TinyAI</b> framework, centered on <b>RG-PACS</b> (Risk-Gated, Permutation-Adaptive Compression Scheduling). All measurements are conducted transparently on single-threaded x86-64 CPU execution without claiming physical microcontroller or ARM measurements. Our contributions are: <b>(1)</b> STE-lifted quantization [13] enabling all 3! = 6 permutations of {KD, pruning, quantization} under identical budgets; <b>(2)</b> a validation-driven constrained selector enforcing asymmetric error-cost parity and hard CPU/memory/size gates with explicit infeasibility reporting; <b>(3)</b> a 6-seed real-data benchmark across four public OpenML/UCI datasets with anti-leakage auditing, dual-runtime tree controls (<code>B7</code>, <code>B7_ONNX</code>), and Holm–Bonferroni Wilcoxon tests [14], [15], [16], [17]; and <b>(4)</b> a quantitative audit of ZIP size versus measured CPU runtime (<b>RQ4</b>) shipped with a SHA-256-verified deployment proof ZIP (516.0 KB).</p>
+
+  <h3>A. Research Questions and Pre-Declared Hypotheses</h3>
+  <p class="noindent">We address: <b>(RQ1)</b> How do KD, physical structured pruning, and INT8 quantization affect discrimination, calibration, footprint, and CPU latency? <b>(RQ2)</b> Does stage ordering across all six permutations change compressed PR-AUC? <b>(RQ3)</b> Does RG-PACS (<code>P</code>) improve feasibility or trade-offs over fixed ordering (<code>B5</code>) and random feasible selection (<code>B9</code>)? <b>(RQ4)</b> Do raw size, ZIP size, or nonzero parameters reliably predict CPU p95 latency or peak RAM? We test <b>(H1)</b> <code>P</code> matches or exceeds <code>B5</code> feasibility while staying within 0.005 PR-AUC or lowering size/latency; and <b>(H2)</b> size-matched GBDT (<code>B7</code>) does not strictly Pareto-dominate <code>P</code> across PR-AUC, size, and p95 latency.</p>
+
+  <h2>II. Related Work</h2>
+  <p class="noindent"><b>Combined Compression:</b> Deep Compression [6] combined pruning, trained quantization, and Huffman coding; subsequent studies paired KD with quantization [12], sequential KD and pruning [10], and triple pipelines (PQK [11], QRPK [9]). Blalock <i>et al.</i> [7] showed that inconsistent baselines distort pruning comparisons, motivating our unified student architecture and reproducible protocol.</p>
+  <p><b>Automated Compression and Profiling:</b> AMC [18], HAQ [19], and Once-for-All [20] automate per-layer compression for convolutional networks via reinforcement learning or supernets. By contrast, TinyAI evaluates a transparent, discrete grid over stage order and hyperparameters tailored to compact tabular MLPs using exact runtime telemetry. Following MLPerf Tiny [21] and ONNX Runtime docs [22], we report warm-up, threads, batch size, and operator fallbacks without extrapolating desktop CPU readings to ARM microcontrollers.</p>
+  <p><b>Tabular Trees vs. Neural Nets &amp; Positioning:</b> XGBoost [23] and LightGBM [24] remain formidable tabular baselines [1], [2], [3], [14], [15]. Because dense neural layers map onto mature INT8 kernels and can inherit tree behavior via distillation [5], we mandate size-matched tree and linear comparators. Unlike prior compression pipelines, RG-PACS specifically isolates the <i>interaction of stage order, risk-cost gating, and runtime-verified selection</i> on tabular data:</p>
+  <table class="compact" style="margin:2pt 0 3pt 0;">
+    <thead><tr><th>Approach</th><th>Tabular GBDT Teacher</th><th>All 6 Stage Orders</th><th>Cost Gate (<i>L</i><sub>risk</sub>)</th><th>Dual-RT + RSS</th><th>Full Repro ZIP</th></tr></thead>
+    <tbody>
+      <tr><td>Deep Comp. [6]</td><td>No (CNN)</td><td>No (fixed)</td><td>No</td><td>No</td><td>No</td></tr>
+      <tr><td>PQK / QRPK [11], [9]</td><td>No (ASR/CV)</td><td>No (fixed)</td><td>No</td><td>No</td><td>No</td></tr>
+      <tr><td>AMC/HAQ/OFA [18], [19], [20]</td><td>No (CNN)</td><td>No (per-layer)</td><td>No</td><td>HW proxy/FB</td><td>Partial</td></tr>
+      <tr class="hl"><td><b>TinyAI (RG-PACS)</b></td><td><b>Yes</b></td><td><b>Yes (STE)</b></td><td><b>Yes (hard)</b></td><td><b>Yes</b></td><td><b>Yes (both)</b></td></tr>
+    </tbody>
+  </table>
+
+  <h2>III. Proposed TinyAI Framework</h2>
+  <p class="noindent">Fig. 1 illustrates the six-stage TinyAI pipeline incorporating RG-PACS behind a strict held-out test barrier.</p>
+
+  <div class="span-all fig-box">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 124" font-family="Times New Roman, Liberation Serif, serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="740" height="124" fill="#ffffff"/>
+  <rect x="8" y="10" width="109" height="72" rx="4" fill="#f1f5f9" stroke="#334155" stroke-width="1.1"/>
+  <text x="62.5" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#0f172a">1. Data Audit</text>
+  <text x="62.5" y="39" text-anchor="middle" font-size="7.7" fill="#334155">SHA-256 checksum</text>
+  <text x="62.5" y="50" text-anchor="middle" font-size="7.7" fill="#334155">Drop leakage cols</text>
+  <text x="62.5" y="61" text-anchor="middle" font-size="7.7" fill="#334155">Train-only scaling</text>
+  <text x="62.5" y="72" text-anchor="middle" font-size="7.7" fill="#334155">70/15/15 split</text>
+  <line x1="117" y1="46" x2="131" y2="46" stroke="#1e293b" stroke-width="1.1" marker-end="url(#arr)"/>
+  <rect x="133" y="10" width="112" height="72" rx="4" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.1"/>
+  <text x="189" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#1e3a8a">2. GBDT Teacher</text>
+  <text x="189" y="39" text-anchor="middle" font-size="7.7" fill="#1e40af">LightGBM (B0)</text>
+  <text x="189" y="50" text-anchor="middle" font-size="7.7" fill="#1e40af">Calibrated prob p</text>
+  <text x="189" y="61" text-anchor="middle" font-size="7.7" fill="#1e40af">[0, ln(p/(1-p))] lift</text>
+  <text x="189" y="72" text-anchor="middle" font-size="7.7" fill="#1e40af">Cost-optimal val thr</text>
+  <line x1="245" y1="46" x2="259" y2="46" stroke="#1e293b" stroke-width="1.1" marker-end="url(#arr)"/>
+  <rect x="261" y="10" width="128" height="72" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.1"/>
+  <text x="325" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#78350f">3. STE-Lifted Grid</text>
+  <text x="325" y="39" text-anchor="middle" font-size="7.7" fill="#92400e">All 3! = 6 orderings</text>
+  <text x="325" y="50" text-anchor="middle" font-size="7.7" fill="#92400e">KD (Eq. 4 KL loss)</text>
+  <text x="325" y="61" text-anchor="middle" font-size="7.7" fill="#92400e">Physical neuron prune</text>
+  <text x="325" y="72" text-anchor="middle" font-size="7.7" fill="#92400e">STE-QAT + INT8 export</text>
+  <line x1="389" y1="46" x2="403" y2="46" stroke="#1e293b" stroke-width="1.1" marker-end="url(#arr)"/>
+  <rect x="405" y="10" width="112" height="72" rx="4" fill="#f0fdf4" stroke="#15803d" stroke-width="1.1"/>
+  <text x="461" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#14532d">4. CPU Profiler</text>
+  <text x="461" y="39" text-anchor="middle" font-size="7.7" fill="#166534">Raw ONNX &amp; ZIP KB</text>
+  <text x="461" y="50" text-anchor="middle" font-size="7.7" fill="#166534">1-thread ORT p50/p95</text>
+  <text x="461" y="61" text-anchor="middle" font-size="7.7" fill="#166534">Fresh subprocess RSS</text>
+  <text x="461" y="72" text-anchor="middle" font-size="7.7" fill="#166534">INT8 operator audit</text>
+  <line x1="517" y1="46" x2="531" y2="46" stroke="#1e293b" stroke-width="1.1" marker-end="url(#arr)"/>
+  <rect x="533" y="10" width="102" height="72" rx="4" fill="#faf5ff" stroke="#7e22ce" stroke-width="1.1"/>
+  <text x="584" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#581c87">5. RG-PACS Gate</text>
+  <text x="584" y="39" text-anchor="middle" font-size="7.7" fill="#6b21a8">min J(c) on val only</text>
+  <text x="584" y="50" text-anchor="middle" font-size="7.7" fill="#6b21a8">ΔL_risk ≤ ε gate</text>
+  <text x="584" y="61" text-anchor="middle" font-size="7.7" fill="#6b21a8">B ≤ Bmax, M ≤ Mmax</text>
+  <text x="584" y="72" text-anchor="middle" font-size="7.7" fill="#6b21a8">t95 ≤ tmax (or halt)</text>
+  <line x1="635" y1="46" x2="649" y2="46" stroke="#1e293b" stroke-width="1.1" marker-end="url(#arr)"/>
+  <rect x="651" y="10" width="81" height="72" rx="4" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.1"/>
+  <text x="691.5" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#7f1d1d">6. Proof ZIP</text>
+  <text x="691.5" y="39" text-anchor="middle" font-size="7.7" fill="#991b1b">model.onnx</text>
+  <text x="691.5" y="50" text-anchor="middle" font-size="7.7" fill="#991b1b">schema.json</text>
+  <text x="691.5" y="61" text-anchor="middle" font-size="7.7" fill="#991b1b">verify_bundle</text>
+  <text x="691.5" y="72" text-anchor="middle" font-size="7.7" fill="#991b1b">SHA-256</text>
+  <rect x="8" y="90" width="724" height="27" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="4,3"/>
+  <text x="370" y="102" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">Strict Held-Out Test Barrier — Evaluated Once After Selection (Zero Leakage)</text>
+  <text x="370" y="112" text-anchor="middle" font-size="7.3" fill="#475569">Cross-Family Controls: B0 (Full GBDT) | B7 (Size-Matched GBDT) | B7-ONNX (Tree-on-ORT) | B8 (LogReg) | B9 (Random Feasible)</text>
+</svg>
+    <div class="caption"><b>Fig. 1.</b> TinyAI architecture with RG-PACS. Data auditing, LightGBM teacher fitting, STE-lifted six-permutation search, CPU/ONNX profiling, and risk-gated selection occur without held-out test access. Exported models are packaged into a SHA-256-verified proof ZIP for zero-retraining verification.</div>
+  </div>
+
+  <h3>A. RG-PACS Constrained Formulation</h3>
+  <p class="noindent">Let <i>D</i> = {(<b>x</b><sub><i>i</i></sub>, <i>y</i><sub><i>i</i></sub>)} be a binary tabular dataset, <i>T</i> a GBDT teacher, <i>S</i><sub>0</sub> a compact MLP student (32→16 ReLU hidden units), and <i>h</i> the target CPU runtime. Each candidate <i>c</i> = (<i>π</i>, <i>ρ</i>, <i>q</i>, <i>τ</i>, <i>λ</i>) specifies permutation <i>π</i> ∈ <i>S</i><sub>3</sub> of {KD, PRUNE, QUANTIZE}, physical pruning ratio <i>ρ</i>, quantization mode <i>q</i> ∈ {dynamic, static}, temperature <i>τ</i>, and soft-loss weight <i>λ</i> ∈ [0, 1]. Strictly on validation predictions and runtime measurements on <i>h</i>, RG-PACS solves:</p>
+  <div class="eq"><div class="formula">min<sub><i>c</i>∈<i>C</i></sub> <i>J</i>(<i>c</i>) = <i>αL</i><sub>task</sub>(<i>c</i>) + <i>βL</i><sub>risk</sub>(<i>c</i>) + <i>γ</i>log(1+<i>B</i>(<i>c</i>)) + <i>δ</i>log(1+<i>t</i><sub>95</sub>(<i>c</i>))</div><div class="num">(1)</div></div>
+  <div class="eq"><div class="formula">s.t. <i>L</i><sub>risk</sub>(<i>c</i>)−<i>L</i><sub>risk</sub>(<i>T</i>) ≤ <i>ε</i>, &nbsp; <i>B</i>(<i>c</i>) ≤ <i>B</i><sub>max</sub>, &nbsp; <i>M</i>(<i>c</i>) ≤ <i>M</i><sub>max</sub>, &nbsp; <i>t</i><sub>95</sub>(<i>c</i>) ≤ <i>t</i><sub>max</sub>,</div><div class="num">(2)</div></div>
+  <p class="noindent">where <i>L</i><sub>task</sub> is validation log-loss, <i>B</i>(<i>c</i>) is uncompressed serialized size (KB), <i>M</i>(<i>c</i>) is fresh-process peak RSS (MB), and <i>t</i><sub>95</sub>(<i>c</i>) is single-threaded p95 latency (ms), with weights (<i>α</i>, <i>β</i>, <i>γ</i>, <i>δ</i>) = (1.0, 1.0, 0.25, 0.25). Enterprise error cost is:</p>
+  <div class="eq"><div class="formula"><i>L</i><sub>risk</sub>(<i>c</i>) = <i>C</i><sub>FN</sub>(FN/<i>N</i>) + <i>C</i><sub>FP</sub>(FP/<i>N</i>),</div><div class="num">(3)</div></div>
+  <p class="noindent">evaluated at the validation-optimal threshold minimizing <i>L</i><sub>risk</sub>. If no candidate satisfies (2), RG-PACS emits explicit <i>INFEASIBLE</i> status rather than relaxing bounds. Ties break by lower <i>t</i><sub>95</sub>, then smaller <i>B</i>.</p>
+
+  <h3>B. Distillation, Physical Pruning, and STE-Lifted INT8</h3>
+  <p class="noindent">LightGBM probabilities <i>p</i> ∈ (0, 1) are lifted to two-class logits <b>z</b><sub><i>t</i></sub> = [0, ln(<i>p</i>/(1−<i>p</i>))] (preserving <i>p</i> under softmax at <i>T</i>=1). Student logits <b>z</b><sub><i>s</i></sub> = [0, <i>z</i><sub><i>s</i></sub>] minimize standard KL distillation [4] (focal <i>γ</i>=0):</p>
+  <div class="eq"><div class="formula"><i>L</i><sub>KD</sub> = (1−<i>λ</i>)<i>L</i><sub>BCE</sub>(<i>y</i>, <i>p</i><sub><i>s</i></sub>) + <i>λτ</i><sup>2</sup>KL(<i>p</i><sub><i>t</i></sub><sup><i>τ</i></sup> ‖ <i>p</i><sub><i>s</i></sub><sup><i>τ</i></sup>).</div><div class="num">(4)</div></div>
+  <p>To deliver true dense-layer shrinkage, PRUNE physically removes lowest-importance hidden neurons, rebuilds smaller contiguous matrices, and fine-tunes. For optimization stability, student BCE positive-class reweighting caps at <code>pos_weight = min(C_FN, 3.0)</code>, whereas full <i>C</i><sub>FN</sub> enters validation thresholding and <i>L</i><sub>risk</sub> gating (3). To make all 3! = 6 permutations valid, encountering QUANTIZE activates <i>per-channel symmetric INT8 weight fake-quantization</i> via a straight-through estimator (STE) [13] for all remaining fine-tuning stages (weights only, not activations); after stage 3, the graph exports to ONNX (opset 14) and converts to dynamic or static INT8 (calibration strictly from training data). Every INT8 model is evaluated through ONNX Runtime itself—never FP32 PyTorch weights—with operator coverage audited.</p>
+
+  <h3>C. Dual-Size Accounting, Proof ZIP, and Full Reproducibility</h3>
+  <p class="noindent">Each exported artifact records (i) uncompressed disk size (<code>raw_size_kb</code>), (ii) single-file ZIP-DEFLATED size (<code>zip_size_kb</code>, OTA transfer cost), and (iii) parameter/nonzero counts. Recognizing that artifact verification differs from independent reproduction, we distribute <b>two distinct SHA-256-verified archives</b>: (1) <code>TinyAI_Deployment_Proof_Bundle.zip</code> (516.0 KB, zero-retraining <code>verify_bundle.py</code> checking 35 checksums, sizes, and live CPU latency), and (2) <code>TinyAI_Full_Reproducibility_Package.zip</code> (260.7 KB, 52 files: complete <code>pipeline/</code> and <code>scripts/</code> code, dataset URLs/prep docs, exact package manifest, <code>raw_runs.jsonl</code>, and standalone <code>verify_stats.py</code> recomputing Tables II–III and RQ4 from raw per-seed logs).</p>
+
+  <h2>IV. Experimental Protocol</h2>
+  <p class="noindent"><b>Real Public Datasets:</b> Table I details four real public OpenML/UCI benchmarks (zero synthetic stand-ins), emphasizing PR-AUC for imbalanced classes [25] and Brier/ECE for calibration [26]. Anti-leakage drops remove 52 duplicate Adult rows, post-call duration column <code>V12</code> from Bank Marketing, and identifier <code>id</code> from Default Credit. All scalers and encoders fit strictly on training partitions.</p>
+
+  <div class="span-all">
+    <div class="tcap">Table I. Real Public Tabular Benchmark Datasets, Anti-Leakage Controls, and SHA-256 Provenance</div>
+    <table>
+      <thead><tr><th>Dataset</th><th>Source</th><th>Rows</th><th>Feats</th><th>Positives</th><th><i>C</i><sub>FN</sub>:<i>C</i><sub>FP</sub></th><th>Split Protocol</th><th>CSV SHA-256</th></tr></thead>
+      <tbody><tr><td>Credit Card Fraud (ULB)</td><td>OpenML 1597 [27]</td><td>100,000</td><td>30</td><td>0.18% (177)</td><td>50:1</td><td>chronological 70 15 15</td><td><code>990eca3c09</code></td></tr>
+<tr><td>Census Income (Adult)</td><td>OpenML 1590 [28]</td><td>20,000</td><td>14</td><td>23.94% (4788)</td><td>1:1</td><td>stratified 70 15 15</td><td><code>f2dd569d37</code></td></tr>
+<tr><td>Default Credit (Taiwan)</td><td>OpenML 42477 [29]</td><td>20,000</td><td>23</td><td>22.12% (4424)</td><td>5:1</td><td>stratified 70 15 15</td><td><code>49032480ef</code></td></tr>
+<tr><td>Bank Marketing (UCI)</td><td>OpenML 1461 [30]</td><td>20,000</td><td>15</td><td>11.70% (2340)</td><td>2:1</td><td>stratified 70 15 15</td><td><code>af501c9fc5</code></td></tr></tbody>
+    </table>
+    <div class="caption"><i>Note:</i> Zero synthetic data. Stratified 70/15/15 (Adult/Default/Bank, 20k caps preserving exact prevalence); chronological evenly-strided 70/15/15 (Fraud, 100k of 283,726 dedup rows, 23 val / 22 test frauds). Bank drops <code>V12</code> (duration); Default drops <code>id</code>.</div>
+  </div>
+
+  <p><b>Methods &amp; Timing Protocol:</b> Twelve entries run per dataset-seed: <code>B0</code> (LightGBM, 150 trees, depth 6); <code>B1</code> (FP32 MLP, no KD); <code>B2</code> (KD only); <code>B3</code> (pruning only, <i>ρ</i>=0.35); <code>B4</code> (dynamic INT8 only); <code>B5</code> (fixed KD→P→Q, <i>ρ</i>=0.35, <i>T</i>=3.0, <i>λ</i>=0.65); <code>B6</code> (all 6 permutations at fixed config); <code>B7</code> (LightGBM truncated to ≤<i>B</i><sub>max</sub>=12 KB); <code>B7_ONNX</code> (sklearn GBDT on ONNX Runtime); <code>B8</code> (logistic regression, ONNX); <code>B9</code> (random feasible grid candidate); and <b>P</b> (RG-PACS over 12 candidates: 6 permutations × {(<i>ρ</i>=0.25, dyn, <i>T</i>=3.5, <i>λ</i>=0.75), (<i>ρ</i>=0.45, stat, <i>T</i>=2.5, <i>λ</i>=0.60)}). All experiments ran on <b>Intel64 Family 6 Model 186 Stepping 2, GenuineIntel</b> (16 logical cores, Windows-11-10.0.26300-SP0, Python 3.12.10, PyTorch 2.15.0+cpu, ORT 1.31.0, sklearn 1.9.1) with <code>batch_size=1</code>, <code>intra_op_num_threads=1</code>, 50 warm-ups, 500 timed inferences, and fresh-subprocess <code>psutil</code> RSS across 6 paired seeds ([42, 101, 202, 303, 404, 505]).</p>
+
+  <h2>V. Empirical Results and Discussion</h2>
+  <p class="noindent">Table II reports held-out test metrics from raw logs (suite <code>suite_20261219_154934</code>, 0 failed runs). Fig. 2 plots PR-AUC versus uncompressed serialized size against the <i>B</i><sub>max</sub>=12 KB gate.</p>
+
+  <div class="span-all">
+    <div class="tcap">Table II. Multi-Seed Held-Out Test Results Across All Four Real Datasets (<i>n</i>=6 Paired Seeds, <i>B</i><sub>max</sub>=12 KB)</div>
+    <table class="compact">
+      <thead><tr><th>Dataset</th><th>Method</th><th>ROC-AUC</th><th>PR-AUC</th><th>F1</th><th>Brier/ECE</th><th>Raw KB</th><th>ZIP KB</th><th>p95 ms</th><th>RSS MB</th><th>Feas.</th></tr></thead>
+      <tbody><tr><td>Fraud</td><td><b>B0</b></td><td>0.9762±0.000</td><td>0.8079±0.000</td><td>0.623</td><td>0.001/0.002</td><td>13.74</td><td>6.48</td><td>0.5226</td><td>141.6</td><td>6/6</td></tr><tr><td>Fraud</td><td><b>B1</b></td><td>0.9743±0.009</td><td>0.8773±0.026</td><td>0.734</td><td>0.000/0.000</td><td>7.12</td><td>6.16</td><td>0.0155</td><td>55.0</td><td>6/6</td></tr><tr><td>Fraud</td><td><b>B2</b></td><td>0.9822±0.004</td><td>0.8391±0.056</td><td>0.836</td><td>0.000/0.002</td><td>7.12</td><td>6.20</td><td>0.0151</td><td>55.1</td><td>6/6</td></tr><tr><td>Fraud</td><td><b>B3</b></td><td>0.9787±0.008</td><td>0.8802±0.021</td><td>0.775</td><td>0.000/0.000</td><td>4.56</td><td>3.79</td><td>0.0149</td><td>55.0</td><td>6/6</td></tr><tr><td>Fraud</td><td><b>B4</b></td><td>0.9699±0.017</td><td>0.8842±0.019</td><td>0.783</td><td>0.000/0.000</td><td>6.70</td><td>2.95</td><td>0.0205</td><td>55.3</td><td>6/6</td></tr><tr><td>Fraud</td><td><b>B5</b></td><td>0.9824±0.006</td><td>0.8812±0.030</td><td>0.817</td><td>0.000/0.002</td><td>5.92</td><td>2.17</td><td>0.0233</td><td>55.3</td><td>6/6</td></tr><tr><td>Fraud</td><td><b>B6</b></td><td>0.9850±0.004</td><td>0.8756±0.032</td><td>0.845</td><td>0.000/0.002</td><td>5.92</td><td>2.19</td><td>0.0244</td><td>55.3</td><td>6/6</td></tr><tr><td>Fraud</td><td><b>B7</b></td><td>0.9757±0.000</td><td>0.8098±0.000</td><td>0.623</td><td>0.001/0.002</td><td>10.35</td><td>5.00</td><td>0.0335</td><td>141.7</td><td>6/6</td></tr><tr><td>Fraud</td><td><b>B7_ONNX</b></td><td>0.8181±0.000</td><td>0.6905±0.000</td><td>0.727</td><td>0.001/0.001</td><td>1.83</td><td>0.90</td><td>0.0149</td><td>54.9</td><td>6/6</td></tr><tr><td>Fraud</td><td><b>B8</b></td><td>0.9723±0.000</td><td>0.7065±0.000</td><td>0.377</td><td>0.014/0.029</td><td>0.79</td><td>0.70</td><td>0.0149</td><td>54.9</td><td>6/6</td></tr><tr><td>Fraud</td><td><b>B9</b></td><td>0.9705±0.022</td><td>0.8339±0.064</td><td>0.824</td><td>0.000/0.002</td><td>6.48</td><td>2.33</td><td>0.0226</td><td>55.4</td><td>6/6</td></tr><tr class="hl"><td>Fraud</td><td><b>P</b></td><td>0.9829±0.009</td><td>0.8934±0.003</td><td>0.763</td><td>0.000/0.002</td><td>6.13</td><td>2.42</td><td>0.0221</td><td>55.3</td><td>6/6</td></tr><tr><td>Adult</td><td><b>B0</b></td><td>0.9257±0.007</td><td>0.8256±0.014</td><td>0.701</td><td>0.089/0.017</td><td>496.89</td><td>191.09</td><td>0.5056</td><td>143.3</td><td>6/6</td></tr><tr><td>Adult</td><td><b>B1</b></td><td>0.8980±0.012</td><td>0.7570±0.024</td><td>0.638</td><td>0.105/0.016</td><td>5.12</td><td>4.33</td><td>0.0163</td><td>55.0</td><td>6/6</td></tr><tr><td>Adult</td><td><b>B2</b></td><td>0.9000±0.011</td><td>0.7596±0.020</td><td>0.647</td><td>0.104/0.017</td><td>5.12</td><td>4.33</td><td>0.0146</td><td>55.0</td><td>6/6</td></tr><tr><td>Adult</td><td><b>B3</b></td><td>0.8987±0.012</td><td>0.7583±0.023</td><td>0.642</td><td>0.105/0.021</td><td>3.25</td><td>2.58</td><td>0.0139</td><td>55.1</td><td>6/6</td></tr><tr><td>Adult</td><td><b>B4</b></td><td>0.8988±0.012</td><td>0.7591±0.023</td><td>0.639</td><td>0.105/0.019</td><td>6.20</td><td>2.44</td><td>0.0179</td><td>55.3</td><td>6/6</td></tr><tr><td>Adult</td><td><b>B5</b></td><td>0.9005±0.011</td><td>0.7602±0.020</td><td>0.637</td><td>0.104/0.018</td><td>5.60</td><td>1.84</td><td>0.0176</td><td>55.3</td><td>6/6</td></tr><tr><td>Adult</td><td><b>B6</b></td><td>0.9009±0.011</td><td>0.7612±0.020</td><td>0.647</td><td>0.104/0.019</td><td>5.60</td><td>1.85</td><td>0.0182</td><td>55.4</td><td>6/6</td></tr><tr><td>Adult</td><td><b>B7</b></td><td>0.8955±0.010</td><td>0.7235±0.020</td><td>0.636</td><td>0.167/0.080</td><td>9.89</td><td>4.63</td><td>0.0271</td><td>141.7</td><td>6/6</td></tr><tr><td>Adult</td><td><b>B7_ONNX</b></td><td>0.8572±0.021</td><td>0.6447±0.034</td><td>0.623</td><td>0.159/0.135</td><td>1.83</td><td>0.87</td><td>0.0148</td><td>54.9</td><td>6/6</td></tr><tr><td>Adult</td><td><b>B8</b></td><td>0.8785±0.014</td><td>0.7170±0.025</td><td>0.585</td><td>0.114/0.023</td><td>0.63</td><td>0.58</td><td>0.0154</td><td>54.9</td><td>6/6</td></tr><tr><td>Adult</td><td><b>B9</b></td><td>0.8999±0.011</td><td>0.7560±0.021</td><td>0.634</td><td>0.105/0.020</td><td>6.17</td><td>2.00</td><td>0.0208</td><td>55.3</td><td>6/6</td></tr><tr class="hl"><td>Adult</td><td><b>P</b></td><td>0.9004±0.011</td><td>0.7596±0.021</td><td>0.649</td><td>0.104/0.019</td><td>5.76</td><td>2.04</td><td>0.0226</td><td>55.4</td><td>6/6</td></tr><tr><td>Default</td><td><b>B0</b></td><td>0.7825±0.012</td><td>0.5653±0.015</td><td>0.510</td><td>0.134/0.015</td><td>258.90</td><td>105.76</td><td>0.3989</td><td>142.3</td><td>6/6</td></tr><tr><td>Default</td><td><b>B1</b></td><td>0.7689±0.011</td><td>0.5346±0.019</td><td>0.498</td><td>0.174/0.184</td><td>6.25</td><td>5.38</td><td>0.0144</td><td>55.1</td><td>6/6</td></tr><tr><td>Default</td><td><b>B2</b></td><td>0.7715±0.010</td><td>0.5359±0.019</td><td>0.502</td><td>0.141/0.065</td><td>6.25</td><td>5.37</td><td>0.0150</td><td>55.1</td><td>6/6</td></tr><tr><td>Default</td><td><b>B3</b></td><td>0.7686±0.010</td><td>0.5312±0.017</td><td>0.496</td><td>0.174/0.184</td><td>3.99</td><td>3.27</td><td>0.0120</td><td>55.0</td><td>6/6</td></tr><tr><td>Default</td><td><b>B4</b></td><td>0.7668±0.010</td><td>0.5311±0.018</td><td>0.500</td><td>0.174/0.184</td><td>6.48</td><td>2.73</td><td>0.0161</td><td>55.4</td><td>6/6</td></tr><tr><td>Default</td><td><b>B5</b></td><td>0.7706±0.010</td><td>0.5339±0.020</td><td>0.490</td><td>0.141/0.064</td><td>5.78</td><td>2.04</td><td>0.0166</td><td>55.4</td><td>6/6</td></tr><tr><td>Default</td><td><b>B6</b></td><td>0.7711±0.010</td><td>0.5353±0.021</td><td>0.504</td><td>0.141/0.063</td><td>5.78</td><td>2.05</td><td>0.0184</td><td>55.3</td><td>6/6</td></tr><tr><td>Default</td><td><b>B7</b></td><td>0.7640±0.013</td><td>0.5273±0.016</td><td>0.504</td><td>0.165/0.000</td><td>10.70</td><td>5.18</td><td>0.0241</td><td>141.9</td><td>6/6</td></tr><tr><td>Default</td><td><b>B7_ONNX</b></td><td>0.7410±0.018</td><td>0.4953±0.025</td><td>0.491</td><td>0.160/0.079</td><td>1.83</td><td>0.89</td><td>0.0112</td><td>54.9</td><td>6/6</td></tr><tr><td>Default</td><td><b>B8</b></td><td>0.7176±0.010</td><td>0.4991±0.020</td><td>0.480</td><td>0.208/0.237</td><td>0.72</td><td>0.64</td><td>0.0116</td><td>54.9</td><td>6/6</td></tr><tr><td>Default</td><td><b>B9</b></td><td>0.7716±0.011</td><td>0.5361±0.017</td><td>0.490</td><td>0.142/0.068</td><td>6.34</td><td>2.20</td><td>0.0154</td><td>55.3</td><td>6/6</td></tr><tr class="hl"><td>Default</td><td><b>P</b></td><td>0.7723±0.011</td><td>0.5389±0.019</td><td>0.494</td><td>0.138/0.045</td><td>5.97</td><td>2.27</td><td>0.0175</td><td>55.3</td><td>6/6</td></tr><tr><td>Bank</td><td><b>B0</b></td><td>0.7955±0.010</td><td>0.4259±0.026</td><td>0.471</td><td>0.084/0.017</td><td>358.43</td><td>139.59</td><td>0.3865</td><td>142.6</td><td>6/6</td></tr><tr><td>Bank</td><td><b>B1</b></td><td>0.7433±0.015</td><td>0.3448±0.025</td><td>0.342</td><td>0.098/0.076</td><td>5.25</td><td>4.44</td><td>0.0113</td><td>55.0</td><td>6/6</td></tr><tr><td>Bank</td><td><b>B2</b></td><td>0.7515±0.015</td><td>0.3508±0.030</td><td>0.362</td><td>0.091/0.016</td><td>5.25</td><td>4.44</td><td>0.0140</td><td>55.1</td><td>6/6</td></tr><tr><td>Bank</td><td><b>B3</b></td><td>0.7446±0.015</td><td>0.3465±0.029</td><td>0.341</td><td>0.098/0.075</td><td>3.33</td><td>2.65</td><td>0.0112</td><td>55.1</td><td>6/6</td></tr><tr><td>Bank</td><td><b>B4</b></td><td>0.7461±0.017</td><td>0.3469±0.031</td><td>0.324</td><td>0.098/0.073</td><td>6.23</td><td>2.48</td><td>0.0158</td><td>55.3</td><td>6/6</td></tr><tr><td>Bank</td><td><b>B5</b></td><td>0.7543±0.017</td><td>0.3526±0.033</td><td>0.344</td><td>0.090/0.014</td><td>5.62</td><td>1.87</td><td>0.0158</td><td>55.3</td><td>6/6</td></tr><tr><td>Bank</td><td><b>B6</b></td><td>0.7571±0.016</td><td>0.3616±0.038</td><td>0.381</td><td>0.090/0.016</td><td>5.62</td><td>1.88</td><td>0.0161</td><td>55.3</td><td>6/6</td></tr><tr><td>Bank</td><td><b>B7</b></td><td>0.7368±0.013</td><td>0.3436±0.022</td><td>0.389</td><td>0.100/0.001</td><td>9.85</td><td>4.65</td><td>0.0216</td><td>141.7</td><td>6/6</td></tr><tr><td>Bank</td><td><b>B7_ONNX</b></td><td>0.6844±0.030</td><td>0.2899±0.029</td><td>0.384</td><td>0.098/0.023</td><td>1.83</td><td>0.88</td><td>0.0109</td><td>54.9</td><td>6/6</td></tr><tr><td>Bank</td><td><b>B8</b></td><td>0.7224±0.015</td><td>0.3151±0.032</td><td>0.289</td><td>0.093/0.014</td><td>0.64</td><td>0.59</td><td>0.0107</td><td>54.8</td><td>6/6</td></tr><tr><td>Bank</td><td><b>B9</b></td><td>0.7553±0.016</td><td>0.3585±0.026</td><td>0.349</td><td>0.090/0.013</td><td>6.19</td><td>2.04</td><td>0.0149</td><td>55.3</td><td>6/6</td></tr><tr class="hl"><td>Bank</td><td><b>P</b></td><td>0.7555±0.014</td><td>0.3613±0.035</td><td>0.371</td><td>0.089/0.012</td><td>5.78</td><td>2.08</td><td>0.0174</td><td>55.4</td><td>6/6</td></tr></tbody>
+    </table>
+    <div class="caption"><i>Runtime disclosure:</i> <code>B0</code>/<code>B7</code> execute on native 1-thread LightGBM; all other entries execute on 1-thread ONNX Runtime <code>CPUExecutionProvider</code>. Thresholds minimize validation <i>L</i><sub>risk</sub>.</div>
+  </div>
+
+  <div class="span-all fig-box">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 326" font-family="Times New Roman, Liberation Serif, serif">
+<rect x="0" y="0" width="720" height="326" fill="#ffffff"/>
+<text x="200.0" y="15" text-anchor="middle" font-size="9" font-weight="bold" fill="#0f172a">Credit Card Fraud (ULB)</text>
+<rect x="44" y="20" width="312" height="118" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+<line x1="301.6" y1="20" x2="301.6" y2="138" stroke="#dc2626" stroke-width="0.8" stroke-dasharray="3,2"/>
+<text x="303.6" y="29" font-size="6.3" fill="#b91c1c">Bmax=12KB</text>
+<line x1="100.9" y1="20" x2="100.9" y2="138" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="100.9" y="146.5" text-anchor="middle" font-size="6.5" fill="#475569">1</text>
+<line x1="156.9" y1="20" x2="156.9" y2="138" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="156.9" y="146.5" text-anchor="middle" font-size="6.5" fill="#475569">2</text>
+<line x1="230.9" y1="20" x2="230.9" y2="138" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="230.9" y="146.5" text-anchor="middle" font-size="6.5" fill="#475569">5</text>
+<line x1="286.9" y1="20" x2="286.9" y2="138" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="286.9" y="146.5" text-anchor="middle" font-size="6.5" fill="#475569">10</text>
+<line x1="44" y1="129.0" x2="356" y2="129.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="41" y="131.2" text-anchor="end" font-size="6.5" fill="#475569">0.64</text>
+<line x1="44" y1="95.7" x2="356" y2="95.7" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="41" y="97.9" text-anchor="end" font-size="6.5" fill="#475569">0.74</text>
+<line x1="44" y1="62.3" x2="356" y2="62.3" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="41" y="64.5" text-anchor="end" font-size="6.5" fill="#475569">0.84</text>
+<line x1="44" y1="29.0" x2="356" y2="29.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="41" y="31.2" text-anchor="end" font-size="6.5" fill="#475569">0.94</text>
+<circle cx="312.5" cy="73.7" r="3.7" fill="#1f2937" stroke="#ffffff" stroke-width="0.6"/>
+<text x="317.5" y="76.2" text-anchor="start" font-size="6.6" font-weight="normal" fill="#1f2937">B0</text>
+<circle cx="259.4" cy="50.8" r="2.8" fill="#64748b" stroke="#ffffff" stroke-width="0.6"/>
+<text x="264.4" y="59.8" text-anchor="start" font-size="6.6" font-weight="normal" fill="#64748b">B1</text>
+<circle cx="259.4" cy="63.4" r="2.8" fill="#0ea5e9" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="223.5" cy="49.9" r="2.8" fill="#06b6d4" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="254.5" cy="48.5" r="2.8" fill="#f59e0b" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="244.5" cy="49.5" r="3.7" fill="#8b5cf6" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="289.7" cy="73.1" r="3.7" fill="#dc2626" stroke="#ffffff" stroke-width="0.6"/>
+<text x="294.7" y="75.6" text-anchor="start" font-size="6.6" font-weight="normal" fill="#dc2626">B7</text>
+<circle cx="149.7" cy="112.5" r="2.8" fill="#ef4444" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="81.9" cy="107.2" r="3.7" fill="#10b981" stroke="#ffffff" stroke-width="0.6"/>
+<text x="86.9" y="109.7" text-anchor="start" font-size="6.6" font-weight="normal" fill="#10b981">B8</text>
+<circle cx="251.8" cy="65.2" r="2.8" fill="#9ca3af" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="247.4" cy="45.5" r="4.6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1.2"/>
+<text x="252.4" y="40.5" text-anchor="start" font-size="6.6" font-weight="bold" fill="#1d4ed8">P (ours)</text>
+<text x="200.0" y="155" text-anchor="middle" font-size="7" fill="#334155">Uncompressed Serialized Size (KB, log scale)</text>
+<text x="15" y="79.0" text-anchor="middle" font-size="7" fill="#334155" transform="rotate(-90 15 79.0)">Test PR-AUC</text>
+<text x="548.0" y="15" text-anchor="middle" font-size="9" font-weight="bold" fill="#0f172a">Census Income (Adult)</text>
+<rect x="392" y="20" width="312" height="118" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+<line x1="531.4" y1="20" x2="531.4" y2="138" stroke="#dc2626" stroke-width="0.8" stroke-dasharray="3,2"/>
+<text x="533.4" y="29" font-size="6.3" fill="#b91c1c">Bmax=12KB</text>
+<line x1="406.5" y1="20" x2="406.5" y2="138" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="406.5" y="146.5" text-anchor="middle" font-size="6.5" fill="#475569">0.5</text>
+<line x1="433.7" y1="20" x2="433.7" y2="138" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="433.7" y="146.5" text-anchor="middle" font-size="6.5" fill="#475569">1</text>
+<line x1="461.0" y1="20" x2="461.0" y2="138" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="461.0" y="146.5" text-anchor="middle" font-size="6.5" fill="#475569">2</text>
+<line x1="497.0" y1="20" x2="497.0" y2="138" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="497.0" y="146.5" text-anchor="middle" font-size="6.5" fill="#475569">5</text>
+<line x1="524.2" y1="20" x2="524.2" y2="138" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="524.2" y="146.5" text-anchor="middle" font-size="6.5" fill="#475569">10</text>
+<line x1="587.5" y1="20" x2="587.5" y2="138" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="587.5" y="146.5" text-anchor="middle" font-size="6.5" fill="#475569">50</text>
+<line x1="614.7" y1="20" x2="614.7" y2="138" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="614.7" y="146.5" text-anchor="middle" font-size="6.5" fill="#475569">100</text>
+<line x1="657.9" y1="20" x2="657.9" y2="138" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="657.9" y="146.5" text-anchor="middle" font-size="6.5" fill="#475569">300</text>
+<line x1="392" y1="129.0" x2="704" y2="129.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="389" y="131.2" text-anchor="end" font-size="6.5" fill="#475569">0.59</text>
+<line x1="392" y1="95.7" x2="704" y2="95.7" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="389" y="97.9" text-anchor="end" font-size="6.5" fill="#475569">0.69</text>
+<line x1="392" y1="62.3" x2="704" y2="62.3" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="389" y="64.5" text-anchor="end" font-size="6.5" fill="#475569">0.78</text>
+<line x1="392" y1="29.0" x2="704" y2="29.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="389" y="31.2" text-anchor="end" font-size="6.5" fill="#475569">0.88</text>
+<circle cx="677.7" cy="46.8" r="3.7" fill="#1f2937" stroke="#ffffff" stroke-width="0.6"/>
+<text x="672.7" y="49.3" text-anchor="end" font-size="6.6" font-weight="normal" fill="#1f2937">B0</text>
+<circle cx="497.9" cy="71.2" r="2.8" fill="#64748b" stroke="#ffffff" stroke-width="0.6"/>
+<text x="502.9" y="80.2" text-anchor="start" font-size="6.6" font-weight="normal" fill="#64748b">B1</text>
+<circle cx="497.9" cy="70.3" r="2.8" fill="#0ea5e9" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="480.1" cy="70.8" r="2.8" fill="#06b6d4" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="505.4" cy="70.5" r="2.8" fill="#f59e0b" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="501.4" cy="70.1" r="3.7" fill="#8b5cf6" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="523.8" cy="83.1" r="3.7" fill="#dc2626" stroke="#ffffff" stroke-width="0.6"/>
+<text x="528.8" y="85.6" text-anchor="start" font-size="6.6" font-weight="normal" fill="#dc2626">B7</text>
+<circle cx="457.5" cy="111.2" r="2.8" fill="#ef4444" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="415.6" cy="85.5" r="3.7" fill="#10b981" stroke="#ffffff" stroke-width="0.6"/>
+<text x="420.6" y="88.0" text-anchor="start" font-size="6.6" font-weight="normal" fill="#10b981">B8</text>
+<circle cx="505.2" cy="71.6" r="2.8" fill="#9ca3af" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="502.5" cy="70.3" r="4.6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1.2"/>
+<text x="507.5" y="65.3" text-anchor="start" font-size="6.6" font-weight="bold" fill="#1d4ed8">P (ours)</text>
+<text x="548.0" y="155" text-anchor="middle" font-size="7" fill="#334155">Uncompressed Serialized Size (KB, log scale)</text>
+<text x="363" y="79.0" text-anchor="middle" font-size="7" fill="#334155" transform="rotate(-90 363 79.0)">Test PR-AUC</text>
+<text x="200.0" y="173" text-anchor="middle" font-size="9" font-weight="bold" fill="#0f172a">Default Credit (Taiwan)</text>
+<rect x="44" y="178" width="312" height="118" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+<line x1="192.8" y1="178" x2="192.8" y2="296" stroke="#dc2626" stroke-width="0.8" stroke-dasharray="3,2"/>
+<text x="194.8" y="187" font-size="6.3" fill="#b91c1c">Bmax=12KB</text>
+<line x1="83.6" y1="178" x2="83.6" y2="296" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="83.6" y="304.5" text-anchor="middle" font-size="6.5" fill="#475569">1</text>
+<line x1="114.1" y1="178" x2="114.1" y2="296" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="114.1" y="304.5" text-anchor="middle" font-size="6.5" fill="#475569">2</text>
+<line x1="154.3" y1="178" x2="154.3" y2="296" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="154.3" y="304.5" text-anchor="middle" font-size="6.5" fill="#475569">5</text>
+<line x1="184.8" y1="178" x2="184.8" y2="296" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="184.8" y="304.5" text-anchor="middle" font-size="6.5" fill="#475569">10</text>
+<line x1="255.5" y1="178" x2="255.5" y2="296" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="255.5" y="304.5" text-anchor="middle" font-size="6.5" fill="#475569">50</text>
+<line x1="286.0" y1="178" x2="286.0" y2="296" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="286.0" y="304.5" text-anchor="middle" font-size="6.5" fill="#475569">100</text>
+<line x1="334.3" y1="178" x2="334.3" y2="296" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="334.3" y="304.5" text-anchor="middle" font-size="6.5" fill="#475569">300</text>
+<line x1="44" y1="287.0" x2="356" y2="287.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="41" y="289.2" text-anchor="end" font-size="6.5" fill="#475569">0.45</text>
+<line x1="44" y1="253.7" x2="356" y2="253.7" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="41" y="255.9" text-anchor="end" font-size="6.5" fill="#475569">0.50</text>
+<line x1="44" y1="220.3" x2="356" y2="220.3" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="41" y="222.5" text-anchor="end" font-size="6.5" fill="#475569">0.56</text>
+<line x1="44" y1="187.0" x2="356" y2="187.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="41" y="189.2" text-anchor="end" font-size="6.5" fill="#475569">0.62</text>
+<circle cx="327.8" cy="216.4" r="3.7" fill="#1f2937" stroke="#ffffff" stroke-width="0.6"/>
+<text x="322.8" y="218.9" text-anchor="end" font-size="6.6" font-weight="normal" fill="#1f2937">B0</text>
+<circle cx="164.1" cy="234.5" r="2.8" fill="#64748b" stroke="#ffffff" stroke-width="0.6"/>
+<text x="169.1" y="243.5" text-anchor="start" font-size="6.6" font-weight="normal" fill="#64748b">B1</text>
+<circle cx="164.1" cy="233.7" r="2.8" fill="#0ea5e9" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="144.4" cy="236.5" r="2.8" fill="#06b6d4" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="165.7" cy="236.5" r="2.8" fill="#f59e0b" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="160.7" cy="234.9" r="3.7" fill="#8b5cf6" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="187.8" cy="238.8" r="3.7" fill="#dc2626" stroke="#ffffff" stroke-width="0.6"/>
+<text x="192.8" y="241.3" text-anchor="start" font-size="6.6" font-weight="normal" fill="#dc2626">B7</text>
+<circle cx="110.2" cy="257.6" r="2.8" fill="#ef4444" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="69.2" cy="255.4" r="3.7" fill="#10b981" stroke="#ffffff" stroke-width="0.6"/>
+<text x="74.2" y="257.9" text-anchor="start" font-size="6.6" font-weight="normal" fill="#10b981">B8</text>
+<circle cx="164.8" cy="233.6" r="2.8" fill="#9ca3af" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="162.1" cy="231.9" r="4.6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1.2"/>
+<text x="167.1" y="226.9" text-anchor="start" font-size="6.6" font-weight="bold" fill="#1d4ed8">P (ours)</text>
+<text x="200.0" y="313" text-anchor="middle" font-size="7" fill="#334155">Uncompressed Serialized Size (KB, log scale)</text>
+<text x="15" y="237.0" text-anchor="middle" font-size="7" fill="#334155" transform="rotate(-90 15 237.0)">Test PR-AUC</text>
+<text x="548.0" y="173" text-anchor="middle" font-size="9" font-weight="bold" fill="#0f172a">Bank Marketing (UCI)</text>
+<rect x="392" y="178" width="312" height="118" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+<line x1="537.0" y1="178" x2="537.0" y2="296" stroke="#dc2626" stroke-width="0.8" stroke-dasharray="3,2"/>
+<text x="539.0" y="187" font-size="6.3" fill="#b91c1c">Bmax=12KB</text>
+<line x1="406.1" y1="178" x2="406.1" y2="296" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="406.1" y="304.5" text-anchor="middle" font-size="6.5" fill="#475569">0.5</text>
+<line x1="434.6" y1="178" x2="434.6" y2="296" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="434.6" y="304.5" text-anchor="middle" font-size="6.5" fill="#475569">1</text>
+<line x1="463.2" y1="178" x2="463.2" y2="296" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="463.2" y="304.5" text-anchor="middle" font-size="6.5" fill="#475569">2</text>
+<line x1="500.9" y1="178" x2="500.9" y2="296" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="500.9" y="304.5" text-anchor="middle" font-size="6.5" fill="#475569">5</text>
+<line x1="529.5" y1="178" x2="529.5" y2="296" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="529.5" y="304.5" text-anchor="middle" font-size="6.5" fill="#475569">10</text>
+<line x1="595.8" y1="178" x2="595.8" y2="296" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="595.8" y="304.5" text-anchor="middle" font-size="6.5" fill="#475569">50</text>
+<line x1="624.3" y1="178" x2="624.3" y2="296" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="624.3" y="304.5" text-anchor="middle" font-size="6.5" fill="#475569">100</text>
+<line x1="669.6" y1="178" x2="669.6" y2="296" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="669.6" y="304.5" text-anchor="middle" font-size="6.5" fill="#475569">300</text>
+<line x1="392" y1="287.0" x2="704" y2="287.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="389" y="289.2" text-anchor="end" font-size="6.5" fill="#475569">0.24</text>
+<line x1="392" y1="253.7" x2="704" y2="253.7" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="389" y="255.9" text-anchor="end" font-size="6.5" fill="#475569">0.32</text>
+<line x1="392" y1="220.3" x2="704" y2="220.3" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="389" y="222.5" text-anchor="end" font-size="6.5" fill="#475569">0.40</text>
+<line x1="392" y1="187.0" x2="704" y2="187.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="389" y="189.2" text-anchor="end" font-size="6.5" fill="#475569">0.48</text>
+<circle cx="676.9" cy="208.2" r="3.7" fill="#1f2937" stroke="#ffffff" stroke-width="0.6"/>
+<text x="671.9" y="210.7" text-anchor="end" font-size="6.6" font-weight="normal" fill="#1f2937">B0</text>
+<circle cx="502.9" cy="242.6" r="2.8" fill="#64748b" stroke="#ffffff" stroke-width="0.6"/>
+<text x="507.9" y="251.6" text-anchor="start" font-size="6.6" font-weight="normal" fill="#64748b">B1</text>
+<circle cx="502.9" cy="240.0" r="2.8" fill="#0ea5e9" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="484.2" cy="241.8" r="2.8" fill="#06b6d4" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="510.0" cy="241.7" r="2.8" fill="#f59e0b" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="505.7" cy="239.2" r="3.7" fill="#8b5cf6" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="528.9" cy="243.1" r="3.7" fill="#dc2626" stroke="#ffffff" stroke-width="0.6"/>
+<text x="533.9" y="245.6" text-anchor="start" font-size="6.6" font-weight="normal" fill="#dc2626">B7</text>
+<circle cx="459.5" cy="265.8" r="2.8" fill="#ef4444" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="416.2" cy="255.1" r="3.7" fill="#10b981" stroke="#ffffff" stroke-width="0.6"/>
+<text x="421.2" y="257.6" text-anchor="start" font-size="6.6" font-weight="normal" fill="#10b981">B8</text>
+<circle cx="509.7" cy="236.7" r="2.8" fill="#9ca3af" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="506.9" cy="235.6" r="4.6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1.2"/>
+<text x="511.9" y="230.6" text-anchor="start" font-size="6.6" font-weight="bold" fill="#1d4ed8">P (ours)</text>
+<text x="548.0" y="313" text-anchor="middle" font-size="7" fill="#334155">Uncompressed Serialized Size (KB, log scale)</text>
+<text x="363" y="237.0" text-anchor="middle" font-size="7" fill="#334155" transform="rotate(-90 363 237.0)">Test PR-AUC</text>
+<circle cx="62" cy="317" r="3.2" fill="#1d4ed8"/>
+<text x="67.5" y="319.5" font-size="7" fill="#1e293b">TinyAI (P)</text>
+<circle cx="144" cy="317" r="3.2" fill="#1f2937"/>
+<text x="149.5" y="319.5" font-size="7" fill="#1e293b">B0 Teacher</text>
+<circle cx="226" cy="317" r="3.2" fill="#dc2626"/>
+<text x="231.5" y="319.5" font-size="7" fill="#1e293b">B7 GBDT</text>
+<circle cx="308" cy="317" r="3.2" fill="#ef4444"/>
+<text x="313.5" y="319.5" font-size="7" fill="#1e293b">B7-ONNX</text>
+<circle cx="390" cy="317" r="3.2" fill="#10b981"/>
+<text x="395.5" y="319.5" font-size="7" fill="#1e293b">B8 LogReg</text>
+<circle cx="472" cy="317" r="3.2" fill="#8b5cf6"/>
+<text x="477.5" y="319.5" font-size="7" fill="#1e293b">B5 Fixed</text>
+<circle cx="554" cy="317" r="3.2" fill="#64748b"/>
+<text x="559.5" y="319.5" font-size="7" fill="#1e293b">B1 FP32</text>
+<circle cx="636" cy="317" r="3.2" fill="#f59e0b"/>
+<text x="641.5" y="319.5" font-size="7" fill="#1e293b">B4 INT8</text>
+</svg>
+    <div class="caption"><b>Fig. 2.</b> Held-out Test PR-AUC versus uncompressed serialized artifact size (KB, log scale; mean over 6 seeds). Dashed red line marks <i>B</i><sub>max</sub>=12 KB. RG-PACS (<b>P</b>) stays firmly inside the compact feasible region while closely tracking or surpassing teacher PR-AUC.</div>
+  </div>
+
+  <h3>A. Quality, Footprint, and Runtime-Library Confound (RQ1)</h3>
+  <ul><li><b>Fraud:</b> PR-AUC 0.8934 (110.6% of B0 0.8079); raw 13.7→6.13 KB (2.2×), ZIP 6.5→2.42 KB (2.7×), p95 0.5226→0.0221 ms (23.6×), RSS 141.6→55.3 MB (2.6×); beats B7 (0.8098) &amp; B8 (0.7065).</li><li><b>Adult:</b> PR-AUC 0.7596 (92.0% of B0 0.8256); raw 496.9→5.76 KB (86.3×), ZIP 191.1→2.04 KB (93.4×), p95 0.5056→0.0226 ms (22.4×), RSS 143.3→55.4 MB (2.6×); beats B7 (0.7235) &amp; B8 (0.7170).</li><li><b>Default:</b> PR-AUC 0.5389 (95.3% of B0 0.5653); raw 258.9→5.97 KB (43.4×), ZIP 105.8→2.27 KB (46.7×), p95 0.3989→0.0175 ms (22.8×), RSS 142.3→55.3 MB (2.6×); beats B7 (0.5273) &amp; B8 (0.4991).</li><li><b>Bank:</b> PR-AUC 0.3613 (84.8% of B0 0.4259); raw 358.4→5.78 KB (62.0×), ZIP 139.6→2.08 KB (67.3×), p95 0.3865→0.0174 ms (22.2×), RSS 142.6→55.4 MB (2.6×); beats B7 (0.3436) &amp; B8 (0.3151).</li></ul>
+  <p class="noindent">Fig. 3 exposes the <i>runtime-library confound</i>: native LightGBM consumes ~142 MB fresh-process RSS whether the text file is 10 KB (<code>B7</code>) or 497 KB (<code>B0</code>), whereas ONNX Runtime executes students and <code>B8</code> near ~55 MB (<b>2.57× lower peak RAM</b>). Exporting trees to ONNX (<code>B7_ONNX</code>) removes that gap, proving the overhead arises from runtime dependencies rather than model bytes alone.</p>
+
+  <div class="span-all fig-box">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 178" font-family="Times New Roman, Liberation Serif, serif">
+<rect x="0" y="0" width="720" height="178" fill="#ffffff"/>
+<text x="200.5" y="14" text-anchor="middle" font-size="8.8" font-weight="bold" fill="#0f172a">(a) Single-Threaded p95 Latency (ms, log scale)</text>
+<rect x="48" y="20" width="305" height="120" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+<line x1="48" y1="130.1" x2="353" y2="130.1" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="45" y="132.3" text-anchor="end" font-size="6.5" fill="#475569">0.01</text>
+<line x1="48" y1="113.4" x2="353" y2="113.4" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="45" y="115.6" text-anchor="end" font-size="6.5" fill="#475569">0.02</text>
+<line x1="48" y1="91.4" x2="353" y2="91.4" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="45" y="93.6" text-anchor="end" font-size="6.5" fill="#475569">0.05</text>
+<line x1="48" y1="74.8" x2="353" y2="74.8" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="45" y="77.0" text-anchor="end" font-size="6.5" fill="#475569">0.1</text>
+<line x1="48" y1="58.1" x2="353" y2="58.1" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="45" y="60.3" text-anchor="end" font-size="6.5" fill="#475569">0.2</text>
+<line x1="48" y1="36.1" x2="353" y2="36.1" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="45" y="38.3" text-anchor="end" font-size="6.5" fill="#475569">0.5</text>
+<text x="86.1" y="150.5" text-anchor="middle" font-size="7.2" fill="#1e293b">Fraud</text>
+<rect x="55.0" y="35.1" width="7.9" height="101.9" fill="#1f2937" rx="0.8"/>
+<rect x="63.9" y="101.0" width="7.9" height="36.0" fill="#dc2626" rx="0.8"/>
+<rect x="72.8" y="120.5" width="7.9" height="16.5" fill="#ef4444" rx="0.8"/>
+<rect x="81.7" y="120.5" width="7.9" height="16.5" fill="#10b981" rx="0.8"/>
+<rect x="90.6" y="119.5" width="7.9" height="17.5" fill="#64748b" rx="0.8"/>
+<rect x="99.5" y="109.8" width="7.9" height="27.2" fill="#8b5cf6" rx="0.8"/>
+<rect x="108.4" y="111.0" width="7.9" height="26.0" fill="#1d4ed8" rx="0.8"/>
+<text x="162.4" y="150.5" text-anchor="middle" font-size="7.2" fill="#1e293b">Adult</text>
+<rect x="131.2" y="35.9" width="7.9" height="101.1" fill="#1f2937" rx="0.8"/>
+<rect x="140.1" y="106.1" width="7.9" height="30.9" fill="#dc2626" rx="0.8"/>
+<rect x="149.0" y="120.6" width="7.9" height="16.4" fill="#ef4444" rx="0.8"/>
+<rect x="157.9" y="119.7" width="7.9" height="17.3" fill="#10b981" rx="0.8"/>
+<rect x="166.8" y="118.3" width="7.9" height="18.7" fill="#64748b" rx="0.8"/>
+<rect x="175.7" y="116.5" width="7.9" height="20.5" fill="#8b5cf6" rx="0.8"/>
+<rect x="184.6" y="110.5" width="7.9" height="26.5" fill="#1d4ed8" rx="0.8"/>
+<text x="238.6" y="150.5" text-anchor="middle" font-size="7.2" fill="#1e293b">Default</text>
+<rect x="207.5" y="41.6" width="7.9" height="95.4" fill="#1f2937" rx="0.8"/>
+<rect x="216.4" y="108.9" width="7.9" height="28.1" fill="#dc2626" rx="0.8"/>
+<rect x="225.3" y="127.3" width="7.9" height="9.7" fill="#ef4444" rx="0.8"/>
+<rect x="234.2" y="126.5" width="7.9" height="10.5" fill="#10b981" rx="0.8"/>
+<rect x="243.1" y="121.3" width="7.9" height="15.7" fill="#64748b" rx="0.8"/>
+<rect x="252.0" y="117.9" width="7.9" height="19.1" fill="#8b5cf6" rx="0.8"/>
+<rect x="260.9" y="116.6" width="7.9" height="20.4" fill="#1d4ed8" rx="0.8"/>
+<text x="314.9" y="150.5" text-anchor="middle" font-size="7.2" fill="#1e293b">Bank</text>
+<rect x="283.8" y="42.3" width="7.9" height="94.7" fill="#1f2937" rx="0.8"/>
+<rect x="292.6" y="111.6" width="7.9" height="25.4" fill="#dc2626" rx="0.8"/>
+<rect x="301.5" y="128.0" width="7.9" height="9.0" fill="#ef4444" rx="0.8"/>
+<rect x="310.4" y="128.4" width="7.9" height="8.6" fill="#10b981" rx="0.8"/>
+<rect x="319.3" y="127.1" width="7.9" height="9.9" fill="#64748b" rx="0.8"/>
+<rect x="328.2" y="119.1" width="7.9" height="17.9" fill="#8b5cf6" rx="0.8"/>
+<rect x="337.1" y="116.8" width="7.9" height="20.2" fill="#1d4ed8" rx="0.8"/>
+<text x="557.5" y="14" text-anchor="middle" font-size="8.8" font-weight="bold" fill="#0f172a">(b) Fresh-Process Peak RSS Memory (MB)</text>
+<rect x="405" y="20" width="305" height="120" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+<line x1="405" y1="137.0" x2="710" y2="137.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="402" y="139.2" text-anchor="end" font-size="6.5" fill="#475569">0</text>
+<line x1="405" y1="100.3" x2="710" y2="100.3" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="402" y="102.5" text-anchor="end" font-size="6.5" fill="#475569">55</text>
+<line x1="405" y1="63.7" x2="710" y2="63.7" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="402" y="65.9" text-anchor="end" font-size="6.5" fill="#475569">110</text>
+<line x1="405" y1="27.0" x2="710" y2="27.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="402" y="29.2" text-anchor="end" font-size="6.5" fill="#475569">165</text>
+<text x="443.1" y="150.5" text-anchor="middle" font-size="7.2" fill="#1e293b">Fraud</text>
+<rect x="412.0" y="42.4" width="7.9" height="94.6" fill="#1f2937" rx="0.8"/>
+<rect x="420.9" y="42.4" width="7.9" height="94.6" fill="#dc2626" rx="0.8"/>
+<rect x="429.8" y="100.4" width="7.9" height="36.6" fill="#ef4444" rx="0.8"/>
+<rect x="438.7" y="100.3" width="7.9" height="36.7" fill="#10b981" rx="0.8"/>
+<rect x="447.6" y="100.3" width="7.9" height="36.7" fill="#64748b" rx="0.8"/>
+<rect x="456.5" y="100.1" width="7.9" height="36.9" fill="#8b5cf6" rx="0.8"/>
+<rect x="465.4" y="100.1" width="7.9" height="36.9" fill="#1d4ed8" rx="0.8"/>
+<text x="519.4" y="150.5" text-anchor="middle" font-size="7.2" fill="#1e293b">Adult</text>
+<rect x="488.2" y="41.3" width="7.9" height="95.7" fill="#1f2937" rx="0.8"/>
+<rect x="497.1" y="42.4" width="7.9" height="94.6" fill="#dc2626" rx="0.8"/>
+<rect x="506.0" y="100.4" width="7.9" height="36.6" fill="#ef4444" rx="0.8"/>
+<rect x="514.9" y="100.3" width="7.9" height="36.7" fill="#10b981" rx="0.8"/>
+<rect x="523.8" y="100.3" width="7.9" height="36.7" fill="#64748b" rx="0.8"/>
+<rect x="532.7" y="100.1" width="7.9" height="36.9" fill="#8b5cf6" rx="0.8"/>
+<rect x="541.6" y="100.0" width="7.9" height="37.0" fill="#1d4ed8" rx="0.8"/>
+<text x="595.6" y="150.5" text-anchor="middle" font-size="7.2" fill="#1e293b">Default</text>
+<rect x="564.5" y="42.0" width="7.9" height="95.0" fill="#1f2937" rx="0.8"/>
+<rect x="573.4" y="42.2" width="7.9" height="94.8" fill="#dc2626" rx="0.8"/>
+<rect x="582.3" y="100.3" width="7.9" height="36.7" fill="#ef4444" rx="0.8"/>
+<rect x="591.2" y="100.4" width="7.9" height="36.6" fill="#10b981" rx="0.8"/>
+<rect x="600.1" y="100.2" width="7.9" height="36.8" fill="#64748b" rx="0.8"/>
+<rect x="609.0" y="100.0" width="7.9" height="37.0" fill="#8b5cf6" rx="0.8"/>
+<rect x="617.9" y="100.1" width="7.9" height="36.9" fill="#1d4ed8" rx="0.8"/>
+<text x="671.9" y="150.5" text-anchor="middle" font-size="7.2" fill="#1e293b">Bank</text>
+<rect x="640.8" y="41.8" width="7.9" height="95.2" fill="#1f2937" rx="0.8"/>
+<rect x="649.6" y="42.4" width="7.9" height="94.6" fill="#dc2626" rx="0.8"/>
+<rect x="658.5" y="100.4" width="7.9" height="36.6" fill="#ef4444" rx="0.8"/>
+<rect x="667.4" y="100.4" width="7.9" height="36.6" fill="#10b981" rx="0.8"/>
+<rect x="676.3" y="100.2" width="7.9" height="36.8" fill="#64748b" rx="0.8"/>
+<rect x="685.2" y="100.1" width="7.9" height="36.9" fill="#8b5cf6" rx="0.8"/>
+<rect x="694.1" y="100.0" width="7.9" height="37.0" fill="#1d4ed8" rx="0.8"/>
+<rect x="112" y="164" width="8" height="8" fill="#1f2937" rx="1"/>
+<text x="123" y="171" font-size="7.1" fill="#1e293b">B0</text>
+<rect x="186" y="164" width="8" height="8" fill="#dc2626" rx="1"/>
+<text x="197" y="171" font-size="7.1" fill="#1e293b">B7</text>
+<rect x="260" y="164" width="8" height="8" fill="#ef4444" rx="1"/>
+<text x="271" y="171" font-size="7.1" fill="#1e293b">B7-ORT</text>
+<rect x="334" y="164" width="8" height="8" fill="#10b981" rx="1"/>
+<text x="345" y="171" font-size="7.1" fill="#1e293b">B8</text>
+<rect x="408" y="164" width="8" height="8" fill="#64748b" rx="1"/>
+<text x="419" y="171" font-size="7.1" fill="#1e293b">B1</text>
+<rect x="482" y="164" width="8" height="8" fill="#8b5cf6" rx="1"/>
+<text x="493" y="171" font-size="7.1" fill="#1e293b">B5</text>
+<rect x="556" y="164" width="8" height="8" fill="#1d4ed8" rx="1"/>
+<text x="567" y="171" font-size="7.1" fill="#1e293b">P (ours)</text>
+</svg>
+    <div class="caption"><b>Fig. 3.</b> (a) Single-threaded p95 inference latency (ms, log scale) and (b) fresh-subprocess peak RSS (MB). LightGBM retains ~142 MB RSS even after truncation to <code>B7</code> (&le;12 KB), while ONNX Runtime holds compact students near ~55 MB.</div>
+  </div>
+
+  <h3>B. Stage-Order Sensitivity Across Six Permutations (RQ2)</h3>
+  <p class="noindent">Fig. 4 compares all six STE-lifted permutations at fixed config (<code>B6</code>). Best-vs-worst PR-AUC gaps: Fraud: Q → P → KD (0.8898) vs. P → Q → KD (0.8751, Δ=+0.0147); Adult: Q → KD → P (0.7622) vs. P → KD → Q (0.7582, Δ=+0.0040); Default: Q → KD → P (0.5373) vs. KD → P → Q (0.5339, Δ=+0.0034); Bank: Q → KD → P (0.3591) vs. Q → P → KD (0.3502, Δ=+0.0089). On seed 42, RG-PACS selected distinct orderings (Fraud=Q→KD→P, Adult=KD→Q→P, Default=KD→Q→P, Bank=P→KD→Q), confirming no single fixed permutation dominates universally.</p>
+
+  <div class="span-all fig-box">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 146" font-family="Times New Roman, Liberation Serif, serif">
+<rect x="0" y="0" width="720" height="146" fill="#ffffff"/>
+<text x="105.0" y="14" text-anchor="middle" font-size="8.6" font-weight="bold" fill="#0f172a">Credit Card Fraud (ULB)</text>
+<rect x="29" y="20" width="152" height="92" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+<line x1="29" y1="106.0" x2="181" y2="106.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="26.5" y="108.0" text-anchor="end" font-size="6" fill="#475569">0.81</text>
+<line x1="29" y1="67.0" x2="181" y2="67.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="26.5" y="69.0" text-anchor="end" font-size="6" fill="#475569">0.88</text>
+<line x1="29" y1="28.0" x2="181" y2="28.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="26.5" y="30.0" text-anchor="end" font-size="6" fill="#475569">0.94</text>
+<rect x="33.8" y="63.6" width="15.7" height="42.4" fill="#94a3b8" rx="1"/>
+<line x1="41.7" y1="47.0" x2="41.7" y2="80.1" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="39.2" y1="47.0" x2="44.2" y2="47.0" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="39.2" y1="80.1" x2="44.2" y2="80.1" stroke="#0f172a" stroke-width="0.8"/>
+<text x="41.7" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">KPQ</text>
+<rect x="59.1" y="63.9" width="15.7" height="42.1" fill="#94a3b8" rx="1"/>
+<line x1="67.0" y1="45.8" x2="67.0" y2="82.1" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="64.5" y1="45.8" x2="69.5" y2="45.8" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="64.5" y1="82.1" x2="69.5" y2="82.1" stroke="#0f172a" stroke-width="0.8"/>
+<text x="67.0" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">KQP</text>
+<rect x="84.5" y="59.6" width="15.7" height="46.4" fill="#94a3b8" rx="1"/>
+<line x1="92.3" y1="53.4" x2="92.3" y2="65.8" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="89.8" y1="53.4" x2="94.8" y2="53.4" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="89.8" y1="65.8" x2="94.8" y2="65.8" stroke="#0f172a" stroke-width="0.8"/>
+<text x="92.3" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">PKQ</text>
+<rect x="109.8" y="67.0" width="15.7" height="39.0" fill="#94a3b8" rx="1"/>
+<line x1="117.7" y1="42.0" x2="117.7" y2="92.0" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="115.2" y1="42.0" x2="120.2" y2="42.0" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="115.2" y1="92.0" x2="120.2" y2="92.0" stroke="#0f172a" stroke-width="0.8"/>
+<text x="117.7" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">PQK</text>
+<rect x="135.1" y="66.5" width="15.7" height="39.5" fill="#94a3b8" rx="1"/>
+<line x1="143.0" y1="45.4" x2="143.0" y2="87.6" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="140.5" y1="45.4" x2="145.5" y2="45.4" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="140.5" y1="87.6" x2="145.5" y2="87.6" stroke="#0f172a" stroke-width="0.8"/>
+<text x="143.0" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">QKP</text>
+<rect x="160.5" y="58.8" width="15.7" height="47.2" fill="#1d4ed8" rx="1"/>
+<line x1="168.3" y1="51.4" x2="168.3" y2="66.2" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="165.8" y1="51.4" x2="170.8" y2="51.4" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="165.8" y1="66.2" x2="170.8" y2="66.2" stroke="#0f172a" stroke-width="0.8"/>
+<text x="168.3" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">QPK</text>
+<text x="281.0" y="14" text-anchor="middle" font-size="8.6" font-weight="bold" fill="#0f172a">Census Income (Adult)</text>
+<rect x="205" y="20" width="152" height="92" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+<line x1="205" y1="106.0" x2="357" y2="106.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="202.5" y="108.0" text-anchor="end" font-size="6" fill="#475569">0.71</text>
+<line x1="205" y1="67.0" x2="357" y2="67.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="202.5" y="69.0" text-anchor="end" font-size="6" fill="#475569">0.76</text>
+<line x1="205" y1="28.0" x2="357" y2="28.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="202.5" y="30.0" text-anchor="end" font-size="6" fill="#475569">0.81</text>
+<rect x="209.8" y="66.6" width="15.7" height="39.4" fill="#94a3b8" rx="1"/>
+<line x1="217.7" y1="50.4" x2="217.7" y2="82.7" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="215.2" y1="50.4" x2="220.2" y2="50.4" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="215.2" y1="82.7" x2="220.2" y2="82.7" stroke="#0f172a" stroke-width="0.8"/>
+<text x="217.7" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">KPQ</text>
+<rect x="235.1" y="66.9" width="15.7" height="39.1" fill="#94a3b8" rx="1"/>
+<line x1="243.0" y1="50.0" x2="243.0" y2="83.8" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="240.5" y1="50.0" x2="245.5" y2="50.0" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="240.5" y1="83.8" x2="245.5" y2="83.8" stroke="#0f172a" stroke-width="0.8"/>
+<text x="243.0" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">KQP</text>
+<rect x="260.5" y="68.2" width="15.7" height="37.8" fill="#94a3b8" rx="1"/>
+<line x1="268.3" y1="50.5" x2="268.3" y2="85.9" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="265.8" y1="50.5" x2="270.8" y2="50.5" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="265.8" y1="85.9" x2="270.8" y2="85.9" stroke="#0f172a" stroke-width="0.8"/>
+<text x="268.3" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">PKQ</text>
+<rect x="285.8" y="67.2" width="15.7" height="38.8" fill="#94a3b8" rx="1"/>
+<line x1="293.7" y1="50.0" x2="293.7" y2="84.4" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="291.2" y1="50.0" x2="296.2" y2="50.0" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="291.2" y1="84.4" x2="296.2" y2="84.4" stroke="#0f172a" stroke-width="0.8"/>
+<text x="293.7" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">PQK</text>
+<rect x="311.1" y="64.9" width="15.7" height="41.1" fill="#1d4ed8" rx="1"/>
+<line x1="319.0" y1="48.1" x2="319.0" y2="81.8" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="316.5" y1="48.1" x2="321.5" y2="48.1" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="316.5" y1="81.8" x2="321.5" y2="81.8" stroke="#0f172a" stroke-width="0.8"/>
+<text x="319.0" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">QKP</text>
+<rect x="336.5" y="67.5" width="15.7" height="38.5" fill="#94a3b8" rx="1"/>
+<line x1="344.3" y1="52.8" x2="344.3" y2="82.3" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="341.8" y1="52.8" x2="346.8" y2="52.8" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="341.8" y1="82.3" x2="346.8" y2="82.3" stroke="#0f172a" stroke-width="0.8"/>
+<text x="344.3" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">QPK</text>
+<text x="457.0" y="14" text-anchor="middle" font-size="8.6" font-weight="bold" fill="#0f172a">Default Credit (Taiwan)</text>
+<rect x="381" y="20" width="152" height="92" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+<line x1="381" y1="106.0" x2="533" y2="106.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="378.5" y="108.0" text-anchor="end" font-size="6" fill="#475569">0.49</text>
+<line x1="381" y1="67.0" x2="533" y2="67.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="378.5" y="69.0" text-anchor="end" font-size="6" fill="#475569">0.54</text>
+<line x1="381" y1="28.0" x2="533" y2="28.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="378.5" y="30.0" text-anchor="end" font-size="6" fill="#475569">0.58</text>
+<rect x="385.8" y="68.3" width="15.7" height="37.7" fill="#94a3b8" rx="1"/>
+<line x1="393.7" y1="51.6" x2="393.7" y2="84.9" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="391.2" y1="51.6" x2="396.2" y2="51.6" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="391.2" y1="84.9" x2="396.2" y2="84.9" stroke="#0f172a" stroke-width="0.8"/>
+<text x="393.7" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">KPQ</text>
+<rect x="411.1" y="68.1" width="15.7" height="37.9" fill="#94a3b8" rx="1"/>
+<line x1="419.0" y1="51.5" x2="419.0" y2="84.7" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="416.5" y1="51.5" x2="421.5" y2="51.5" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="416.5" y1="84.7" x2="421.5" y2="84.7" stroke="#0f172a" stroke-width="0.8"/>
+<text x="419.0" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">KQP</text>
+<rect x="436.5" y="67.9" width="15.7" height="38.1" fill="#94a3b8" rx="1"/>
+<line x1="444.3" y1="51.3" x2="444.3" y2="84.6" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="441.8" y1="51.3" x2="446.8" y2="51.3" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="441.8" y1="84.6" x2="446.8" y2="84.6" stroke="#0f172a" stroke-width="0.8"/>
+<text x="444.3" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">PKQ</text>
+<rect x="461.8" y="67.1" width="15.7" height="38.9" fill="#94a3b8" rx="1"/>
+<line x1="469.7" y1="49.4" x2="469.7" y2="84.8" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="467.2" y1="49.4" x2="472.2" y2="49.4" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="467.2" y1="84.8" x2="472.2" y2="84.8" stroke="#0f172a" stroke-width="0.8"/>
+<text x="469.7" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">PQK</text>
+<rect x="487.1" y="65.4" width="15.7" height="40.6" fill="#1d4ed8" rx="1"/>
+<line x1="495.0" y1="49.1" x2="495.0" y2="81.7" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="492.5" y1="49.1" x2="497.5" y2="49.1" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="492.5" y1="81.7" x2="497.5" y2="81.7" stroke="#0f172a" stroke-width="0.8"/>
+<text x="495.0" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">QKP</text>
+<rect x="512.5" y="66.8" width="15.7" height="39.2" fill="#94a3b8" rx="1"/>
+<line x1="520.3" y1="51.2" x2="520.3" y2="82.4" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="517.8" y1="51.2" x2="522.8" y2="51.2" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="517.8" y1="82.4" x2="522.8" y2="82.4" stroke="#0f172a" stroke-width="0.8"/>
+<text x="520.3" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">QPK</text>
+<text x="633.0" y="14" text-anchor="middle" font-size="8.6" font-weight="bold" fill="#0f172a">Bank Marketing (UCI)</text>
+<rect x="557" y="20" width="152" height="92" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+<line x1="557" y1="106.0" x2="709" y2="106.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="554.5" y="108.0" text-anchor="end" font-size="6" fill="#475569">0.29</text>
+<line x1="557" y1="67.0" x2="709" y2="67.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="554.5" y="69.0" text-anchor="end" font-size="6" fill="#475569">0.36</text>
+<line x1="557" y1="28.0" x2="709" y2="28.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="554.5" y="30.0" text-anchor="end" font-size="6" fill="#475569">0.43</text>
+<rect x="561.8" y="69.8" width="15.7" height="36.2" fill="#94a3b8" rx="1"/>
+<line x1="569.7" y1="51.1" x2="569.7" y2="88.4" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="567.2" y1="51.1" x2="572.2" y2="51.1" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="567.2" y1="88.4" x2="572.2" y2="88.4" stroke="#0f172a" stroke-width="0.8"/>
+<text x="569.7" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">KPQ</text>
+<rect x="587.1" y="68.1" width="15.7" height="37.9" fill="#94a3b8" rx="1"/>
+<line x1="595.0" y1="48.3" x2="595.0" y2="87.9" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="592.5" y1="48.3" x2="597.5" y2="48.3" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="592.5" y1="87.9" x2="597.5" y2="87.9" stroke="#0f172a" stroke-width="0.8"/>
+<text x="595.0" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">KQP</text>
+<rect x="612.5" y="67.4" width="15.7" height="38.6" fill="#94a3b8" rx="1"/>
+<line x1="620.3" y1="49.7" x2="620.3" y2="85.2" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="617.8" y1="49.7" x2="622.8" y2="49.7" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="617.8" y1="85.2" x2="622.8" y2="85.2" stroke="#0f172a" stroke-width="0.8"/>
+<text x="620.3" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">PKQ</text>
+<rect x="637.8" y="68.0" width="15.7" height="38.0" fill="#94a3b8" rx="1"/>
+<line x1="645.7" y1="47.5" x2="645.7" y2="88.5" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="643.2" y1="47.5" x2="648.2" y2="47.5" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="643.2" y1="88.5" x2="648.2" y2="88.5" stroke="#0f172a" stroke-width="0.8"/>
+<text x="645.7" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">PQK</text>
+<rect x="663.1" y="66.1" width="15.7" height="39.9" fill="#1d4ed8" rx="1"/>
+<line x1="671.0" y1="42.2" x2="671.0" y2="89.9" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="668.5" y1="42.2" x2="673.5" y2="42.2" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="668.5" y1="89.9" x2="673.5" y2="89.9" stroke="#0f172a" stroke-width="0.8"/>
+<text x="671.0" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">QKP</text>
+<rect x="688.5" y="71.1" width="15.7" height="34.9" fill="#94a3b8" rx="1"/>
+<line x1="696.3" y1="50.5" x2="696.3" y2="91.8" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="693.8" y1="50.5" x2="698.8" y2="50.5" stroke="#0f172a" stroke-width="0.8"/>
+<line x1="693.8" y1="91.8" x2="698.8" y2="91.8" stroke="#0f172a" stroke-width="0.8"/>
+<text x="696.3" y="120.5" text-anchor="middle" font-size="6.1" fill="#1e293b">QPK</text>
+<text x="360.0" y="141" text-anchor="middle" font-size="6.6" fill="#475569">Order codes: K = Distillation (KD), P = Structured Pruning, Q = STE-QAT + INT8 Quantization (e.g., KPQ = KD→P→Q); blue = highest mean PR-AUC.</text>
+</svg>
+    <div class="caption"><b>Fig. 4.</b> Held-out PR-AUC (mean ± std, 6 seeds) across all six STE-lifted permutations (<code>B6</code>, <i>ρ</i>=0.35, dynamic INT8, <i>T</i>=3.0, <i>λ</i>=0.65). Blue denotes highest mean PR-AUC per dataset.</div>
+  </div>
+
+  <h3>C. Statistical Tests and Decision Rules (RQ3)</h3>
+  <p class="noindent"><b>Empirical support vs. statistical significance:</b> Pre-declared numerical rules <b>H1</b> (<code>P</code> vs. <code>B5</code>) and <b>H2</b> (<code>B7</code> does not dominate <code>P</code>) are <i>numerically satisfied</i> on <b>4/4</b> and <b>4/4</b> datasets, respectively. However, Table III shows that <b>0/12 comparisons reach statistical significance after Holm–Bonferroni correction</b> [16], [17]. Crucially, at <i>n</i>=6 paired seeds across <i>m</i>=4 datasets, the smallest mathematically attainable exact two-sided Wilcoxon <i>p</i>-value is 2/2<sup>6</sup>=0.03125, giving a Holm floor of 4×0.03125=<b>0.1250</b>; thus <i>p</i><sub>Holm</sub>&lt;0.05 requires <i>n</i>&ge;8 (or 10) seeds. Three comparisons achieve unadjusted <i>p</i>=0.0312 with 6/6 wins (<code>P</code> vs. <code>B7</code> on Fraud and Adult; <code>P</code> vs. <code>B9</code> on Adult). Near-zero seed variance inflates Cohen's <i>d</i> on Fraud (<code>P</code> vs. <code>B7</code>), so W/T/L counts and <i>p</i><sub>Holm</sub> remain primary. Also note <b>LightGBM early stopping</b> halted Fraud <code>B0</code> at just 3 trees (13.74 KB on 23 val frauds, vs. 91–150 trees / 305–497 KB elsewhere); <code>B7</code> truncated to 2 trees across all four datasets.</p>
+
+  <div class="keep">
+    <div class="tcap">Table III. Paired Wilcoxon Tests (Holm-Corrected, PR-AUC)</div>
+    <table class="compact">
+      <thead><tr><th>Comp.</th><th>Data</th><th>W/T/L</th><th>Δ Mean</th><th><i>d</i></th><th><i>p</i></th><th><i>p</i><sub>Holm</sub></th><th>Sig.</th></tr></thead>
+      <tbody><tr><td>P vs. B5</td><td>Fraud</td><td>4/0/2</td><td>+0.0122</td><td>+0.41</td><td>0.5625</td><td>1.0000</td><td>No</td></tr><tr><td>P vs. B5</td><td>Adult</td><td>2/0/4</td><td>-0.0006</td><td>-0.22</td><td>0.5625</td><td>1.0000</td><td>No</td></tr><tr><td>P vs. B5</td><td>Default</td><td>5/0/1</td><td>+0.0050</td><td>+1.15</td><td>0.0625</td><td>0.2500</td><td>No</td></tr><tr><td>P vs. B5</td><td>Bank</td><td>5/0/1</td><td>+0.0087</td><td>+0.71</td><td>0.1562</td><td>0.4688</td><td>No</td></tr><tr><td>P vs. B7</td><td>Fraud</td><td>6/0/0</td><td>+0.0836</td><td>+29.60</td><td>0.0312</td><td>0.1250</td><td>No</td></tr><tr><td>P vs. B7</td><td>Adult</td><td>6/0/0</td><td>+0.0362</td><td>+6.11</td><td>0.0312</td><td>0.1250</td><td>No</td></tr><tr><td>P vs. B7</td><td>Default</td><td>5/0/1</td><td>+0.0116</td><td>+0.81</td><td>0.1562</td><td>0.3125</td><td>No</td></tr><tr><td>P vs. B7</td><td>Bank</td><td>4/0/2</td><td>+0.0177</td><td>+0.50</td><td>0.3125</td><td>0.3125</td><td>No</td></tr><tr><td>P vs. B9</td><td>Fraud</td><td>5/0/1</td><td>+0.0595</td><td>+0.94</td><td>0.0938</td><td>0.1875</td><td>No</td></tr><tr><td>P vs. B9</td><td>Adult</td><td>6/0/0</td><td>+0.0036</td><td>+1.04</td><td>0.0312</td><td>0.1250</td><td>No</td></tr><tr><td>P vs. B9</td><td>Default</td><td>5/0/1</td><td>+0.0028</td><td>+0.95</td><td>0.0625</td><td>0.1875</td><td>No</td></tr><tr><td>P vs. B9</td><td>Bank</td><td>2/0/4</td><td>+0.0027</td><td>+0.15</td><td>1.0000</td><td>1.0000</td><td>No</td></tr></tbody>
+    </table>
+  </div>
+
+  <h3>D. ZIP Download Size vs. Measured CPU Runtime (RQ4)</h3>
+  <p class="noindent">Fig. 5 evaluates whether ZIP size predicts runtime efficiency. <b>Sample reconciliation:</b> 24 dataset-seed runs × 15 ONNX rows (<code>B1–B5</code>, 6 individual <code>B6_*</code> permutations, <code>B7_ONNX</code>, <code>B8</code>, <code>B9</code>, <code>P</code>) yield exactly <b><i>n</i>=360</b> ONNX evaluations (excluding LightGBM <code>B0</code>/<code>B7</code> and the <code>B6</code> summary row). Across <i>n</i>=360, raw and ZIP sizes correlate strongly (<i>ρ</i>=0.546, <i>p</i> < 0.0001), while <b>ZIP size shows no significant correlation with pooled p95 latency</b> (<b><i>ρ</i>=0.028, <i>p</i>=0.6022</b>; raw vs. latency <i>ρ</i>=0.390, <i>p</i> < 0.0001). Sensitivity checks confirm this: excluding <code>B6_*</code> (<i>n</i>=216) gives <i>ρ</i>=0.045 (<i>p</i>=0.5139); FP32-only (<i>n</i>=72) gives <i>ρ</i>=0.118 (<i>p</i>=0.3233); INT8-only (<i>n</i>=216) gives a weak positive <i>ρ</i>=0.184 (<i>p</i>=0.0068). Pooling across precisions breaks the trend because INT8 shrinks ZIP ~2× yet adds <code>DynamicQuantizeLinear</code>/<code>MatMulInteger</code> dispatch latency at batch size 1 (Table IV).</p>
+
+  <div class="span-all fig-box">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 186" font-family="Times New Roman, Liberation Serif, serif">
+<rect x="0" y="0" width="720" height="186" fill="#ffffff"/>
+<text x="202.0" y="12" text-anchor="middle" font-size="8.8" font-weight="bold" fill="#0f172a">(a) ZIP Size vs. p95 CPU Latency (ONNX Runtime)</text>
+<text x="202.0" y="22" text-anchor="middle" font-size="7" fill="#475569">Spearman ρ = 0.028 (p = 0.6022, n = 360)</text>
+<rect x="50" y="27" width="304" height="118" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+<text x="58.0" y="154" text-anchor="middle" font-size="6.4" fill="#475569">0.0</text>
+<line x1="50" y1="137.0" x2="354" y2="137.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="47" y="139.2" text-anchor="end" font-size="6.4" fill="#475569">0.000</text>
+<text x="154.0" y="154" text-anchor="middle" font-size="6.4" fill="#475569">2.3</text>
+<line x1="50" y1="103.0" x2="354" y2="103.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="47" y="105.2" text-anchor="end" font-size="6.4" fill="#475569">0.014</text>
+<text x="250.0" y="154" text-anchor="middle" font-size="6.4" fill="#475569">4.6</text>
+<line x1="50" y1="69.0" x2="354" y2="69.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="47" y="71.2" text-anchor="end" font-size="6.4" fill="#475569">0.028</text>
+<text x="346.0" y="154" text-anchor="middle" font-size="6.4" fill="#475569">6.8</text>
+<line x1="50" y1="35.0" x2="354" y2="35.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="47" y="37.2" text-anchor="end" font-size="6.4" fill="#475569">0.042</text>
+<circle cx="317.7" cy="104.3" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="319.4" cy="89.8" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="217.8" cy="104.3" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="182.4" cy="89.5" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="149.5" cy="90.0" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="95.9" cy="104.5" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="87.5" cy="104.3" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="160.0" cy="81.1" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="154.5" cy="75.7" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="318.1" cy="92.2" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="319.8" cy="95.6" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="217.4" cy="103.6" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="182.4" cy="69.0" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="149.5" cy="68.7" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="95.9" cy="103.3" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="87.5" cy="103.8" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="160.0" cy="69.4" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="160.0" cy="66.3" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="317.7" cy="78.2" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="319.0" cy="104.3" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="217.8" cy="91.0" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="182.8" cy="89.5" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="149.9" cy="66.5" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="95.9" cy="104.5" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="87.5" cy="98.3" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="160.0" cy="71.9" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="154.5" cy="74.3" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="317.7" cy="103.8" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="319.0" cy="95.6" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="217.8" cy="104.8" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="182.4" cy="89.1" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="149.9" cy="72.1" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="95.9" cy="89.3" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="87.5" cy="89.1" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="160.0" cy="88.3" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="153.7" cy="76.2" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="317.7" cy="104.5" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="319.4" cy="104.3" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="217.8" cy="88.3" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="182.4" cy="89.3" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="149.9" cy="88.8" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="95.9" cy="103.3" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="87.5" cy="103.8" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="160.0" cy="102.1" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="160.0" cy="99.2" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="318.1" cy="113.8" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="319.4" cy="112.8" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="218.2" cy="113.8" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="182.4" cy="98.3" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="149.5" cy="97.0" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="95.9" cy="100.2" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="87.5" cy="107.0" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="160.0" cy="87.6" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="154.5" cy="101.4" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="240.6" cy="101.2" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="241.0" cy="106.0" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="166.8" cy="99.5" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="161.3" cy="95.8" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="135.6" cy="96.8" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="94.7" cy="100.4" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="82.9" cy="80.6" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="144.4" cy="77.2" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="141.9" cy="84.0" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="240.6" cy="83.5" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="240.6" cy="97.5" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="166.8" cy="99.2" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="161.3" cy="89.3" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="135.6" cy="87.6" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="94.3" cy="95.8" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="82.5" cy="92.2" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="144.4" cy="42.6" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="144.0" cy="76.2" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="241.0" cy="98.0" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="240.6" cy="104.8" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="166.8" cy="104.8" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="160.9" cy="95.8" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="135.6" cy="95.6" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="94.7" cy="111.3" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="82.5" cy="112.8" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="144.4" cy="97.3" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="141.1" cy="76.5" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="240.6" cy="92.0" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="241.0" cy="95.1" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="167.2" cy="106.7" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="160.9" cy="102.4" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="135.2" cy="98.0" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="94.7" cy="108.4" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="82.9" cy="107.9" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="144.0" cy="90.0" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="141.5" cy="99.5" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="240.6" cy="105.0" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="241.0" cy="101.9" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="167.2" cy="106.5" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="161.3" cy="82.5" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="135.6" cy="95.1" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="94.7" cy="111.3" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="82.5" cy="110.8" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="144.0" cy="93.2" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="144.4" cy="97.0" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="240.6" cy="106.0" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="240.6" cy="104.3" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="167.2" cy="103.1" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="160.9" cy="95.3" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="135.6" cy="93.4" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="94.3" cy="79.8" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="82.9" cy="94.4" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="144.0" cy="93.7" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="141.5" cy="87.4" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="284.4" cy="101.9" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="284.8" cy="99.2" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="195.9" cy="99.5" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="173.1" cy="95.8" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="144.0" cy="85.4" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="95.5" cy="103.8" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="85.0" cy="99.0" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="153.7" cy="96.3" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="149.1" cy="101.6" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="285.2" cy="108.7" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="284.8" cy="100.2" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="196.3" cy="109.4" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="173.1" cy="98.7" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="144.0" cy="98.0" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="95.1" cy="110.6" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="85.0" cy="109.9" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="153.7" cy="95.8" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="153.3" cy="97.5" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="284.4" cy="109.2" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="284.4" cy="110.4" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="195.4" cy="109.6" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="173.1" cy="99.2" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="144.0" cy="99.2" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="95.5" cy="111.3" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="85.0" cy="110.6" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="153.3" cy="90.7" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="149.5" cy="101.4" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="284.8" cy="109.4" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="284.4" cy="75.0" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="196.3" cy="109.4" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="173.1" cy="98.7" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="144.0" cy="100.9" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="95.5" cy="111.1" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="85.4" cy="110.8" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="153.7" cy="97.0" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="149.1" cy="101.9" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="284.4" cy="73.3" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="284.0" cy="109.6" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="195.9" cy="110.4" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="173.1" cy="100.2" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="144.0" cy="98.5" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="96.4" cy="111.3" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="85.4" cy="111.8" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="153.3" cy="92.0" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="153.3" cy="95.8" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="284.4" cy="110.1" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="284.4" cy="109.4" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="195.9" cy="109.6" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="173.1" cy="95.1" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="144.4" cy="99.2" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="95.1" cy="111.1" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="85.0" cy="110.8" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="153.7" cy="95.3" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="149.5" cy="100.4" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="244.8" cy="109.4" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="245.2" cy="108.7" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="169.7" cy="109.2" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="162.6" cy="98.0" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="136.8" cy="99.2" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="95.5" cy="111.6" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="82.9" cy="111.8" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="145.7" cy="96.3" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="143.2" cy="102.6" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="245.2" cy="110.4" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="245.6" cy="108.7" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="169.7" cy="113.3" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="162.6" cy="102.1" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="136.8" cy="103.6" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="94.7" cy="113.8" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="82.9" cy="110.6" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="145.3" cy="93.2" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="145.7" cy="97.8" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="245.2" cy="109.6" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="245.6" cy="71.6" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="170.1" cy="108.9" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="162.1" cy="98.7" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="136.8" cy="96.6" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="95.1" cy="110.8" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="82.9" cy="111.3" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="145.7" cy="96.1" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="143.2" cy="101.6" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="244.8" cy="110.4" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="244.8" cy="109.6" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="170.1" cy="109.6" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="162.6" cy="97.0" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="136.8" cy="99.0" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="95.5" cy="110.6" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="82.9" cy="109.6" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="145.3" cy="95.1" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="142.7" cy="103.8" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="245.6" cy="110.1" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="245.6" cy="109.6" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="169.7" cy="109.6" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="162.6" cy="98.7" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="136.4" cy="97.3" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="94.7" cy="105.3" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="82.9" cy="111.1" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="145.3" cy="96.3" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="145.7" cy="98.3" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="244.8" cy="108.4" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="245.2" cy="109.6" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="169.7" cy="108.9" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="162.6" cy="98.0" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="136.8" cy="96.8" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="94.3" cy="112.3" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="82.9" cy="111.8" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="145.7" cy="92.2" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="142.7" cy="102.1" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<text x="202.0" y="164" text-anchor="middle" font-size="7" fill="#334155">ZIP-Deflated Single Artifact Size (KB)</text>
+<text x="16" y="86.0" text-anchor="middle" font-size="7" fill="#334155" transform="rotate(-90 16 86.0)">p95 Latency (ms)</text>
+<text x="558.0" y="12" text-anchor="middle" font-size="8.8" font-weight="bold" fill="#0f172a">(b) Raw Serialized Size vs. ZIP Transfer Size</text>
+<text x="558.0" y="22" text-anchor="middle" font-size="7" fill="#475569">Spearman ρ = 0.546 (p < 0.0001; dashed = no compression)</text>
+<rect x="406" y="27" width="304" height="118" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+<text x="414.0" y="154" text-anchor="middle" font-size="6.4" fill="#475569">0.0</text>
+<line x1="406" y1="137.0" x2="710" y2="137.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="403" y="139.2" text-anchor="end" font-size="6.4" fill="#475569">0.0</text>
+<text x="510.0" y="154" text-anchor="middle" font-size="6.4" fill="#475569">2.6</text>
+<line x1="406" y1="103.0" x2="710" y2="103.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="403" y="105.2" text-anchor="end" font-size="6.4" fill="#475569">2.6</text>
+<text x="606.0" y="154" text-anchor="middle" font-size="6.4" fill="#475569">5.2</text>
+<line x1="406" y1="69.0" x2="710" y2="69.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="403" y="71.2" text-anchor="end" font-size="6.4" fill="#475569">5.2</text>
+<text x="702.0" y="154" text-anchor="middle" font-size="6.4" fill="#475569">7.8</text>
+<line x1="406" y1="35.0" x2="710" y2="35.0" stroke="#e2e8f0" stroke-width="0.5"/>
+<text x="403" y="37.2" text-anchor="end" font-size="6.4" fill="#475569">7.8</text>
+<line x1="414" y1="137" x2="702" y2="35" stroke="#94a3b8" stroke-width="0.8" stroke-dasharray="3,2"/>
+<circle cx="675.8" cy="56.8" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="675.8" cy="56.3" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="581.7" cy="87.6" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="660.4" cy="98.6" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="631.7" cy="108.7" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.3" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="443.1" cy="127.9" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="639.4" cy="105.5" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="658.5" cy="107.2" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="675.8" cy="56.6" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="675.8" cy="56.1" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="581.7" cy="87.8" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="660.4" cy="98.6" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="631.7" cy="108.7" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.3" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="443.1" cy="127.9" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="639.4" cy="105.5" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="639.4" cy="105.5" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="675.8" cy="56.8" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="675.8" cy="56.4" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="581.7" cy="87.6" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="660.4" cy="98.5" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="631.7" cy="108.6" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.3" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="443.1" cy="127.9" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="639.4" cy="105.5" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="658.5" cy="107.2" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="675.8" cy="56.8" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="675.8" cy="56.4" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="581.7" cy="87.6" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="660.4" cy="98.6" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="631.7" cy="108.6" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.3" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="443.1" cy="127.9" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="639.4" cy="105.5" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="658.5" cy="107.4" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="675.8" cy="56.8" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="675.8" cy="56.3" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="581.7" cy="87.6" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="660.4" cy="98.6" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="631.7" cy="108.6" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.3" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="443.1" cy="127.9" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="639.4" cy="105.5" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="639.4" cy="105.5" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="675.8" cy="56.6" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="675.8" cy="56.3" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="581.7" cy="87.5" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="660.4" cy="98.6" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="631.7" cy="108.7" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.3" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="443.1" cy="127.9" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="639.4" cy="105.5" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="658.5" cy="107.2" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="602.3" cy="80.6" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="602.3" cy="80.5" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="533.5" cy="103.4" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="642.0" cy="105.1" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="619.9" cy="113.0" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.7" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="437.2" cy="129.3" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="625.8" cy="110.3" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="648.2" cy="111.1" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="602.3" cy="80.6" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="602.3" cy="80.6" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="533.5" cy="103.4" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="642.0" cy="105.1" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="619.9" cy="113.0" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.8" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="437.2" cy="129.4" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="625.8" cy="110.3" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="625.8" cy="110.4" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="602.3" cy="80.5" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="602.3" cy="80.6" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="533.5" cy="103.4" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="642.0" cy="105.2" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="619.9" cy="113.0" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.7" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="437.2" cy="129.4" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="625.8" cy="110.3" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="648.2" cy="111.3" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="602.3" cy="80.6" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="602.3" cy="80.5" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="533.5" cy="103.3" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="642.0" cy="105.2" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="619.9" cy="113.2" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.7" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="437.2" cy="129.3" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="625.8" cy="110.4" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="648.2" cy="111.2" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="602.3" cy="80.6" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="602.3" cy="80.5" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="533.5" cy="103.3" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="642.0" cy="105.1" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="619.9" cy="113.0" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.7" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="437.2" cy="129.4" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="625.8" cy="110.4" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="625.8" cy="110.3" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="602.3" cy="80.6" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="602.3" cy="80.6" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="533.5" cy="103.3" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="642.0" cy="105.2" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="619.9" cy="113.0" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.8" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="437.2" cy="129.3" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="625.8" cy="110.4" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="648.2" cy="111.2" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="643.8" cy="67.1" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="643.8" cy="66.9" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="560.7" cy="94.4" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="652.3" cy="101.4" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="626.5" cy="110.4" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.4" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="440.5" cy="128.7" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="633.5" cy="107.4" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="654.1" cy="108.9" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="643.8" cy="66.8" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="643.8" cy="66.9" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="560.7" cy="94.3" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="652.3" cy="101.4" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="626.5" cy="110.4" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.5" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="440.5" cy="128.7" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="633.5" cy="107.4" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="633.5" cy="107.6" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="643.8" cy="67.1" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="643.8" cy="67.1" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="560.7" cy="94.5" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="652.3" cy="101.4" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="626.5" cy="110.4" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.4" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="440.5" cy="128.7" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="633.5" cy="107.6" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="654.1" cy="108.7" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="643.8" cy="66.9" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="643.8" cy="67.1" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="560.7" cy="94.3" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="652.3" cy="101.4" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="626.5" cy="110.4" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.4" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="440.5" cy="128.5" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="633.5" cy="107.4" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="654.1" cy="108.9" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="643.8" cy="67.1" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="643.8" cy="67.2" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="560.7" cy="94.4" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="652.3" cy="101.4" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="626.5" cy="110.4" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.1" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="440.5" cy="128.5" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="633.5" cy="107.6" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="633.5" cy="107.6" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="643.8" cy="67.1" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="643.8" cy="67.1" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="560.7" cy="94.4" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="652.3" cy="101.4" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="626.5" cy="110.3" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.5" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="440.5" cy="128.7" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="633.5" cy="107.4" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="654.1" cy="108.7" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="607.1" cy="79.3" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="607.1" cy="79.2" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="536.5" cy="102.5" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="643.1" cy="104.7" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="620.7" cy="112.6" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.4" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="437.5" cy="129.3" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="626.5" cy="109.9" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="649.0" cy="110.7" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="607.1" cy="79.2" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="607.1" cy="79.0" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="536.5" cy="102.5" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="643.1" cy="104.7" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="620.7" cy="112.6" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.7" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="437.5" cy="129.3" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="626.5" cy="110.0" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="626.5" cy="109.9" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="607.1" cy="79.2" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="607.1" cy="79.0" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="536.5" cy="102.4" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="643.1" cy="104.8" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="620.7" cy="112.6" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.5" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="437.5" cy="129.3" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="626.5" cy="109.9" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="649.0" cy="110.7" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="607.1" cy="79.3" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="607.1" cy="79.3" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="536.5" cy="102.4" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="643.1" cy="104.7" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="620.7" cy="112.6" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.4" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="437.5" cy="129.3" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="626.5" cy="110.0" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="649.0" cy="110.8" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="607.1" cy="79.0" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="607.1" cy="79.0" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="536.5" cy="102.5" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="643.1" cy="104.7" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="620.7" cy="112.8" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.7" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="437.5" cy="129.3" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="626.5" cy="110.0" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="626.5" cy="109.9" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="607.1" cy="79.3" r="2.5" fill="#64748b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="607.1" cy="79.2" r="2.5" fill="#0ea5e9" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="536.5" cy="102.5" r="2.5" fill="#06b6d4" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="643.1" cy="104.7" r="2.5" fill="#f59e0b" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="620.7" cy="112.6" r="2.5" fill="#8b5cf6" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="481.3" cy="125.8" r="2.5" fill="#ef4444" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="437.5" cy="129.3" r="2.5" fill="#10b981" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="626.5" cy="109.9" r="3.2" fill="#1d4ed8" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<circle cx="649.0" cy="110.8" r="2.5" fill="#9ca3af" fill-opacity="0.8" stroke="#ffffff" stroke-width="0.3"/>
+<text x="558.0" y="164" text-anchor="middle" font-size="7" fill="#334155">Uncompressed ONNX Size (KB)</text>
+<text x="379" y="86.0" text-anchor="middle" font-size="7" fill="#334155" transform="rotate(-90 379 86.0)">ZIP Size (KB)</text>
+<circle cx="112" cy="177" r="3.1" fill="#64748b"/>
+<text x="117.5" y="179.5" font-size="6.9" fill="#1e293b">B1 (FP32)</text>
+<circle cx="200" cy="177" r="3.1" fill="#06b6d4"/>
+<text x="205.5" y="179.5" font-size="6.9" fill="#1e293b">B3 (Pruned)</text>
+<circle cx="288" cy="177" r="3.1" fill="#f59e0b"/>
+<text x="293.5" y="179.5" font-size="6.9" fill="#1e293b">B4 (INT8)</text>
+<circle cx="376" cy="177" r="3.1" fill="#8b5cf6"/>
+<text x="381.5" y="179.5" font-size="6.9" fill="#1e293b">B5 (Fixed)</text>
+<circle cx="464" cy="177" r="3.1" fill="#10b981"/>
+<text x="469.5" y="179.5" font-size="6.9" fill="#1e293b">B8 (LogReg)</text>
+<circle cx="552" cy="177" r="3.1" fill="#1d4ed8"/>
+<text x="557.5" y="179.5" font-size="6.9" fill="#1e293b">P (TinyAI)</text>
+</svg>
+    <div class="caption"><b>Fig. 5.</b> Empirical audit of ZIP size as a deployment proxy (RQ4). (a) ZIP-deflated size vs. single-threaded ONNX p95 CPU latency. (b) Uncompressed ONNX size vs. ZIP-deflated size relative to <i>y</i>=<i>x</i>; INT8 shrinks dramatically below the diagonal yet frequently increases CPU latency on tiny matrices.</div>
+  </div>
+
+  <div class="side-by-side">
+    <div>
+      <div class="tcap">Table IV. Ablation E: FP32 vs. INT8 Runtime Audit (Seed 42)</div>
+      <table class="compact">
+        <thead><tr><th>Data</th><th>Variant</th><th>PR</th><th>KB</th><th>p95 ms</th><th>INT8 Ops</th></tr></thead>
+        <tbody><tr><td>Fraud</td><td>FP32</td><td>0.8818</td><td>4.56</td><td>0.0105</td><td>0</td></tr>
+<tr><td>Fraud</td><td>INT8_DYNAMIC</td><td>0.8855</td><td>5.92</td><td>0.0226</td><td>6</td></tr>
+<tr><td>Fraud</td><td>INT8_STATIC</td><td>0.7759</td><td>6.85</td><td>0.0155</td><td>16</td></tr>
+<tr><td>Adult</td><td>FP32</td><td>0.7355</td><td>3.25</td><td>0.0128</td><td>0</td></tr>
+<tr><td>Adult</td><td>INT8_DYNAMIC</td><td>0.7356</td><td>5.60</td><td>0.0373</td><td>6</td></tr>
+<tr><td>Adult</td><td>INT8_STATIC</td><td>0.7326</td><td>6.53</td><td>0.0156</td><td>16</td></tr>
+<tr><td>Default</td><td>FP32</td><td>0.5353</td><td>3.99</td><td>0.0111</td><td>0</td></tr>
+<tr><td>Default</td><td>INT8_DYNAMIC</td><td>0.5330</td><td>5.78</td><td>0.0160</td><td>6</td></tr>
+<tr><td>Default</td><td>INT8_STATIC</td><td>0.5353</td><td>6.71</td><td>0.0214</td><td>16</td></tr>
+<tr><td>Bank</td><td>FP32</td><td>0.3352</td><td>3.33</td><td>0.0110</td><td>0</td></tr>
+<tr><td>Bank</td><td>INT8_DYNAMIC</td><td>0.3191</td><td>5.62</td><td>0.0164</td><td>6</td></tr>
+<tr><td>Bank</td><td>INT8_STATIC</td><td>0.3363</td><td>6.55</td><td>0.0196</td><td>16</td></tr></tbody>
+      </table>
+    </div>
+    <div>
+      <div class="tcap">Table V. Ablation F: RG-PACS Term Ablation (Seed 42)</div>
+      <table class="compact">
+        <thead><tr><th>Data</th><th>Variant</th><th>ROC</th><th>PR</th><th><i>L</i><sub>risk</sub></th><th>KB</th><th>p95 ms</th></tr></thead>
+        <tbody><tr><td>Fraud</td><td>full_P</td><td>0.9892</td><td>0.8923</td><td>0.0075</td><td>6.13</td><td>0.0406</td></tr>
+<tr><td>Fraud</td><td>β=0</td><td>0.9892</td><td>0.8923</td><td>0.0075</td><td>6.13</td><td>0.0165</td></tr>
+<tr><td>Fraud</td><td>γ=δ=0</td><td>0.9570</td><td>0.7800</td><td>0.0073</td><td>6.65</td><td>0.0144</td></tr>
+<tr><td>Fraud</td><td>no_gate</td><td>0.9892</td><td>0.8923</td><td>0.0075</td><td>6.13</td><td>0.0163</td></tr>
+<tr><td>Adult</td><td>full_P</td><td>0.8888</td><td>0.7343</td><td>0.1650</td><td>5.76</td><td>0.0308</td></tr>
+<tr><td>Adult</td><td>β=0</td><td>0.8888</td><td>0.7343</td><td>0.1650</td><td>5.76</td><td>0.0168</td></tr>
+<tr><td>Adult</td><td>γ=δ=0</td><td>0.8892</td><td>0.7330</td><td>0.1610</td><td>6.37</td><td>0.0144</td></tr>
+<tr><td>Adult</td><td>no_gate</td><td>0.8888</td><td>0.7343</td><td>0.1650</td><td>5.76</td><td>0.0157</td></tr>
+<tr><td>Default</td><td>full_P</td><td>0.7696</td><td>0.5361</td><td>0.5847</td><td>5.97</td><td>0.0224</td></tr>
+<tr><td>Default</td><td>β=0</td><td>0.7722</td><td>0.5372</td><td>0.5730</td><td>5.97</td><td>0.0168</td></tr>
+<tr><td>Default</td><td>γ=δ=0</td><td>0.7776</td><td>0.5405</td><td>0.5557</td><td>6.53</td><td>0.0151</td></tr>
+<tr><td>Default</td><td>no_gate</td><td>0.7696</td><td>0.5361</td><td>0.5847</td><td>5.97</td><td>0.0167</td></tr>
+<tr><td>Bank</td><td>full_P</td><td>0.7417</td><td>0.3203</td><td>0.2153</td><td>5.78</td><td>0.0160</td></tr>
+<tr><td>Bank</td><td>β=0</td><td>0.7377</td><td>0.3078</td><td>0.2137</td><td>5.78</td><td>0.0155</td></tr>
+<tr><td>Bank</td><td>γ=δ=0</td><td>0.7417</td><td>0.3203</td><td>0.2153</td><td>5.78</td><td>0.0162</td></tr>
+<tr><td>Bank</td><td>no_gate</td><td>0.7417</td><td>0.3203</td><td>0.2153</td><td>5.78</td><td>0.0197</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <h3>E. Objective Ablation &amp; Table Reconciliation</h3>
+  <p class="noindent">Table V isolates removing risk weighting (<code>β=0</code>), footprint/latency penalties (<code>γ=δ=0</code>), and the hard risk gate. <b>Latency reconciliation (Table II vs. Tables IV–V):</b> Table II averages <b>6 paired seeds</b> (Fraud <code>P</code> p95: 0.0144–0.0279 ms, mean 0.0221 ms, seed 42 = 0.0231 ms, <code>fresh_rss=True</code>), whereas Tables IV–V are <b>single-seed (seed 42) diagnostic passes</b> (<code>fresh_rss=False</code>). In Table V, Fraud <code>full_P</code> re-timed the <i>exact same saved ONNX file</i> (<code>cand_09_q_d_p_r25_dyn</code>, PR 0.8923, <i>L</i><sub>risk</sub> 0.0075, 6.13 KB) and recorded a transient 0.0406 ms OS jitter spike, whereas <code>β=0</code> and <code>no_gate</code> re-timed that identical file at 0.0165 ms and 0.0163 ms.</p>
+
+  <h2>VI. Threats to Validity and Limitations</h2>
+  <ul>
+    <li><b>Statistical power (<i>n</i>=6):</b> With <i>m</i>=4 datasets, exact Wilcoxon cannot reach <i>p</i><sub>Holm</sub>&lt;0.05 at <i>n</i>=6; all Holm-adjusted tests are non-significant pending 10+ seed extension.</li>
+    <li><b>Compact-grid coupling:</b> Our 12-candidate grid paired <i>ρ</i>=0.25 with dynamic INT8 and <i>ρ</i>=0.45 with static INT8; <code>P</code> selected (<i>ρ</i>=0.25, dynamic) in 24/24 runs while adapting stage order across seeds. A full factorial grid separating <i>ρ</i> and quantization mode is deferred to future work.</li>
+    <li><b>CPU-only &amp; dispatch limits:</b> Measurements reflect 1-thread x86-64 CPU (Intel i7-13620H) with no ARM/MCU/energy claims; sub-50 μs dispatch jitter affects single-pass timings. Row caps (100k Fraud, 20k Adult/Default/Bank) ensured tractable CPU execution.</li>
+  </ul>
+
+  <h2>VII. Conclusion and Future Work</h2>
+  <p class="noindent">TinyAI with RG-PACS provides a reproducible, risk-gated, permutation-complete compression scheduling framework without specialized hardware. Across four real public benchmarks (6 paired seeds), RG-PACS reduces full GBDT teachers by averages of 48.5× raw size, 52.5× ZIP size, 22.8× single-threaded p95 CPU latency, and 2.6× peak RSS. Observed point estimates satisfy H1 and H2 on 4/4 datasets, while Holm-corrected tests remain non-significant (0/12 at <i>n</i>=6; floor 0.1250). Our RQ4 audit proves ZIP size (<i>ρ</i>=0.028, <i>p</i>=0.6022, <i>n</i>=360) cannot replace runtime profiling—placing downloadable archives into two verified bundles: a 516.0 KB proof ZIP and a 260.7 KB full code/raw-log reproducibility package. Future work will run 10+ seeds on a decoupled factorial grid, add nested CV, and profile exported artifacts on physical Raspberry Pi/ARM Cortex-M targets with energy instrumentation.</p>
+
+  <h2>Acknowledgment</h2>
+  <p class="noindent">The authors thank the Department of CSE, CMR Institute of Technology, Hyderabad, for institutional support, and OpenML/UCI for open benchmark datasets. <i>[Confirm funding/grant wording prior to submission.]</i></p>
+
+  <h2>References</h2>
+  <div class="refs"><p>[1] L. Grinsztajn, E. Oyallon, and G. Varoquaux, "Why do tree-based models still outperform deep learning on typical tabular data?" in <i>Proc. NeurIPS Datasets &amp; Benchmarks</i>, vol. 35, 2022.</p>
+<p>[2] R. Shwartz-Ziv and A. Armon, "Tabular data: Deep learning is not all you need," <i>Inf. Fusion</i>, vol. 81, pp. 84–90, 2022.</p>
+<p>[3] V. Borisov <i>et al.</i>, "Deep neural networks and tabular data: A survey," <i>IEEE Trans. Neural Netw. Learn. Syst.</i>, vol. 35, no. 6, pp. 7499–7519, 2024.</p>
+<p>[4] G. Hinton, O. Vinyals, and J. Dean, "Distilling the knowledge in a neural network," <i>arXiv:1503.02531</i>, 2015.</p>
+<p>[5] J. Ba and R. Caruana, "Do deep nets really need to be deep?" in <i>Adv. NeurIPS</i>, vol. 27, 2014.</p>
+<p>[6] S. Han, H. Mao, and W. J. Dally, "Deep compression: Compressing deep neural networks with pruning, trained quantization and Huffman coding," in <i>Proc. ICLR</i>, 2016.</p>
+<p>[7] D. Blalock, J. J. G. Ortiz, J. Frankle, and J. Guttag, "What is the state of neural network pruning?" in <i>Proc. MLSys</i>, vol. 2, 2020.</p>
+<p>[8] B. Jacob <i>et al.</i>, "Quantization and training of neural networks for efficient integer-arithmetic-only inference," in <i>Proc. IEEE/CVF CVPR</i>, 2018, pp. 2704–2713.</p>
+<p>[9] J. Kim, "Quantization robust pruning with knowledge distillation," <i>IEEE Access</i>, vol. 11, pp. 26419–26426, 2023.</p>
+<p>[10] L. Malihi and G. Heidemann, "Efficient and controllable model compression through sequential knowledge distillation and pruning," <i>Big Data Cogn. Comput.</i>, vol. 7, no. 3, p. 154, 2023.</p>
+<p>[11] J. Kim, S. Chang, and N. Kwak, "PQK: Model compression via pruning, quantization, and knowledge distillation," in <i>Proc. Interspeech</i>, 2021.</p>
+<p>[12] A. Polino, R. Pascanu, and D. Alistarh, "Model compression via distillation and quantization," in <i>Proc. ICLR</i>, 2018.</p>
+<p>[13] Y. Bengio, N. Léonard, and A. Courville, "Estimating or propagating gradients through stochastic neurons for conditional computation," <i>arXiv:1308.3432</i>, 2013.</p>
+<p>[14] Y. Gorishniy, I. Rubachev, V. Khrulkov, and A. Babenko, "Revisiting deep learning models for tabular data," in <i>Adv. NeurIPS</i>, vol. 34, 2021.</p>
+<p>[15] D. McElfresh <i>et al.</i>, "When do neural nets outperform boosted trees on tabular data?" in <i>Proc. NeurIPS Datasets &amp; Benchmarks</i>, vol. 36, 2023.</p>
+<p>[16] J. Demšar, "Statistical comparisons of classifiers over multiple data sets," <i>J. Mach. Learn. Res.</i>, vol. 7, pp. 1–30, 2006.</p>
+<p>[17] S. Holm, "A simple sequentially rejective multiple test procedure," <i>Scand. J. Stat.</i>, vol. 6, no. 2, pp. 65–70, 1979.</p>
+<p>[18] Y. He <i>et al.</i>, "AMC: AutoML for model compression and acceleration on mobile devices," in <i>Proc. ECCV</i>, 2018, pp. 784–800.</p>
+<p>[19] K. Wang, Z. Liu, Y. Lin, J. Lin, and S. Han, "HAQ: Hardware-aware automated quantization with mixed precision," in <i>Proc. IEEE/CVF CVPR</i>, 2019, pp. 8612–8620.</p>
+<p>[20] H. Cai, C. Gan, T. Wang, Z. Zhang, and S. Han, "Once-for-all: Train one network and specialize it for efficient deployment," in <i>Proc. ICLR</i>, 2020.</p>
+<p>[21] C. R. Banbury <i>et al.</i>, "MLPerf Tiny benchmark," in <i>Proc. NeurIPS Datasets &amp; Benchmarks</i>, 2021.</p>
+<p>[22] ONNX Runtime Contributors, "Quantize ONNX models," Official Docs, 2026. [Online]. Available: https://onnxruntime.ai/docs/performance/quantization.html</p>
+<p>[23] T. Chen and C. Guestrin, "XGBoost: A scalable tree boosting system," in <i>Proc. ACM SIGKDD</i>, 2016, pp. 785–794.</p>
+<p>[24] G. Ke <i>et al.</i>, "LightGBM: A highly efficient gradient boosting decision tree," in <i>Adv. NeurIPS</i>, vol. 30, 2017.</p>
+<p>[25] T. Saito and M. Rehmsmeier, "The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets," <i>PLoS ONE</i>, vol. 10, no. 3, p. e0118432, 2015.</p>
+<p>[26] C. Guo, G. Pleiss, Y. Sun, and K. Q. Weinberger, "On calibration of modern neural networks," in <i>Proc. ICML</i>, 2017, pp. 1321–1330.</p>
+<p>[27] A. Dal Pozzolo, O. Caelen, R. A. Johnson, and G. Bontempi, "Calibrating probability with undersampling for unbalanced classification," in <i>Proc. IEEE SSCI</i>, 2015, pp. 159–166.</p>
+<p>[28] R. Kohavi, "Scaling up the accuracy of Naive-Bayes classifiers: A decision-tree hybrid," in <i>Proc. KDD</i>, 1996, pp. 202–207.</p>
+<p>[29] I.-C. Yeh and C.-H. Lien, "The comparisons of data mining techniques for the predictive accuracy of probability of default of credit card clients," <i>Expert Syst. Appl.</i>, vol. 36, no. 2, pp. 2473–2480, 2009.</p>
+<p>[30] S. Moro, P. Cortez, and P. Rita, "A data-driven approach to predict the success of bank telemarketing," <i>Decis. Support Syst.</i>, vol. 62, pp. 22–31, 2014.</p></div>
+</div>
+</body>
+</html>

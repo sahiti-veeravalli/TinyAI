@@ -1,0 +1,24 @@
+{
+  "suite_id": "suite_20261219_154934",
+  "desktop_cpu": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "machine": "AMD64",
+    "python_version": "3.12.10",
+    "torch_version": "2.15.0+cpu",
+    "onnxruntime_version": "1.31.0",
+    "sklearn_version": "1.9.1",
+    "cpu_count": 16,
+    "measurement_protocol": {
+      "batch_size": 1,
+      "intra_op_num_threads": 1,
+      "provider": "CPUExecutionProvider",
+      "memory_protocol": "fresh_subprocess_psutil_rss",
+      "runtime_note": "Students and B8 execute on ONNX Runtime CPUExecutionProvider; B0/B7 GBDTs execute on native LightGBM single-thread runtime (reported as runtime confound), with B7_ONNX providing an ONNX Runtime tree-inference sensitivity check."
+    }
+  },
+  "raspberry_pi": {
+    "status": "PENDING_PHYSICAL_HARDWARE",
+    "note": "No physical Raspberry Pi measurements were captured in this environment; desktop CPU values are never extrapolated to ARM."
+  }
+}

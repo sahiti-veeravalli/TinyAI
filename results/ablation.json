@@ -1,0 +1,450 @@
+{
+  "credit_card_fraud": [
+    {
+      "method": "B0: Full Teacher (LightGBM)",
+      "size_kb": 13.74,
+      "latency_ms": 0.5226,
+      "roc_auc": 0.9762,
+      "pr_auc": 0.8079,
+      "l_risk": 0.0113,
+      "ece": 0.0021,
+      "retention_pct": 100.0,
+      "within_tolerance": true
+    },
+    {
+      "method": "B1: Student FP32 (No KD)",
+      "size_kb": 7.12,
+      "latency_ms": 0.0155,
+      "roc_auc": 0.9743,
+      "pr_auc": 0.8773,
+      "l_risk": 0.0108,
+      "ece": 0.0003,
+      "retention_pct": 99.81,
+      "within_tolerance": true
+    },
+    {
+      "method": "B2: Distillation Only (FP32)",
+      "size_kb": 7.12,
+      "latency_ms": 0.0151,
+      "roc_auc": 0.9822,
+      "pr_auc": 0.8391,
+      "l_risk": 0.0103,
+      "ece": 0.0015,
+      "retention_pct": 100.61,
+      "within_tolerance": true
+    },
+    {
+      "method": "B3: Structured Pruning Only (FP32)",
+      "size_kb": 4.56,
+      "latency_ms": 0.0149,
+      "roc_auc": 0.9787,
+      "pr_auc": 0.8802,
+      "l_risk": 0.0095,
+      "ece": 0.0004,
+      "retention_pct": 100.26,
+      "within_tolerance": true
+    },
+    {
+      "method": "B4: INT8 Quantization Only",
+      "size_kb": 6.7,
+      "latency_ms": 0.0205,
+      "roc_auc": 0.9699,
+      "pr_auc": 0.8842,
+      "l_risk": 0.01,
+      "ece": 0.0003,
+      "retention_pct": 99.35,
+      "within_tolerance": true
+    },
+    {
+      "method": "B5: Fixed Combined Pipeline",
+      "size_kb": 5.92,
+      "latency_ms": 0.0233,
+      "roc_auc": 0.9824,
+      "pr_auc": 0.8812,
+      "l_risk": 0.0082,
+      "ece": 0.0016,
+      "retention_pct": 100.64,
+      "within_tolerance": true
+    },
+    {
+      "method": "B7: Size-Matched GBDT",
+      "size_kb": 10.35,
+      "latency_ms": 0.0335,
+      "roc_auc": 0.9757,
+      "pr_auc": 0.8098,
+      "l_risk": 0.0113,
+      "ece": 0.0022,
+      "retention_pct": 99.95,
+      "within_tolerance": true
+    },
+    {
+      "method": "B8: Logistic Regression (ONNX)",
+      "size_kb": 0.79,
+      "latency_ms": 0.0149,
+      "roc_auc": 0.9723,
+      "pr_auc": 0.7065,
+      "l_risk": 0.0109,
+      "ece": 0.0287,
+      "retention_pct": 99.6,
+      "within_tolerance": true
+    },
+    {
+      "method": "B9: Random Feasible Candidate",
+      "size_kb": 6.4767,
+      "latency_ms": 0.0226,
+      "roc_auc": 0.9705,
+      "pr_auc": 0.8339,
+      "l_risk": 0.0104,
+      "ece": 0.0017,
+      "retention_pct": 99.42,
+      "within_tolerance": true
+    },
+    {
+      "method": "P: TinyAI Validation-Driven Scheduler",
+      "size_kb": 6.13,
+      "latency_ms": 0.0221,
+      "roc_auc": 0.9829,
+      "pr_auc": 0.8934,
+      "l_risk": 0.0095,
+      "ece": 0.0016,
+      "retention_pct": 100.69,
+      "within_tolerance": true
+    }
+  ],
+  "census_income": [
+    {
+      "method": "B0: Full Teacher (LightGBM)",
+      "size_kb": 496.8883,
+      "latency_ms": 0.5056,
+      "roc_auc": 0.9257,
+      "pr_auc": 0.8256,
+      "l_risk": 0.1309,
+      "ece": 0.0169,
+      "retention_pct": 100.0,
+      "within_tolerance": true
+    },
+    {
+      "method": "B1: Student FP32 (No KD)",
+      "size_kb": 5.12,
+      "latency_ms": 0.0163,
+      "roc_auc": 0.898,
+      "pr_auc": 0.757,
+      "l_risk": 0.1532,
+      "ece": 0.0162,
+      "retention_pct": 97.01,
+      "within_tolerance": false
+    },
+    {
+      "method": "B2: Distillation Only (FP32)",
+      "size_kb": 5.12,
+      "latency_ms": 0.0146,
+      "roc_auc": 0.9,
+      "pr_auc": 0.7596,
+      "l_risk": 0.1522,
+      "ece": 0.0167,
+      "retention_pct": 97.22,
+      "within_tolerance": false
+    },
+    {
+      "method": "B3: Structured Pruning Only (FP32)",
+      "size_kb": 3.25,
+      "latency_ms": 0.0139,
+      "roc_auc": 0.8987,
+      "pr_auc": 0.7583,
+      "l_risk": 0.1537,
+      "ece": 0.0207,
+      "retention_pct": 97.08,
+      "within_tolerance": false
+    },
+    {
+      "method": "B4: INT8 Quantization Only",
+      "size_kb": 6.2,
+      "latency_ms": 0.0179,
+      "roc_auc": 0.8988,
+      "pr_auc": 0.7591,
+      "l_risk": 0.1532,
+      "ece": 0.019,
+      "retention_pct": 97.09,
+      "within_tolerance": false
+    },
+    {
+      "method": "B5: Fixed Combined Pipeline",
+      "size_kb": 5.6,
+      "latency_ms": 0.0176,
+      "roc_auc": 0.9005,
+      "pr_auc": 0.7602,
+      "l_risk": 0.1531,
+      "ece": 0.0182,
+      "retention_pct": 97.28,
+      "within_tolerance": false
+    },
+    {
+      "method": "B7: Size-Matched GBDT",
+      "size_kb": 9.8883,
+      "latency_ms": 0.0271,
+      "roc_auc": 0.8955,
+      "pr_auc": 0.7235,
+      "l_risk": 0.1462,
+      "ece": 0.08,
+      "retention_pct": 96.74,
+      "within_tolerance": false
+    },
+    {
+      "method": "B8: Logistic Regression (ONNX)",
+      "size_kb": 0.63,
+      "latency_ms": 0.0154,
+      "roc_auc": 0.8785,
+      "pr_auc": 0.717,
+      "l_risk": 0.1675,
+      "ece": 0.0229,
+      "retention_pct": 94.9,
+      "within_tolerance": false
+    },
+    {
+      "method": "B9: Random Feasible Candidate",
+      "size_kb": 6.1667,
+      "latency_ms": 0.0208,
+      "roc_auc": 0.8999,
+      "pr_auc": 0.756,
+      "l_risk": 0.1538,
+      "ece": 0.0203,
+      "retention_pct": 97.21,
+      "within_tolerance": false
+    },
+    {
+      "method": "P: TinyAI Validation-Driven Scheduler",
+      "size_kb": 5.76,
+      "latency_ms": 0.0226,
+      "roc_auc": 0.9004,
+      "pr_auc": 0.7596,
+      "l_risk": 0.1528,
+      "ece": 0.0187,
+      "retention_pct": 97.27,
+      "within_tolerance": false
+    }
+  ],
+  "default_credit": [
+    {
+      "method": "B0: Full Teacher (LightGBM)",
+      "size_kb": 258.905,
+      "latency_ms": 0.3989,
+      "roc_auc": 0.7825,
+      "pr_auc": 0.5653,
+      "l_risk": 0.5541,
+      "ece": 0.0152,
+      "retention_pct": 100.0,
+      "within_tolerance": true
+    },
+    {
+      "method": "B1: Student FP32 (No KD)",
+      "size_kb": 6.25,
+      "latency_ms": 0.0144,
+      "roc_auc": 0.7689,
+      "pr_auc": 0.5346,
+      "l_risk": 0.5701,
+      "ece": 0.1836,
+      "retention_pct": 98.26,
+      "within_tolerance": true
+    },
+    {
+      "method": "B2: Distillation Only (FP32)",
+      "size_kb": 6.25,
+      "latency_ms": 0.015,
+      "roc_auc": 0.7715,
+      "pr_auc": 0.5359,
+      "l_risk": 0.5674,
+      "ece": 0.0647,
+      "retention_pct": 98.59,
+      "within_tolerance": true
+    },
+    {
+      "method": "B3: Structured Pruning Only (FP32)",
+      "size_kb": 3.99,
+      "latency_ms": 0.012,
+      "roc_auc": 0.7686,
+      "pr_auc": 0.5312,
+      "l_risk": 0.5673,
+      "ece": 0.1841,
+      "retention_pct": 98.22,
+      "within_tolerance": true
+    },
+    {
+      "method": "B4: INT8 Quantization Only",
+      "size_kb": 6.48,
+      "latency_ms": 0.0161,
+      "roc_auc": 0.7668,
+      "pr_auc": 0.5311,
+      "l_risk": 0.5731,
+      "ece": 0.1837,
+      "retention_pct": 97.99,
+      "within_tolerance": false
+    },
+    {
+      "method": "B5: Fixed Combined Pipeline",
+      "size_kb": 5.78,
+      "latency_ms": 0.0166,
+      "roc_auc": 0.7706,
+      "pr_auc": 0.5339,
+      "l_risk": 0.5676,
+      "ece": 0.0643,
+      "retention_pct": 98.48,
+      "within_tolerance": true
+    },
+    {
+      "method": "B7: Size-Matched GBDT",
+      "size_kb": 10.695,
+      "latency_ms": 0.0241,
+      "roc_auc": 0.764,
+      "pr_auc": 0.5273,
+      "l_risk": 0.5738,
+      "ece": 0.0002,
+      "retention_pct": 97.64,
+      "within_tolerance": false
+    },
+    {
+      "method": "B8: Logistic Regression (ONNX)",
+      "size_kb": 0.72,
+      "latency_ms": 0.0116,
+      "roc_auc": 0.7176,
+      "pr_auc": 0.4991,
+      "l_risk": 0.6362,
+      "ece": 0.2374,
+      "retention_pct": 91.71,
+      "within_tolerance": false
+    },
+    {
+      "method": "B9: Random Feasible Candidate",
+      "size_kb": 6.3433,
+      "latency_ms": 0.0154,
+      "roc_auc": 0.7716,
+      "pr_auc": 0.5361,
+      "l_risk": 0.5683,
+      "ece": 0.0679,
+      "retention_pct": 98.61,
+      "within_tolerance": true
+    },
+    {
+      "method": "P: TinyAI Validation-Driven Scheduler",
+      "size_kb": 5.97,
+      "latency_ms": 0.0175,
+      "roc_auc": 0.7723,
+      "pr_auc": 0.5389,
+      "l_risk": 0.5699,
+      "ece": 0.0454,
+      "retention_pct": 98.7,
+      "within_tolerance": true
+    }
+  ],
+  "bank_marketing": [
+    {
+      "method": "B0: Full Teacher (LightGBM)",
+      "size_kb": 358.4267,
+      "latency_ms": 0.3865,
+      "roc_auc": 0.7955,
+      "pr_auc": 0.4259,
+      "l_risk": 0.1842,
+      "ece": 0.0173,
+      "retention_pct": 100.0,
+      "within_tolerance": true
+    },
+    {
+      "method": "B1: Student FP32 (No KD)",
+      "size_kb": 5.25,
+      "latency_ms": 0.0113,
+      "roc_auc": 0.7433,
+      "pr_auc": 0.3448,
+      "l_risk": 0.2085,
+      "ece": 0.0764,
+      "retention_pct": 93.44,
+      "within_tolerance": false
+    },
+    {
+      "method": "B2: Distillation Only (FP32)",
+      "size_kb": 5.25,
+      "latency_ms": 0.014,
+      "roc_auc": 0.7515,
+      "pr_auc": 0.3508,
+      "l_risk": 0.2074,
+      "ece": 0.016,
+      "retention_pct": 94.47,
+      "within_tolerance": false
+    },
+    {
+      "method": "B3: Structured Pruning Only (FP32)",
+      "size_kb": 3.33,
+      "latency_ms": 0.0112,
+      "roc_auc": 0.7446,
+      "pr_auc": 0.3465,
+      "l_risk": 0.2109,
+      "ece": 0.0755,
+      "retention_pct": 93.6,
+      "within_tolerance": false
+    },
+    {
+      "method": "B4: INT8 Quantization Only",
+      "size_kb": 6.23,
+      "latency_ms": 0.0158,
+      "roc_auc": 0.7461,
+      "pr_auc": 0.3469,
+      "l_risk": 0.2127,
+      "ece": 0.0733,
+      "retention_pct": 93.79,
+      "within_tolerance": false
+    },
+    {
+      "method": "B5: Fixed Combined Pipeline",
+      "size_kb": 5.62,
+      "latency_ms": 0.0158,
+      "roc_auc": 0.7543,
+      "pr_auc": 0.3526,
+      "l_risk": 0.2069,
+      "ece": 0.0144,
+      "retention_pct": 94.82,
+      "within_tolerance": false
+    },
+    {
+      "method": "B7: Size-Matched GBDT",
+      "size_kb": 9.8533,
+      "latency_ms": 0.0216,
+      "roc_auc": 0.7368,
+      "pr_auc": 0.3436,
+      "l_risk": 0.1971,
+      "ece": 0.0014,
+      "retention_pct": 92.62,
+      "within_tolerance": false
+    },
+    {
+      "method": "B8: Logistic Regression (ONNX)",
+      "size_kb": 0.64,
+      "latency_ms": 0.0107,
+      "roc_auc": 0.7224,
+      "pr_auc": 0.3151,
+      "l_risk": 0.2133,
+      "ece": 0.0138,
+      "retention_pct": 90.81,
+      "within_tolerance": false
+    },
+    {
+      "method": "B9: Random Feasible Candidate",
+      "size_kb": 6.1867,
+      "latency_ms": 0.0149,
+      "roc_auc": 0.7553,
+      "pr_auc": 0.3585,
+      "l_risk": 0.2069,
+      "ece": 0.013,
+      "retention_pct": 94.95,
+      "within_tolerance": false
+    },
+    {
+      "method": "P: TinyAI Validation-Driven Scheduler",
+      "size_kb": 5.78,
+      "latency_ms": 0.0174,
+      "roc_auc": 0.7555,
+      "pr_auc": 0.3613,
+      "l_risk": 0.2051,
+      "ece": 0.0124,
+      "retention_pct": 94.97,
+      "within_tolerance": false
+    }
+  ]
+}
